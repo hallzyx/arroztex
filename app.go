@@ -13,6 +13,7 @@ import (
 )
 
 type App struct {
+	store   storage
 	ctx     context.Context
 	mu      sync.Mutex
 	reports map[int]Report
