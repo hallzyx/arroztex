@@ -55,40 +55,50 @@ func endpoint(p Provider) (string, error) {
 	}
 	return u.String() + "/chat/completions", nil
 }
-func prompt(r Report, mode int) string {
-	instruction := "Prioriza las revisiones de privacidad y explica por qué en tres pasos."
+func prompt(r Report, mode int, lang string, d Changes) string {
+	instruction := tr(lang, "Prioriza las revisiones de privacidad y explica por qué en tres pasos.", "Prioritize privacy checks and explain why in three steps.")
 	if mode == 1 {
-		instruction = "Propón una lista de comprobación defensiva para proteger datos antes de compartir el proyecto."
+		instruction = tr(lang, "Propón una lista de comprobación defensiva para proteger datos antes de compartir el proyecto.", "Suggest a defensive checklist to protect data before sharing the project.")
 	}
 	if mode == 2 {
-		instruction = "Redacta un resumen ejecutivo de cinco líneas para una revisión de seguridad."
+		instruction = tr(lang, "Redacta un resumen ejecutivo de cinco líneas para una revisión de seguridad.", "Write a five-line executive summary for a security review.")
+	}
+	if mode == 3 {
+		instruction = tr(lang, "Agrupa las correcciones por prioridad. Para cada grupo propone una acción defensiva y una comprobación manual. Señala qué falta verificar. No des por resueltas las señales ausentes.", "Group fixes by priority. Give one defensive action and a manual verification step per group. Flag gaps. Do not assume absent signals are fixed.")
 	}
 	var b strings.Builder
-	b.WriteString("Responde en español, en texto sencillo, con un máximo de 220 palabras. Eres asesor de privacidad. No incluyas comandos. Distingue indicios de hechos confirmados. " + instruction + "\n")
+	b.WriteString(tr(lang, "Responde en español, en texto sencillo, con un máximo de 220 palabras. Eres asesor de privacidad. No incluyas comandos. Distingue indicios de hechos confirmados. ", "Answer in English in plain text, up to 220 words. Act as a privacy advisor. Do not include commands. Distinguish signals from confirmed facts. ") + instruction + "\n")
 	if r.Demo {
-		b.WriteString("Caso de demostración con datos ficticios.\n")
+		b.WriteString(tr(lang, "Caso de demostración con datos ficticios.\n", "Synthetic demo data.\n"))
 	}
-	fmt.Fprintf(&b, "Archivos de texto: %d. Omitidos: %d. Señales agrupadas: %d. Fuera del límite: %d.\n", r.Files, r.Skipped, len(r.Findings), r.Truncated)
+	fmt.Fprintf(&b, tr(lang, "Archivos de texto: %d. Omitidos: %d. Señales agrupadas: %d. Fuera del límite: %d.\n", "Text files: %d. Skipped: %d. Grouped signals: %d. Omitted matches: %d.\n"), r.Files, r.Skipped, len(r.Findings), r.Truncated)
+	if d.Rows != nil {
+		b.WriteString(d.summary(lang) + "\n")
+	}
 	counts := map[string]int{}
 	for _, f := range r.Findings {
 		counts[f.ID]++
 	}
 	for _, v := range rules {
 		if n := counts[v.ID]; n > 0 {
-			fmt.Fprintf(&b, "%s · %s · %s: %d\n", v.ID, v.Level, v.Title, n)
+			fmt.Fprintf(&b, "%s · %s · %s: %d\n", v.ID, priority(lang, v.Level), tr(lang, v.Title, english[v.ID].Title), n)
 		}
 	}
 	return b.String()
 }
-func (a *App) Preview(k int, mode int) (string, error) {
+func (a *App) Preview(k int, mode int, lang string, base int) (string, error) {
 	r, e := a.get(k)
 	if e != nil {
 		return "", e
 	}
-	return prompt(r, mode), nil
+	d, e := a.Compare(base, k)
+	if e != nil {
+		return "", e
+	}
+	return prompt(r, mode, lang, d), nil
 }
-func (a *App) Ask(k int, mode int, p Provider, preview string) (string, error) {
-	s, e := a.Preview(k, mode)
+func (a *App) Ask(k int, mode int, p Provider, preview string, lang string, base int) (string, error) {
+	s, e := a.Preview(k, mode, lang, base)
 	if e != nil || s != preview {
 		return "", errors.New("Vuelve a consultar la vista previa.")
 	}

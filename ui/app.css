@@ -573,3 +573,36 @@ select {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   }
 }
+#lang,
+#changeFilter {
+  width: auto;
+  flex: none;
+  font-size: 13px;
+}
+#lang {
+  margin-left: auto;
+}
+#recheck {
+  flex: none;
+}
+.version span:first-of-type {
+  margin-left: 0;
+}
+#tasks .row small {
+  white-space: normal;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+#tasks .row .green {
+  color: var(--green);
+}
+@media (max-width: 1050px) {
+  nav button {
+    font-size: 13px;
+    padding: 9px 6px;
+    gap: 7px;
+  }
+  .version {
+    font-size: 11px;
+  }
+}

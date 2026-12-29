@@ -45,8 +45,8 @@ func (a *App) get(k int) (Report, error) {
 }
 func (a *App) Demo() Project     { return a.keep(sample()) }
 func (a *App) CloseReview(k int) { a.mu.Lock(); defer a.mu.Unlock(); delete(a.reports, k) }
-func (a *App) Import() (Project, error) {
-	p, e := runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{Title: "Abrir archivo local", Filters: []runtime.FileFilter{{DisplayName: "Proyectos, tráfico y documentos", Pattern: "*.zip;*.har;*.json;*.txt;*.log;*.md;*.yml;*.yaml;*.env;*.csv"}, {DisplayName: "Todos los archivos", Pattern: "*"}}})
+func (a *App) Import(lang string) (Project, error) {
+	p, e := runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{Title: tr(lang, "Abrir archivo local", "Open local file"), Filters: []runtime.FileFilter{{DisplayName: tr(lang, "Proyectos, tráfico y documentos", "Projects, captures and documents"), Pattern: "*.zip;*.har;*.json;*.txt;*.log;*.md;*.yml;*.yaml;*.env;*.csv"}, {DisplayName: tr(lang, "Todos los archivos", "All files"), Pattern: "*"}}})
 	if e != nil {
 		return Project{}, errors.New("No se pudo abrir el selector.")
 	}
@@ -59,39 +59,50 @@ func (a *App) Import() (Project, error) {
 	}
 	return a.keep(r), nil
 }
-func markdown(r Report, done []int) string {
+func markdown(r Report, done []int, lang string, d Changes) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "# ArrozTex · Revisión de privacidad\n\n%s · %d archivos de texto · %d omitidos · %d señales · %d coincidencias fuera del límite\n\n", r.When, r.Files, r.Skipped, len(r.Findings), r.Truncated)
+	fmt.Fprintf(&b, tr(lang, "# ArrozTex · Revisión de privacidad\n\n%s · %d archivos de texto · %d omitidos · %d señales · %d coincidencias fuera del límite\n\n", "# ArrozTex · Privacy review\n\n%s · %d text files · %d skipped · %d signals · %d omitted matches\n\n"), r.When, r.Files, r.Skipped, len(r.Findings), r.Truncated)
 	if r.Demo {
-		b.WriteString("**Demostración con datos ficticios.**\n\n")
+		b.WriteString(tr(lang, "**Demostración con datos ficticios.**\n\n", "**Demo with synthetic data.**\n\n"))
 	}
-	b.WriteString("Análisis estático por patrones. Se muestra la primera ubicación por regla y archivo o la primera entrada HAR de cada grupo. Revisar una señal no implica haberla corregido. No se incluyen nombres, contenido original ni resultados de IA.\n\n")
-	codes := map[string]int{}
+	b.WriteString(tr(lang, "Análisis estático por patrones. Se muestra la primera ubicación por regla y archivo o la primera entrada HAR de cada grupo. Revisar una señal no implica haberla corregido. No se incluyen nombres, contenido original ni resultados de IA.\n\n", "Static pattern review. Each group shows its first matching line or HAR entry. Reviewed signals may remain unresolved. File names, input content and AI output are excluded.\n\n"))
+	if d.Rows != nil {
+		b.WriteString(d.summary(lang) + "\n\n")
+	}
+	codes := map[[32]byte]int{}
 	status := map[int]bool{}
 	for _, i := range done {
 		status[i] = true
 	}
 	for i, f := range r.Findings {
-		if codes[f.File] == 0 {
-			codes[f.File] = len(codes) + 1
+		if codes[f.key] == 0 {
+			codes[f.key] = len(codes) + 1
 		}
-		state := "Pendiente"
+		if lang == "en" {
+			t := english[f.ID]
+			f.Title, f.Why, f.Fix = t.Title, t.Why, t.Fix
+		}
+		state := tr(lang, "Pendiente", "Pending")
 		if status[i] {
-			state = "Revisada"
+			state = tr(lang, "Revisada", "Reviewed")
 		}
-		fmt.Fprintf(&b, "## %02d · %s\n\n%s · Prioridad %s · %s · Archivo F%03d · %s\n\n%s\n\n%s\n\n", i+1, f.Title, f.ID, f.Level, state, codes[f.File], location(f), f.Why, f.Fix)
+		fmt.Fprintf(&b, tr(lang, "## %02d · %s\n\n%s · Prioridad %s · %s · Archivo F%03d · %s\n\n%s\n\n%s\n\n", "## %02d · %s\n\n%s · Priority %s · %s · File F%03d · %s\n\n%s\n\n%s\n\n"), i+1, f.Title, f.ID, priority(lang, f.Level), state, codes[f.key], location(f, lang), f.Why, f.Fix)
 	}
 	if len(r.Findings) == 0 {
-		b.WriteString("Sin coincidencias en las reglas aplicadas. Esto no certifica la seguridad del material.\n")
+		b.WriteString(tr(lang, "Sin coincidencias en las reglas aplicadas. Esto no certifica la seguridad del material.\n", "No matches under the current rules. This does not certify safety.\n"))
 	}
 	return b.String()
 }
-func (a *App) Export(k int, done []int) (bool, error) {
+func (a *App) Export(k int, done []int, lang string, base int) (bool, error) {
 	r, e := a.get(k)
 	if e != nil {
 		return false, e
 	}
-	p, e := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{Title: "Guardar informe sin nombres de archivo", DefaultFilename: "ArrozTex-informe.md", Filters: []runtime.FileFilter{{DisplayName: "Markdown", Pattern: "*.md"}}})
+	d, e := a.Compare(base, k)
+	if e != nil {
+		return false, e
+	}
+	p, e := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{Title: tr(lang, "Guardar informe sin nombres de archivo", "Save report without file names"), DefaultFilename: tr(lang, "ArrozTex-informe.md", "ArrozTex-report.md"), Filters: []runtime.FileFilter{{DisplayName: "Markdown", Pattern: "*.md"}}})
 	if e != nil {
 		return false, errors.New("No se pudo abrir el selector.")
 	}
@@ -105,7 +116,7 @@ func (a *App) Export(k int, done []int) (bool, error) {
 	if e != nil {
 		return false, errors.New("Usa un nombre nuevo en una carpeta con permiso de escritura.")
 	}
-	_, e = f.WriteString(markdown(r, done))
+	_, e = f.WriteString(markdown(r, done, lang, d))
 	c := f.Close()
 	if c != nil || e != nil {
 		return false, errors.New("No se pudo completar el informe.")

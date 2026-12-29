@@ -1,20 +1,32 @@
 Unicode true
 !include "MUI2.nsh"
 !include "x64.nsh"
-Name "ArrozTex 0.1.0"
-OutFile "..\dist\ArrozTex-0.1.0-Windows-x64.exe"
+!define VER "0.2.0"
+!define REG "Software\Microsoft\Windows\CurrentVersion\Uninstall\ArrozTex"
+Name "ArrozTex ${VER}"
+!ifdef SIGNER
+ OutFile "..\dist\ArrozTex-${VER}-pending.exe"
+ !uninstfinalize 'signtool.exe sign /sha1 ${SIGNER} /fd SHA256 /tr http://timestamp.digicert.com /td SHA256 /d ArrozTex "%1"' = 0
+!else
+ OutFile "..\dist\ArrozTex-${VER}-Windows-x64-unsigned.exe"
+!endif
 InstallDir "$LOCALAPPDATA\Programs\ArrozTex"
 RequestExecutionLevel user
 SetCompressor /SOLID lzma
-Icon "ArrozTex.ico"
-UninstallIcon "ArrozTex.ico"
-VIProductVersion "0.1.0.0"
-VIAddVersionKey "ProductName" "ArrozTex"
-VIAddVersionKey "FileDescription" "ArrozTex · Instalador de escritorio"
-VIAddVersionKey "FileVersion" "0.1.0"
-VIAddVersionKey "LegalCopyright" "ArrozTex contributors"
-!define MUI_WELCOMEPAGE_TITLE "Instalar ArrozTex"
-!define MUI_WELCOMEPAGE_TEXT "Revisión local de privacidad para Windows 10 y 11 de 64 bits. Requiere Microsoft Edge WebView2 Runtime.$\r$\n$\r$\nSe instalará para tu usuario en $INSTDIR. No se instalarán servicios, certificados, extensiones ni Docker.$\r$\n$\r$\nCierra la aplicación antes de actualizarla."
+!define MUI_ICON "ArrozTex.ico"
+!define MUI_UNICON "ArrozTex.ico"
+VIProductVersion "${VER}.0"
+VIAddVersionKey /LANG=1033 "ProductName" "ArrozTex"
+VIAddVersionKey /LANG=1033 "CompanyName" "ArrozTek"
+VIAddVersionKey /LANG=1033 "FileDescription" "ArrozTex Desktop Installer"
+VIAddVersionKey /LANG=1033 "FileVersion" "${VER}"
+VIAddVersionKey /LANG=1033 "LegalCopyright" "Copyright 2026 ArrozTek and ArrozTex contributors"
+!define MUI_LANGDLL_REGISTRY_ROOT HKCU
+!define MUI_LANGDLL_REGISTRY_KEY "Software\ArrozTex"
+!define MUI_LANGDLL_REGISTRY_VALUENAME "InstallerLanguage"
+!define MUI_LANGDLL_ALWAYSSHOW
+!define MUI_WELCOMEPAGE_TITLE "$(WelcomeTitle)"
+!define MUI_WELCOMEPAGE_TEXT "$(WelcomeText)"
 !insertmacro MUI_PAGE_WELCOME
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_RUN "$INSTDIR\ArrozTex.exe"
@@ -22,12 +34,23 @@ VIAddVersionKey "LegalCopyright" "ArrozTex contributors"
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
+!insertmacro MUI_LANGUAGE "English"
 !insertmacro MUI_LANGUAGE "Spanish"
+LangString WelcomeTitle ${LANG_ENGLISH} "Install ArrozTex"
+LangString WelcomeTitle ${LANG_SPANISH} "Instalar ArrozTex"
+LangString WelcomeText ${LANG_ENGLISH} "Local privacy review by ArrozTek for Windows 10 and 11 x64. Requires Microsoft Edge WebView2 Runtime.$\r$\n$\r$\nInstalls for your account in $INSTDIR. No services, certificates, extensions or Docker are installed.$\r$\n$\r$\nClose ArrozTex before updating."
+LangString WelcomeText ${LANG_SPANISH} "Revisión local de privacidad por ArrozTek para Windows 10 y 11 x64. Requiere Microsoft Edge WebView2 Runtime.$\r$\n$\r$\nSe instalará para tu usuario en $INSTDIR. No se instalarán servicios, certificados, extensiones ni Docker.$\r$\n$\r$\nCierra ArrozTex antes de actualizar."
+LangString X64Only ${LANG_ENGLISH} "64-bit Windows is required."
+LangString X64Only ${LANG_SPANISH} "Se requiere Windows de 64 bits."
 Function .onInit
+ !insertmacro MUI_LANGDLL_DISPLAY
  ${IfNot} ${RunningX64}
- MessageBox MB_OK "Se requiere Windows de 64 bits."
+ MessageBox MB_OK "$(X64Only)"
  Abort
  ${EndIf}
+FunctionEnd
+Function un.onInit
+ !insertmacro MUI_UNGETLANGUAGE
 FunctionEnd
 Section
  SetShellVarContext current
@@ -38,10 +61,11 @@ Section
  File "..\LICENSE"
  WriteUninstaller "$INSTDIR\Desinstalar.exe"
  CreateShortcut "$SMPROGRAMS\ArrozTex.lnk" "$INSTDIR\ArrozTex.exe"
- WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ArrozTex" "DisplayName" "ArrozTex"
- WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ArrozTex" "DisplayIcon" "$INSTDIR\ArrozTex.exe"
- WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ArrozTex" "DisplayVersion" "0.1.0"
- WriteRegStr HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ArrozTex" "UninstallString" '"$INSTDIR\Desinstalar.exe"'
+ WriteRegStr HKCU "${REG}" "DisplayName" "ArrozTex"
+ WriteRegStr HKCU "${REG}" "Publisher" "ArrozTek"
+ WriteRegStr HKCU "${REG}" "DisplayIcon" "$INSTDIR\ArrozTex.exe"
+ WriteRegStr HKCU "${REG}" "DisplayVersion" "${VER}"
+ WriteRegStr HKCU "${REG}" "UninstallString" '"$INSTDIR\Desinstalar.exe"'
 SectionEnd
 Section "Uninstall"
  SetShellVarContext current
@@ -52,5 +76,7 @@ Section "Uninstall"
  Delete "$INSTDIR\LICENSE"
  Delete "$INSTDIR\Desinstalar.exe"
  RMDir "$INSTDIR"
- DeleteRegKey HKCU "Software\Microsoft\Windows\CurrentVersion\Uninstall\ArrozTex"
+ DeleteRegKey HKCU "${REG}"
+ DeleteRegValue HKCU "Software\ArrozTex" "InstallerLanguage"
+ DeleteRegKey /ifempty HKCU "Software\ArrozTex"
 SectionEnd

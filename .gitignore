@@ -7,3 +7,12 @@ dist/
 *.exe
 *.deb
 ArrozTex-informe*.md
+
+# Signing material is never part of a release tree
+*.pfx
+*.p12
+*.key
+*.pem
+*.pvk
+ArrozTex-report*.md
+node_modules/

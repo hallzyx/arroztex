@@ -3,6 +3,7 @@ package main
 import (
 	"archive/zip"
 	"bytes"
+	"crypto/sha256"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -40,16 +41,20 @@ var rules = []Rule{
 type Finding struct {
 	ID, Level, Area, Title, Why, Fix, File string
 	Line, Count                            int
+	key                                    [32]byte
 }
 type Report struct {
 	Name, When                       string
 	Demo                             bool
 	Files, Skipped, Bytes, Truncated int
 	Findings                         []Finding
+	Archive                          bool
+	// Only a single successfully read entry can establish absence. Zero is skipped and values above one are ambiguous.
+	covered map[[32]byte]int
 }
 
 func fresh(name string) Report {
-	return Report{Name: name, When: time.Now().Format("2006-01-02 15:04"), Findings: []Finding{}}
+	return Report{covered: make(map[[32]byte]int), Name: name, When: time.Now().Format("2006-01-02 15:04"), Findings: []Finding{}}
 }
 func clean(s string) string {
 	s = strings.Map(func(c rune) rune {
@@ -67,10 +72,10 @@ func clean(s string) string {
 const maxOne = 3 << 20
 const maxAll = 32 << 20
 
-func (r *Report) add(i int, file string, line int) {
+func (r *Report) add(i int, file string, key [32]byte, line int) {
 	if len(r.Findings) > 0 {
 		f := &r.Findings[len(r.Findings)-1]
-		if f.ID == rules[i].ID && f.File == file {
+		if f.ID == rules[i].ID && f.key == key && f.Line < 0 && line < 0 && r.covered[key] == 1 {
 			f.Count++
 			return
 		}
@@ -80,39 +85,39 @@ func (r *Report) add(i int, file string, line int) {
 		return
 	}
 	v := rules[i]
-	r.Findings = append(r.Findings, Finding{v.ID, v.Level, v.Area, v.Title, v.Why, v.Fix, file, line, 1})
+	r.Findings = append(r.Findings, Finding{v.ID, v.Level, v.Area, v.Title, v.Why, v.Fix, clean(file), line, 1, key})
 }
 func (r *Report) scan(name string, b []byte) {
 	if len(b) == 0 || len(b) > maxOne || !utf8.Valid(b) || bytes.IndexByte(b, 0) >= 0 {
 		r.Skipped++
 		return
 	}
-	name = clean(name)
+	key := sha256.Sum256([]byte(name))
+	r.covered[key]++
+	var h struct {
+		Log struct {
+			Entries []struct {
+				Request, Response struct {
+					Headers []struct{ Name, Value string }
+					Cookies []struct{ Value string }
+				}
+			}
+		}
+	}
+	if strings.HasSuffix(strings.ToLower(name), ".har") && (json.Unmarshal(b, &h) != nil || h.Log.Entries == nil) {
+		r.Skipped++
+		r.covered[key] = 2
+		return
+	}
 	r.Files++
 	r.Bytes += len(b)
 	for i, v := range rules {
 		at := v.pattern.FindIndex(b)
 		if at != nil {
-			r.add(i, name, 1+bytes.Count(b[:at[0]], []byte{10}))
+			r.add(i, name, key, 1+bytes.Count(b[:at[0]], []byte{10}))
 		}
 	}
 	if strings.HasSuffix(strings.ToLower(name), ".har") {
-		var h struct {
-			Log struct {
-				Entries []struct {
-					Request, Response struct {
-						Headers []struct{ Name, Value string }
-						Cookies []struct{ Value string }
-					}
-				}
-			}
-		}
-		if json.Unmarshal(b, &h) != nil {
-			r.Skipped++
-			r.Files--
-			r.Bytes -= len(b)
-			return
-		}
 		for pos, e := range h.Log.Entries {
 			yes := false
 			for _, side := range []struct {
@@ -134,7 +139,7 @@ func (r *Report) scan(name string, b []byte) {
 				}
 			}
 			if yes {
-				r.add(1, name, -(pos + 1))
+				r.add(1, name, key, -(pos + 1))
 			}
 		}
 	}
@@ -159,8 +164,9 @@ func inspect(file string) (Report, error) {
 		if e != nil || len(b) > maxOne {
 			return r, errors.New("El archivo individual debe ocupar hasta 3 MiB.")
 		}
-		r.scan(r.Name, b)
+		r.scan(path.Base(strings.ReplaceAll(file, "\\", "/")), b)
 	} else {
+		r.Archive = true
 		z, e := zip.NewReader(f, st.Size())
 		if e != nil || len(z.File) > 8000 {
 			return r, errors.New("ZIP inválido o con más de 8.000 entradas.")
@@ -172,6 +178,12 @@ func inspect(file string) (Report, error) {
 				continue
 			}
 			name := strings.ReplaceAll(entry.Name, "\\", "/")
+			key := sha256.Sum256([]byte(name))
+			if _, ok := r.covered[key]; ok {
+				r.covered[key] = 2
+			} else {
+				r.covered[key] = 0
+			}
 			if !info.Mode().IsRegular() || entry.UncompressedSize64 > maxOne || entry.UncompressedSize64 > uint64(maxAll-total) || strings.HasPrefix(name, "/") || strings.Contains("/"+name+"/", "/../") || strings.HasSuffix(strings.ToLower(name), ".zip") {
 				r.Skipped++
 				continue
@@ -196,9 +208,14 @@ func inspect(file string) (Report, error) {
 	}
 	return r, nil
 }
-func sample() Report {
+func sample() Report { return sampleVersion(false) }
+func sampleVersion(updated bool) Report {
 	r := fresh("Laboratorio Atlas")
 	r.Demo = true
+	r.Archive = true
+	if updated {
+		r.Name += " II"
+	}
 	for _, s := range [][2]string{
 		{"config/entorno.txt", "Proyecto de prueba\nAPI_KEY=EJEMPLO_FICTICIO"},
 		{"captura.har", `{"log":{"entries":[{"request":{"headers":[{"name":"Cookie","value":"muestra ficticia"}]}}]}}`},
@@ -208,13 +225,25 @@ func sample() Report {
 		{"web/package.json", `{"scripts":{"prepare":"ejemplo sin ejecutar"}}`},
 		{"guia.md", "Solo datos sintéticos."}, {"config/tema.json", "{}"}, {"LICENSE.txt", "Uso de prueba."}, {"eventos.log", "200 OK"}, {"ui/style.css", "body{}"}, {"docs/indice.txt", "Atlas"},
 	} {
+		if updated {
+			switch s[0] {
+			case "config/entorno.txt":
+				s[1] = "See vault"
+			case "captura.har":
+				s[1] = `{"log":{"entries":[]}}`
+			case "servicios.yml":
+				s[1] = "image: ejemplo:1.0"
+			case "guia.md":
+				s[1] = "Demo\u2066"
+			}
+		}
 		r.scan(s[0], []byte(s[1]))
 	}
 	return r
 }
-func location(f Finding) string {
+func location(f Finding, lang string) string {
 	if f.Line < 0 {
-		return fmt.Sprintf("Entrada HAR %d", -f.Line)
+		return fmt.Sprintf(tr(lang, "Entrada HAR %d", "HAR entry %d"), -f.Line)
 	}
-	return fmt.Sprintf("Línea %d", f.Line)
+	return fmt.Sprintf(tr(lang, "Línea %d", "Line %d"), f.Line)
 }

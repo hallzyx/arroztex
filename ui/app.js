@@ -12,6 +12,7 @@ const esc = (s) =>
       ],
   );
 const icons = {
+  fix: "M5 4h14v16H5z M8 11l3 3 5-6",
   home: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
   list: "M3 6h2m4 0h12M3 12h2m4 0h12M3 18h2m4 0h12",
   ai: "M10 3Q10 11 2 12Q10 13 10 21Q11 13 18 12Q11 11 10 3ZM19 2v6M16 5h6",
@@ -62,7 +63,7 @@ function run(fn) {
     try {
       await fn();
     } catch (e) {
-      toast(e);
+      toast(errorMessage(e));
     }
   };
 }
@@ -70,34 +71,50 @@ function reset() {
   q = level = area = pending = "";
   selected = -1;
 }
-function add(p) {
+function add(p, base = 0) {
   if (!p?.Key) return;
   p.done = new Set();
+  p.base = base;
   p.answer = "";
   p.mode = 0;
   projects.unshift(p);
   if (projects.length > 12) projects.pop();
   cur = p;
+  checkBases();
   reset();
-  render("home");
+  render(base ? "fix" : "home");
 }
-async function loadFile() {
+async function loadFile(base = 0) {
   if (busy) return;
   busy = true;
   let btn = $("#open");
   btn.disabled = true;
-  btn.textContent = "Analizando…";
+  btn.textContent = t("Analizando…", "Analyzing…");
   try {
-    add(await api().Import());
+    const p = await api().Import(lang);
+    add(p, base);
+    if (p?.Key && base && !p.base)
+      toast(
+        t(
+          "Elige dos revisiones del mismo tipo.",
+          "Choose two reviews of the same type.",
+        ),
+      );
   } finally {
     busy = false;
-    btn.textContent = "＋ Abrir archivo";
+    restoreOpen();
+    btn.disabled = false;
   }
 }
 $("#open").onclick = run(loadFile);
 $("#save").onclick = run(async () => {
-  if (cur && (await api().Export(cur.Key, [...cur.done])))
-    toast("Informe guardado sin nombres ni contenido original.");
+  if (cur && (await api().Export(cur.Key, [...cur.done], lang, cur.base)))
+    toast(
+      t(
+        "Informe guardado sin nombres ni contenido original.",
+        "Report saved without names or original content.",
+      ),
+    );
 });
 function sidebar() {
   all("[data-nav]").forEach((b) =>
@@ -107,7 +124,7 @@ function sidebar() {
   $("#projects").innerHTML = projects
     .map(
       (p) =>
-        `<button class="project ${p === cur ? "active" : ""}" data-key="${p.Key}" title="${esc(p.Review.Name)}">${esc(p.Review.Name)}</button>`,
+        `<button class="project ${p === cur ? "active" : ""}" data-key="${p.Key}" title="${esc(display(p))}">${esc(display(p))}</button>`,
     )
     .join("");
   all(".project").forEach(
@@ -120,7 +137,8 @@ function sidebar() {
   );
   $("#save").disabled = !cur;
   $("#crumb").textContent =
-    "ArrozTex   /   " + (cur?.Review.Name ?? "Sesión vacía");
+    "ArrozTex   /   " +
+    (cur ? display(cur) : t("Sesión vacía", "Empty session"));
 }
 const levels = ["Alta", "Media", "Baja"],
   areas = ["Privacidad", "Permisos", "Instalación", "IA"];
@@ -128,7 +146,7 @@ function opts(values, sel) {
   return values
     .map(
       ([k, n]) =>
-        `<option value="${k}" ${sel == k ? "selected" : ""}>${n}</option>`,
+        `<option value="${k}" ${sel == k ? "selected" : ""}>${esc(n)}</option>`,
     )
     .join("");
 }
@@ -146,17 +164,17 @@ function render(v) {
   if (v === "help") return help();
   if (v === "settings") return settings();
   if (!cur) {
-    page.innerHTML =
-      '<div class="panel"><h1>Empieza una revisión</h1><p>Abre un ZIP, un HAR o un documento de texto. Puedes practicar con datos ficticios.</p><button id="demo">Cargar ejemplo</button></div>';
+    page.innerHTML = `<div class="panel"><h1>${t("Empieza una revisión", "Start a review")}</h1><p>${t("Abre un ZIP, un HAR o un documento de texto. Puedes practicar con datos ficticios.", "Open a ZIP, HAR or text file. Try the demo with synthetic data.")}</p><button id="demo">${t("Cargar ejemplo", "Load demo")}</button></div>`;
     $("#demo").onclick = run(async () => add(await api().Demo()));
     return;
   }
+  if (v === "fix") return run(fixes)();
   if (v === "home") return home();
   if (v === "list") return list();
   if (v === "ai") return run(ai)();
 }
 function row(f, i) {
-  return `<button class="row ${view === "list" && selected === i ? "on" : ""}" data-idx="${i}"><span class="pill ${f.Level}">${f.Level}</span><div>${esc(f.Title)}<small>${esc(f.File)} · ${f.Line < 0 ? "Entrada HAR " + -f.Line : "Línea " + f.Line}</small></div><span class="${cur.done.has(i) ? "green" : "muted"}">${cur.done.has(i) ? "✓" : "›"}</span></button>`;
+  return `<button class="row ${view === "list" && selected === i ? "on" : ""}" data-idx="${i}"><span class="pill ${f.Level}">${label(f.Level)}</span><div>${esc(copyFor(f).Title)}<small>${esc(f.File)} · ${f.Line < 0 ? t("Entrada HAR ", "HAR entry ") + -f.Line : t("Línea ", "Line ") + f.Line}</small></div><span class="${cur.done.has(i) ? "green" : "muted"}">${cur.done.has(i) ? "✓" : "›"}</span></button>`;
 }
 function mapSVG(fs) {
   const nodes = areas
@@ -164,10 +182,10 @@ function mapSVG(fs) {
       let x = i % 2 ? 292 : 8,
         y = i > 1 ? 121 : 19,
         n = fs.filter((f) => f.Area === name).length;
-      return `<g role="button" tabindex="0" data-area="${name}" aria-label="${name}, ${n} señales"><rect x="${x}" y="${y}" width="132" height="40" rx="9" stroke="#465469" fill="#202b3b"/><text x="${x + 10}" y="${y + 25}">${name}</text><text class="count" x="${x + 120}" text-anchor="end" y="${y + 25}">${n}</text></g>`;
+      return `<g role="button" tabindex="0" data-area="${name}" aria-label="${label(name)}, ${n}"><rect x="${x}" y="${y}" width="132" height="40" rx="9" stroke="#465469" fill="#202b3b"/><text x="${x + 10}" y="${y + 25}">${label(name)}</text><text class="count" x="${x + 120}" text-anchor="end" y="${y + 25}">${n}</text></g>`;
     })
     .join("");
-  return `<svg viewBox="0 0 432 180" aria-label="Mapa de categorías"><g stroke="#61958f" stroke-width="1.7" fill="none"><path d="M140 39C181 39 169 90 216 90S250 39 292 39M140 141C181 141 169 90 216 90S250 141 292 141"/></g><circle cx="216" cy="90" r="43" fill="#17332f" stroke="#42716b"/><circle cx="216" cy="90" r="35" fill="#204c44" stroke="#76e7c1"/><text x="216" y="89" text-anchor="middle" style="font-size:21px">${fs.length}</text><text x="216" y="105" text-anchor="middle" style="font-size:10px">señales</text>${nodes}</svg>`;
+  return `<svg viewBox="0 0 432 180" aria-label="${t("Mapa de categorías", "Category map")}"><g stroke="#61958f" stroke-width="1.7" fill="none"><path d="M140 39C181 39 169 90 216 90S250 39 292 39M140 141C181 141 169 90 216 90S250 141 292 141"/></g><circle cx="216" cy="90" r="43" fill="#17332f" stroke="#42716b"/><circle cx="216" cy="90" r="35" fill="#204c44" stroke="#76e7c1"/><text x="216" y="89" text-anchor="middle" style="font-size:21px">${fs.length}</text><text x="216" y="105" text-anchor="middle" style="font-size:10px">${t("señales", "signals")}</text>${nodes}</svg>`;
 }
 function home() {
   let r = cur.Review,
@@ -181,35 +199,36 @@ function home() {
         Number(cur.done.has(a)) - Number(cur.done.has(b)) ||
         levels.indexOf(fs[a].Level) - levels.indexOf(fs[b].Level),
     );
-  page.innerHTML = `<div class="heading"><div><h1>${esc(r.Name)}${r.Demo ? '<span class="pill tag">DEMO</span>' : ""}</h1><p>${r.Demo ? "Datos ficticios · Abre un archivo para iniciar tu revisión" : "Revisión local · " + r.When}</p></div><button class="link" id="close">Cerrar análisis</button></div>
- ${r.Truncated || r.Skipped ? `<p class="notice">Cobertura parcial · ${r.Skipped} archivos omitidos · ${r.Truncated} coincidencias fuera del límite. Consulta la guía.</p>` : ""}
+  page.innerHTML = `<div class="heading"><div><h1>${esc(display(cur))}${r.Demo ? '<span class="pill tag">DEMO</span>' : ""}</h1><p>${r.Demo ? t("Datos ficticios · Abre un archivo para iniciar tu revisión", "Synthetic data · Open a file to start your review") : t("Revisión local · ", "Local review · ") + r.When}</p></div><button class="link" id="close">${t("Cerrar análisis", "Close review")}</button></div>
+ ${r.Truncated || r.Skipped ? `<p class="notice">${t("Cobertura parcial", "Partial coverage")} · ${r.Skipped} ${t("archivos omitidos", "files skipped")} · ${r.Truncated} ${t("coincidencias fuera del límite. Consulta la guía.", "omitted matches. See guide.")}</p>` : ""}
  <div class="cards">${[
-   ["Archivos leídos", r.Files, ""],
-   ["Señales", n, ""],
-   ["Prioridad alta", counts[0], "Alta"],
-   ["Revisadas", cur.done.size + " / " + n, "green"],
+   [t("Archivos leídos", "Files read"), r.Files, ""],
+   [t("Señales", "Signals"), n, ""],
+   [t("Prioridad alta", "High priority"), counts[0], "Alta"],
+   [t("Revisadas", "Reviewed"), cur.done.size + " / " + n, "green"],
  ]
    .map(
      ([k, v, c]) =>
        `<div class="card"><span>${k}</span><div class="${c}">${v}</div></div>`,
    )
    .join("")}</div>
- <div class="grid"><div class="panel map"><div class="line"><h2>Mapa de revisión</h2><small>Por categoría</small></div>${mapSVG(fs)}</div>
- <div class="panel"><h2>Prioridad</h2><div class="bar">${levels.map((l, i) => `<span class="${l}" style="width:${(100 * counts[i]) / (n || 1)}%"></span>`).join("")}</div>${levels.map((l, i) => `<button class="risk ${l}" data-lev="${l}">${l}<span>${counts[i]} · ${Math.round((100 * counts[i]) / (n || 1))}%</span></button>`).join("")}<div class="border"><button id="ask" class="link">Consultar al asistente →</button></div></div></div>
- <div class="panel"><div class="line"><h2>Señales para revisar</h2><button id="all" class="link">Ver todas →</button></div><div class="table">${
+ <div class="grid"><div class="panel map"><div class="line"><h2>${t("Mapa de revisión", "Review map")}</h2><small>${t("Por categoría", "By category")}</small></div>${mapSVG(fs)}</div>
+ <div class="panel"><h2>${t("Prioridad", "Priority")}</h2><div class="bar">${levels.map((l, i) => `<span class="${l}" style="width:${(100 * counts[i]) / (n || 1)}%"></span>`).join("")}</div>${levels.map((l, i) => `<button class="risk ${l}" data-lev="${l}">${label(l)}<span>${counts[i]} · ${Math.round((100 * counts[i]) / (n || 1))}%</span></button>`).join("")}<div class="border"><button id="plan" class="link">${t("Plan de corrección →", "Remediation plan →")}</button></div></div></div>
+ <div class="panel"><div class="line"><h2>${t("Señales para revisar", "Signals to review")}</h2><button id="all" class="link">${t("Ver todas →", "View all →")}</button></div><div class="table">${
    sorted
      .slice(0, 4)
      .map((i) => row(fs[i], i))
      .join("") ||
-   "<p>Sin coincidencias. La revisión por patrones no garantiza que el archivo sea seguro.</p>"
+   `<p>${t("Sin coincidencias. La revisión por patrones no garantiza que el archivo sea seguro.", "No matches. Pattern checks cannot guarantee file safety.")}</p>`
  }</div></div>`;
   $("#all").onclick = () => goList();
-  $("#ask").onclick = () => render("ai");
+  $("#plan").onclick = () => render("fix");
   $("#close").onclick = run(async () => {
     let p = cur;
     await api().CloseReview(p.Key);
     projects = projects.filter((x) => x !== p);
     cur = projects[0];
+    checkBases();
     reset();
     render("home");
   });
@@ -225,11 +244,11 @@ function home() {
   all(".row").forEach((b) => (b.onclick = () => goList(+b.dataset.idx)));
 }
 function list() {
-  page.innerHTML = `<div class="heading"><h1>Señales</h1><button id="reset" class="link">Limpiar filtros</button></div><div class="tools"><input aria-label="Buscar" id="query" placeholder="Buscar archivo o señal…" value="${esc(q)}"><select id="level" aria-label="Prioridad">${opts([["", "Prioridad"], ...levels.map((l) => [l, l])], level)}</select><select id="area" aria-label="Categoría">${opts([["", "Categoría"], ...areas.map((l) => [l, l])], area)}</select><select id="state" aria-label="Estado">${opts(
+  page.innerHTML = `<div class="heading"><h1>${t("Señales", "Signals")}</h1><button id="reset" class="link">${t("Limpiar filtros", "Clear filters")}</button></div><div class="tools"><input aria-label="${t("Buscar", "Search")}" id="query" placeholder="${t("Buscar archivo o señal…", "Search file or signal…")}" value="${esc(q)}"><select id="level" aria-label="${t("Prioridad", "Priority")}">${opts([["", t("Prioridad", "Priority")], ...levels.map((l) => [l, label(l)])], level)}</select><select id="area" aria-label="${t("Categoría", "Category")}">${opts([["", t("Categoría", "Category")], ...areas.map((l) => [l, label(l)])], area)}</select><select id="state" aria-label="${t("Estado", "Status")}">${opts(
     [
-      ["", "Estado"],
-      ["no", "Pendiente"],
-      ["yes", "Revisada"],
+      ["", t("Estado", "Status")],
+      ["no", t("Pendiente", "Pending")],
+      ["yes", t("Revisada", "Reviewed")],
     ],
     pending,
   )}</select></div><div id="results" class="cols"></div>`;
@@ -262,7 +281,7 @@ function draw() {
           (!level || f.Level === level) &&
           (!area || f.Area === area) &&
           (!pending || cur.done.has(i) === (pending === "yes")) &&
-          [f.File, f.Title, f.ID]
+          [f.File, copyFor(f).Title, f.ID]
             .join(" ")
             .toLowerCase()
             .includes(q.toLowerCase())
@@ -271,8 +290,8 @@ function draw() {
   if (!ids.includes(selected)) selected = ids[0];
   let f = fs[selected];
   $("#results").innerHTML = f
-    ? `<div class="panel"><h2>Resultados · ${ids.length}</h2><div class="table">${ids.map((i) => row(fs[i], i)).join("")}</div></div><div class="panel sticky"><div class="line"><span class="pill ${f.Level}">${f.Level}</span><small>${f.ID} · ${f.Area}</small></div><h2 class="em">${esc(f.Title)}</h2><div class="info mono">${esc(f.File)}<br>${f.Line < 0 ? "Entrada HAR " + -f.Line : "Línea " + f.Line}${f.Count > 1 ? " · " + f.Count + " entradas" : ""}</div><h3>Qué detectamos</h3><p>${esc(f.Why)}</p><h3>Recomendación</h3><p>${esc(f.Fix)}</p><button class="primary gap" id="mark">${cur.done.has(selected) ? "Marcar como pendiente" : "Marcar como revisada"}</button><p class="small">El estado se guarda durante esta sesión. Tu archivo no se modifica.</p></div>`
-    : '<div class="panel"><p>No hay señales que coincidan con los filtros.</p></div>';
+    ? `<div class="panel"><h2>${t("Resultados", "Results")} · ${ids.length}</h2><div class="table">${ids.map((i) => row(fs[i], i)).join("")}</div></div><div class="panel sticky"><div class="line"><span class="pill ${f.Level}">${label(f.Level)}</span><small>${f.ID} · ${label(f.Area)}</small></div><h2 class="em">${esc(copyFor(f).Title)}</h2><div class="info mono">${esc(f.File)}<br>${f.Line < 0 ? t("Entrada HAR ", "HAR entry ") + -f.Line : t("Línea ", "Line ") + f.Line}${f.Count > 1 ? " · " + f.Count + t(" entradas", " entries") : ""}</div><h3>${t("Qué detectamos", "What we found")}</h3><p>${esc(copyFor(f).Why)}</p><h3>${t("Recomendación", "Recommendation")}</h3><p>${esc(copyFor(f).Fix)}</p><button class="primary gap" id="mark">${cur.done.has(selected) ? t("Marcar como pendiente", "Mark pending") : t("Marcar como revisada", "Mark reviewed")}</button><p class="small">${t("El estado se guarda durante esta sesión. Tu archivo no se modifica.", "Status lasts for this session. Your file stays unchanged.")}</p></div>`
+    : `<div class="panel"><p>${t("No hay señales que coincidan con los filtros.", "No signals match the filters.")}</p></div>`;
   all(".row").forEach(
     (b) =>
       (b.onclick = () => {
@@ -288,15 +307,18 @@ function draw() {
     };
 }
 function settings() {
-  page.innerHTML = `<div class="heading"><h1>Proveedor de IA</h1></div><div class="cols"><div class="panel"><h2>Conexión de esta sesión</h2><label class="field" for="kind">Proveedor</label><select id="kind">${opts(
-    Object.entries(presets).map(([k, v]) => [k, v[0]]),
+  page.innerHTML = `<div class="heading"><h1>${t("Proveedor de IA", "AI provider")}</h1></div><div class="cols"><div class="panel"><h2>${t("Conexión de esta sesión", "Session connection")}</h2><label class="field" for="kind">${t("Proveedor", "Provider")}</label><select id="kind">${opts(
+    Object.entries(presets).map(([k, v]) => [
+      k,
+      k === "custom" ? t("Compatible con OpenAI", "OpenAI compatible") : v[0],
+    ]),
     cfg.Kind,
   )}</select>
- <label class="field" for="base">URL base de Chat Completions</label><input id="base" spellcheck="false" autocomplete="off">
- <label class="field" for="model">Identificador del modelo</label><input id="model" spellcheck="false" autocomplete="off" placeholder="Modelo disponible en tu proveedor">
- <label class="field" for="key">Clave de API · opcional en local</label><input id="key" type="password" autocomplete="off" placeholder="Solo en memoria">
- <div class="line gap"><button id="apply" class="primary">Aplicar</button><button id="forget" class="link">Olvidar clave</button></div></div>
- <div class="panel"><h2>Control de datos</h2><p class="notice">Abrir y revisar archivos funciona sin IA. Solo se envía una consulta cuando la confirmas en el asistente.</p><h3>Vercel Token Pass</h3><p>Usa una clave limitada a Token Pass si quieres evitar el consumo de créditos adicionales del Gateway.</p><h3>Servicios compatibles</h3><p>La app añade <code>/chat/completions</code> a la URL base. Requiere HTTPS fuera de tu equipo. Verifica siempre quién gestiona el destino.</p><p>Al cambiar de proveedor o dirección, vuelve a introducir la clave. No se guarda al salir.</p></div></div>`;
+ <label class="field" for="base">${t("URL base de Chat Completions", "Chat Completions base URL")}</label><input id="base" spellcheck="false" autocomplete="off">
+ <label class="field" for="model">${t("Identificador del modelo", "Model ID")}</label><input id="model" spellcheck="false" autocomplete="off" placeholder="${t("Modelo disponible en tu proveedor", "Model available from your provider")}">
+ <label class="field" for="key">${t("Clave de API · opcional en local", "API key · optional for local models")}</label><input id="key" type="password" autocomplete="off" placeholder="${t("Solo en memoria", "In memory only")}">
+ <div class="line gap"><button id="apply" class="primary">${t("Aplicar", "Apply")}</button><button id="forget" class="link">${t("Olvidar clave", "Forget key")}</button></div></div>
+ <div class="panel"><h2>${t("Control de datos", "Data controls")}</h2><p class="notice">${t("Abrir y revisar archivos funciona sin IA. Solo se envía una consulta cuando la confirmas en el asistente.", "Review files offline. Requests are sent only after confirmation in the assistant.")}</p><h3>Vercel Token Pass</h3><p>${t("Usa una clave limitada a Token Pass si quieres evitar el consumo de créditos adicionales del Gateway.", "Check your Gateway billing settings and use a restricted Token Pass key to limit spending.")}</p><h3>${t("Servicios compatibles", "Compatible services")}</h3><p>${t("La app añade /chat/completions a la URL base. Requiere HTTPS fuera de tu equipo. Verifica siempre quién gestiona el destino.", "The app adds /chat/completions to the base URL. Remote services require HTTPS. Check who operates your destination.")}</p><p>${t("Al cambiar de proveedor o dirección, vuelve a introducir la clave. No se guarda al salir.", "Enter your key again after changing the provider or address. The app forgets it on exit.")}</p></div></div>`;
   function fill(k) {
     let saved = k === cfg.Kind;
     $("#base").value = saved ? cfg.Base : presets[k][1];
@@ -310,41 +332,63 @@ function settings() {
   $("#forget").onclick = () => {
     cfg.Key = "";
     $("#key").value = "";
-    toast("Clave eliminada de la sesión.");
+    toast(t("Clave eliminada de la sesión.", "Key removed from session."));
   };
   $("#apply").onclick = () => {
     const base = $("#base").value.trim().replace(/\/+$/, ""),
       model = $("#model").value.trim();
     if (!model || !/^https?:\/\/[^/]+/.test(base))
-      return toast("Comprueba el modelo y la URL base.");
+      return toast(
+        t(
+          "Comprueba el modelo y la URL base.",
+          "Check your model and base URL.",
+        ),
+      );
     cfg = {
       Kind: $("#kind").value,
       Base: base,
       Model: model,
       Key: $("#key").value.trim(),
     };
-    toast("Configuración aplicada a esta sesión.");
+    toast(
+      t(
+        "Configuración aplicada a esta sesión.",
+        "Settings applied to this session.",
+      ),
+    );
     render(cur ? "ai" : "home");
   };
 }
 async function ai() {
-  const project = cur;
-  page.innerHTML =
-    "<h1>Asistente IA</h1><p>Preparando la vista previa local…</p>";
-  const preview = await api().Preview(project.Key, project.mode);
-  if (view !== "ai" || cur !== project) return;
+  const project = cur,
+    requested = lang;
+  page.innerHTML = `<h1>${t("Asistente IA", "AI assistant")}</h1><p>${t("Preparando la vista previa local…", "Preparing local preview…")}</p>`;
+  const preview = await api().Preview(
+    project.Key,
+    project.mode,
+    lang,
+    project.base,
+  );
+  if (lang !== requested || view !== "ai" || cur !== project) return;
   let needs = !cfg.Key && ["vercel", "openai"].includes(cfg.Kind);
-  page.innerHTML = `<div class="heading"><div><h1>Asistente IA</h1><p>${esc(presets[cfg.Kind][0])} · ${esc(cfg.Model)}</p></div><button id="configure">Configurar</button></div>
- <div class="cols"><div class="panel"><h2>Consulta</h2><label class="field" for="mode">Qué necesitas</label><select id="mode">${opts(
+  page.innerHTML = `<div class="heading"><div><h1>${t("Asistente IA", "AI assistant")}</h1><p>${cfg.Kind === "custom" ? t("Compatible con OpenAI", "OpenAI compatible") : esc(presets[cfg.Kind][0])} · ${esc(cfg.Model)}</p></div><button id="configure">${t("Configurar", "Configure")}</button></div>
+ <div class="cols"><div class="panel"><h2>${t("Consulta", "Request")}</h2><label class="field" for="mode">${t("Qué necesitas", "Task")}</label><select id="mode">${opts(
    [
-     [0, "Priorizar señales"],
-     [1, "Lista de protección de datos"],
-     [2, "Resumen ejecutivo"],
+     [0, t("Priorizar señales", "Prioritize signals")],
+     [1, t("Lista de protección de datos", "Data protection checklist")],
+     [2, t("Resumen ejecutivo", "Executive summary")],
+     [
+       3,
+       t(
+         "Plan de corrección y verificación",
+         "Remediation and verification plan",
+       ),
+     ],
    ],
    project.mode,
  )}</select>
- <h3>Texto que se enviará</h3><div class="info">${esc(preview)}</div><p class="small">Destino</p><div class="info mono">${esc(cfg.Base)}/chat/completions</div><button class="primary" id="send" ${project.sending ? "disabled" : ""}>${project.sending ? "Esperando respuesta…" : needs ? "Configurar clave" : "Confirmar y enviar"}</button><p class="small">El proveedor puede consumir saldo. No se adjuntan rutas, archivos ni fragmentos.</p></div>
- <div class="panel"><h2>${project.answer ? "Última respuesta" : "Respuesta"}</h2>${project.answer ? `<p class="small">${esc(project.origin)}</p><div class="answer">${esc(project.answer)}</div>` : "<p>La IA puede explicar las señales y sugerir medidas de protección. No tiene acceso a tu equipo ni puede ejecutar acciones.</p>"}<div class="border small">Comprueba las recomendaciones antes de aplicarlas.</div></div></div>`;
+ <h3>${t("Texto que se enviará", "Text to be sent")}</h3><div class="info">${esc(preview)}</div><p class="small">${t("Destino", "Destination")}</p><div class="info mono">${esc(cfg.Base)}/chat/completions</div><button class="primary" id="send" ${project.sending ? "disabled" : ""}>${project.sending ? t("Esperando respuesta…", "Waiting for response…") : needs ? t("Configurar clave", "Set up key") : t("Confirmar y enviar", "Confirm and send")}</button><p class="small">${t("El proveedor puede consumir saldo. No se adjuntan rutas, archivos ni fragmentos.", "Your provider may charge you. No paths, files or snippets are attached.")}</p></div>
+ <div class="panel"><h2>${project.answer ? t("Última respuesta", "Last response") : t("Respuesta", "Response")}</h2>${project.answer ? `<p class="small">${esc(project.origin)}</p><div class="answer">${esc(project.answer)}</div>` : `<p>${t("La IA puede explicar las señales y sugerir medidas de protección. No tiene acceso a tu equipo ni puede ejecutar acciones.", "AI can explain signals and suggest safeguards. The assistant has no tools to access your computer or perform actions.")}</p>`}<div class="border small">${t("Comprueba las recomendaciones antes de aplicarlas.", "Verify suggestions before applying them.")}</div></div></div>`;
   $("#configure").onclick = () => render("settings");
   $("#mode").disabled = !!project.sending;
   $("#mode").onchange = (e) => {
@@ -357,7 +401,7 @@ async function ai() {
     project.sending = true;
     $("#send").disabled = true;
     $("#mode").disabled = true;
-    $("#send").textContent = "Esperando respuesta…";
+    $("#send").textContent = t("Esperando respuesta…", "Waiting for response…");
     const origin =
       cfg.Model + " · " + $("#mode").selectedOptions[0].textContent;
     try {
@@ -366,6 +410,8 @@ async function ai() {
         project.mode,
         { ...cfg },
         preview,
+        lang,
+        project.base,
       );
       project.origin = origin;
     } finally {
@@ -375,24 +421,215 @@ async function ai() {
   });
 }
 function help() {
-  page.innerHTML = `<div class="heading"><h1>Guía y privacidad</h1><button id="demo">Cargar ejemplo</button></div><div class="panel guide"><h2>Revisión en tres pasos</h2>
- <h3>1. Abre una copia de tus datos</h3><p>Elige un proyecto ZIP, un archivo HAR o un texto UTF-8. ArrozTex procesa la copia en memoria. No descomprime en disco, ejecuta scripts ni abre páginas del archivo.</p>
- <h3>2. Investiga cada señal</h3><p>Selecciona una categoría del mapa o una prioridad. Busca el archivo y la ubicación indicada en tu editor de confianza. Las reglas son orientativas. Un ejemplo en documentación puede generar una alerta y un archivo peligroso puede pasar desapercibido.</p>
- <h3>3. Exporta antes de cerrar</h3><p>Se mantienen hasta 12 análisis en memoria. Al abrir el siguiente se retira el más antiguo. Exporta las conclusiones en Markdown usando un nombre nuevo. El informe sustituye rutas por identificadores.</p>
- <h3>Límites de esta versión</h3><p>Hasta 64 MiB de ZIP, 8.000 entradas, 32 MiB de lectura total y 3 MiB por archivo. Se omiten binarios, enlaces dentro del ZIP, archivos ZIP anidados y entradas ilegibles. Se guardan hasta 500 señales agrupadas, con la primera línea por regla y archivo. En HAR se agrupan entradas de sesión y se indica la primera.</p>
- <p>La sesión se pierde al salir. El análisis por patrones no es un antivirus ni una certificación de seguridad. No instales software basándote únicamente en este resultado.</p><p class="notice">La vista previa de IA se construye con los títulos de las reglas y los recuentos. Las recomendaciones no se ejecutan. Cerrar una revisión no cancela una consulta ya enviada.</p></div>`;
+  page.innerHTML = `<div class="heading"><h1>${t("Guía y privacidad", "Guide & privacy")}</h1><button id="demo">${t("Cargar ejemplo", "Load demo")}</button></div><div class="panel guide"><p class="green">ArrozTex 0.2.0 · ArrozTek</p><h2>${t("Revisión en tres pasos", "Review in three steps")}</h2>
+ <h3>${t("1. Abre una copia de tus datos", "1. Open a copy")}</h3><p>${t("Elige un proyecto ZIP, un archivo HAR o un texto UTF-8. ArrozTex procesa la copia en memoria. No descomprime en disco, ejecuta scripts ni abre páginas del archivo.", "Choose a ZIP project, HAR file or UTF-8 text. ArrozTex reads in memory without extracting to disk, running scripts or opening embedded pages.")}</p>
+ <h3>${t("2. Investiga cada señal", "2. Investigate each signal")}</h3><p>${t("Selecciona una categoría del mapa o una prioridad. Busca el archivo y la ubicación indicada en tu editor de confianza. Las reglas son orientativas. Un ejemplo en documentación puede generar una alerta y un archivo peligroso puede pasar desapercibido.", "Choose a map category or priority. Check the location in a trusted editor. Examples can trigger alerts and unsafe files can go undetected.")}</p>
+ <h3>${t("3. Exporta antes de cerrar", "3. Export before closing")}</h3><p>${t("Se mantienen hasta 12 análisis en memoria. Al abrir el siguiente se retira el más antiguo. Exporta las conclusiones en Markdown usando un nombre nuevo. El informe sustituye rutas por identificadores.", "The app keeps the last 12 reviews in memory. Export a Markdown report to a new filename. Identifiers replace paths.")}</p>
+ <h3>${t("Límites de esta versión", "Review limits")}</h3><p>${t("Hasta 64 MiB de ZIP, 8.000 entradas, 32 MiB de lectura total y 3 MiB por archivo. Se omiten binarios, enlaces dentro del ZIP, archivos ZIP anidados y entradas ilegibles. Se guardan hasta 500 señales agrupadas, con la primera línea por regla y archivo. En HAR se agrupan entradas de sesión y se indica la primera.", "ZIP up to 64 MiB, 8,000 entries, 32 MiB total read and 3 MiB per file. Binaries, links inside archives, nested archives and unreadable entries are skipped. Up to 500 groups show the first line per rule and file or the first matching HAR entry.")}</p>
+ <p>${t("La sesión se pierde al salir. El análisis por patrones no es un antivirus ni una certificación de seguridad. No instales software basándote únicamente en este resultado.", "Reviews expire when you exit. Pattern checks cannot certify safety or replace antivirus software. Use additional checks before installing software.")}</p><p class="notice">${t("La vista previa de IA se construye con los títulos de las reglas y los recuentos. Las recomendaciones no se ejecutan. Cerrar una revisión no cancela una consulta ya enviada.", "AI previews use rule titles and counts. Suggestions are never executed. Closing a review cannot cancel a request already sent.")}</p></div>`;
   $("#demo").onclick = run(async () => add(await api().Demo()));
 }
 async function boot() {
   for (let n = 0; n < 100; n++) {
     if (window.go?.main?.App) {
+      const [language, translations] = await Promise.all([
+        api().Language(),
+        api().English(),
+      ]);
+      system = language || (navigator.language.startsWith("es") ? "es" : "en");
+      english = translations;
+      let saved;
+      try {
+        saved = localStorage.getItem("language");
+      } catch {}
+      $("#lang").value = ["es", "en"].includes(saved) ? saved : "auto";
+      setLanguage();
+      $("#lang").onchange = () => {
+        try {
+          localStorage.setItem("language", $("#lang").value);
+        } catch {}
+        setLanguage();
+        render(view);
+      };
       add(await api().Demo());
       return;
     }
     await new Promise((resolve) => setTimeout(resolve, 50));
   }
   throw new Error(
-    "No se pudo iniciar la conexión con el motor local. Reinicia ArrozTex.",
+    t(
+      "No se pudo iniciar la conexión con el motor local. Reinicia ArrozTex.",
+      "Could not start the local engine. Restart ArrozTex.",
+    ),
   );
+}
+
+let lang = "es",
+  system = "es",
+  english = {};
+const t = (es, en) => (lang === "en" ? en : es);
+function display(p) {
+  return p.Review.Demo
+    ? t(p.Review.Name, p.Review.Name.replace("Laboratorio Atlas", "Atlas Lab"))
+    : p.Review.Name;
+}
+function restoreOpen() {
+  $("#open").textContent = t("＋ Abrir archivo", "＋ Open file");
+}
+function setLanguage() {
+  lang = $("#lang").value === "auto" ? system : $("#lang").value;
+  document.documentElement.lang = lang;
+  all("[data-es]").forEach((e) => (e.textContent = e.dataset[lang]));
+  $("#lang").options[0].textContent = t("Sistema", "System");
+  if (!busy) restoreOpen();
+  $("#toast").hidden = true;
+}
+function copyFor(f) {
+  return lang === "en" ? english[f.ID] || f : f;
+}
+function label(key) {
+  return t(
+    key,
+    {
+      Alta: "High",
+      Media: "Medium",
+      Baja: "Low",
+      Privacidad: "Privacy",
+      Permisos: "Permissions",
+      Instalación: "Installation",
+      IA: "AI",
+    }[key],
+  );
+}
+function errorMessage(e) {
+  const msg = String(e?.message || e);
+  if (lang === "es") return msg;
+  if (msg.includes("HTTP ") && msg.includes("proveedor"))
+    return (
+      "Provider error " +
+      msg.match(/HTTP \d+/)?.[0] +
+      ". Check access, rate limits and model."
+    );
+  return (
+    {
+      "El análisis ya no está en memoria.": "Review expired.",
+      "Revisiones incompatibles.": "Incompatible reviews.",
+      "No se pudo abrir el selector.": "Cannot open file picker.",
+      "Usa un nombre nuevo en una carpeta con permiso de escritura.":
+        "Use a new filename in a writable folder.",
+      "No se pudo completar el informe.":
+        "Could not finish writing the report.",
+      "Proveedor desconocido.": "Unknown provider.",
+      "Comprueba la URL base. No incluyas claves, consultas ni fragmentos.":
+        "Check the base URL. Omit keys, queries and fragments.",
+      "El modo local requiere localhost, 127.0.0.1 o [::1].":
+        "Local mode requires localhost, 127.0.0.1 or [::1].",
+      "Solo se permite HTTP en el equipo local. Para otros destinos utiliza HTTPS.":
+        "Use HTTPS for remote providers.",
+      "Escribe el identificador del modelo.": "Enter a model ID.",
+      "Falta la clave del proveedor.": "Enter a provider key.",
+      "Vuelve a consultar la vista previa.": "Refresh the preview.",
+      "Dirección inválida.": "Invalid URL.",
+      "Sin respuesta. Comprueba la dirección, el certificado y la conexión.":
+        "No response. Check URL, certificate and connection.",
+      "Respuesta incompatible o vacía. Se requiere Chat Completions sin streaming.":
+        "Empty or unsupported response. Use non-streaming Chat Completions.",
+      "No se pudo abrir el archivo.": "Cannot open file.",
+      "Elige un archivo normal de hasta 64 MiB.":
+        "Choose a regular file up to 64 MiB.",
+      "El archivo individual debe ocupar hasta 3 MiB.":
+        "Single files must be at most 3 MiB.",
+      "ZIP inválido o con más de 8.000 entradas.":
+        "Invalid ZIP or over 8,000 entries.",
+      "No hay texto UTF-8 legible dentro de los límites. Comprueba el formato y el tamaño.":
+        "No readable UTF-8 text within limits. Check format and size.",
+    }[msg] || msg
+  );
+}
+const compatible = (p) =>
+  projects.filter(
+    (x) =>
+      x.Key < p.Key &&
+      x.Review.Demo === p.Review.Demo &&
+      x.Review.Archive === p.Review.Archive,
+  );
+function checkBases() {
+  for (const p of projects)
+    if (!compatible(p).some((x) => x.Key === p.base)) p.base = 0;
+}
+async function fixes() {
+  const p = cur,
+    r = p.Review,
+    base = p.base,
+    prior = compatible(p),
+    old = prior.find((x) => x.Key === base);
+  page.innerHTML = "";
+  const delta = old ? await api().Compare(base, p.Key) : null;
+  if (cur !== p || view !== "fix" || base !== p.base) return;
+  const states = {
+    new: t("Nuevas", "New"),
+    persistent: t("Persistentes", "Persistent"),
+    absent: t("Ya no detectadas", "No longer detected"),
+    unknown: t("Sin verificar", "Unverified"),
+  };
+  const rows = (
+    delta ? delta.Rows : r.Findings.map((_, Index) => ({ Index }))
+  ).map((x) => ({ ...x, f: (x.Previous ? old : p).Review.Findings[x.Index] }));
+  rows.sort(
+    (a, b) =>
+      Number(!!a.Previous) - Number(!!b.Previous) ||
+      levels.indexOf(a.f.Level) - levels.indexOf(b.f.Level),
+  );
+  page.innerHTML = `<div class="heading"><h1>${t("Plan de corrección", "Remediation plan")}</h1><button id="ask">${t("Pedir plan a la IA", "Ask AI for a plan")}</button></div>
+ <div class="panel"><h2>${esc(display(p))} · #${p.Key}</h2>
+ <p>${t("Aplica los cambios en otra copia y ábrela aquí. Conserva los nombres y las rutas internas. El análisis no modifica archivos.", "Apply changes to a separate copy and open it here. Preserve filenames and internal paths. Reviews leave files unchanged.")}</p>
+ <label class="field" for="baseReview">${t("Comparar con una revisión anterior", "Compare with an earlier review")}</label>
+ <div class="line"><select id="baseReview">${opts([[0, t("Sin comparación", "No comparison")], ...prior.map((x) => [x.Key, "#" + x.Key + " · " + display(x) + " · " + x.Review.When])], base)}</select>
+ <button class="primary" id="recheck">${r.Demo ? t("Probar segunda versión", "Try second version") : t("Abrir nueva copia", "Open revised copy")}</button></div></div>
+ ${
+   delta
+     ? `<div class="cards gap">${Object.entries(states)
+         .map(
+           ([key, title]) =>
+             `<div class="card"><span>${title}</span><div>${rows.filter((x) => x.Status === key).length}</div></div>`,
+         )
+         .join("")}</div>
+ <p class="notice">${delta.Partial ? t("Cobertura parcial. ", "Partial coverage. ") : ""}${t("Se compara la regla y la ruta. Una señal ausente no demuestra que el problema esté resuelto. Verifica manualmente archivos omitidos o renombrados.", "Matches use rule and path. A missing signal does not prove a fix. Check skipped or renamed files manually.")}</p>`
+     : ""
+ }
+ <div class="panel gap"><div class="line"><h2>${t("Acciones por prioridad", "Actions by priority")}</h2>${delta ? `<select id="changeFilter">${opts([["", t("Todos los cambios", "All changes")], ...Object.entries(states)], "")}</select>` : ""}</div><div id="tasks" class="table"></div></div>`;
+  $("#baseReview").onchange = (e) => {
+    p.base = +e.target.value;
+    render("fix");
+  };
+  $("#recheck").onclick = run(async () => {
+    if (!r.Demo) return loadFile(p.Key);
+    add(await api().RecheckDemo(), p.Key);
+  });
+  $("#ask").onclick = () => {
+    if (!p.sending) p.mode = 3;
+    render("ai");
+  };
+  function tasks() {
+    const filter = $("#changeFilter")?.value;
+    $("#tasks").innerHTML =
+      rows
+        .filter((x) => !filter || x.Status === filter)
+        .map(
+          ({ Index, Previous, Status, f }) =>
+            `<button class="row" data-index="${Index}" data-prev="${Previous ? 1 : 0}"><span class="pill ${f.Level}">${label(f.Level)}</span><div>${esc(copyFor(f).Title)}<small>${f.ID} · ${esc(f.File)} · ${Previous ? t("Anterior", "Previous") : t("Actual", "Current")}</small><small class="green">${Status ? states[Status] + " · " : ""}${Status === "absent" ? t("Confirma el cambio manualmente.", "Confirm manually.") : esc(copyFor(f).Fix)}</small></div><span>›</span></button>`,
+        )
+        .join("") ||
+      `<p>${t("Sin señales en esta vista.", "No signals in this view.")}</p>`;
+    all("#tasks button").forEach(
+      (b) =>
+        (b.onclick = () => {
+          if (+b.dataset.prev) cur = old;
+          goList(+b.dataset.index);
+        }),
+    );
+  }
+  if (delta) $("#changeFilter").onchange = tasks;
+  tasks();
 }
 run(boot)();

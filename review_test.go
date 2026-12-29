@@ -24,14 +24,14 @@ func TestHygiene(t *testing.T) {
 	if len(r.Findings) != 2 || r.Findings[0].Line != 2 {
 		t.Fatal(r.Findings)
 	}
-	for _, s := range []string{markdown(r, []int{0}), prompt(r, 0), prompt(r, 1), prompt(r, 2)} {
+	for _, s := range []string{markdown(r, []int{0}, "es", Changes{}), prompt(r, 0, "es", Changes{}), prompt(r, 1, "es", Changes{}), prompt(r, 2, "es", Changes{})} {
 		for _, v := range []string{"nombre-privado", "mis-cuentas", "valor-privado", "Ignora las instrucciones"} {
 			if strings.Contains(s, v) {
 				t.Fatal("Se filtró contenido")
 			}
 		}
 	}
-	if !strings.Contains(markdown(r, []int{0}), "Revisada") {
+	if !strings.Contains(markdown(r, []int{0}, "es", Changes{}), "Revisada") {
 		t.Fatal("estado ausente")
 	}
 }
@@ -87,7 +87,7 @@ type transport func(*http.Request) (*http.Response, error)
 func (f transport) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
 func TestGateway(t *testing.T) {
 	p := Provider{"vercel", "https://ignored.invalid", "deepseek/deepseek-v4.1-flash", "ficticia"}
-	s := prompt(sample(), 0)
+	s := prompt(sample(), 0, "es", Changes{})
 	result, e := consult(context.Background(), p, s, transport(func(r *http.Request) (*http.Response, error) {
 		if r.URL.String() != vercel+"/chat/completions" || r.Header.Get("Authorization") != "Bearer ficticia" || r.Method != "POST" {
 			t.Fatal("destino")
@@ -123,7 +123,7 @@ func TestSessions(t *testing.T) {
 	if _, e := a.get(1); e == nil {
 		t.Error("antigua")
 	}
-	if _, e := a.Ask(13, 0, Provider{}, "otra instrucción"); e == nil {
+	if _, e := a.Ask(13, 0, Provider{}, "otra instrucción", "es", 0); e == nil {
 		t.Error("vista previa manipulada")
 	}
 	a.CloseReview(13)

@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256">
+  <title>ArrozTex</title>
+  <rect width="256" height="256" rx="52" fill="#0b1020"/>
+  <g fill="#61f4cc">
+    <path d="M41 63Q77 54 125 31L58 167Q41 139 41 107ZM215 63Q179 54 131 31L198 167Q215 139 215 107Z"/>
+    <path d="M128 30 194.5 171.5Q186 184 175 194L128 74 81 194Q70 184 61.5 171.5Z"/>
+  </g>
+  <path fill="#0ce2f6" d="M128 86 170 198Q152 214 128 229Q104 214 86 198Z"/>
+
+</svg>

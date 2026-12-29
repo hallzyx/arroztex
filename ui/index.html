@@ -10,46 +10,70 @@
   <body>
     <aside>
       <div class="brand">
-        <svg
-          width="36"
-          height="36"
-          viewBox="0 0 36 36"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path
-            d="M18 2 33 8v10c0 8-8 14-15 16C11 32 3 26 3 18V8Z"
-            fill="#73e6c1"
-          />
-          <path
-            d="m10 23 8-14 8 14m-12-1 8-6"
-            stroke="#112932"
-            stroke-width="3"
-            stroke-linejoin="round"
-          /></svg
-        >ArrozTex
+        <img src="brand.svg" width="40" height="40" alt="" />ArrozTex
       </div>
-      <button class="primary" id="open"><b>＋</b> Abrir archivo</button>
-      <label class="caps">ESPACIO LOCAL</label>
+      <button class="primary" id="open">
+        <b>＋</b>
+        <span data-es="Abrir archivo" data-en="Open file">Abrir archivo</span>
+      </button>
+      <label class="caps"
+        ><span data-es="ESPACIO LOCAL" data-en="LOCAL WORKSPACE"
+          >ESPACIO LOCAL</span
+        ></label
+      >
       <nav>
-        <button data-nav="home">Resumen</button
-        ><button data-nav="list">Señales <span id="num"></span></button
-        ><button data-nav="ai">Asistente IA</button>
+        <button data-nav="home">
+          <span data-es="Resumen" data-en="Overview">Resumen</span></button
+        ><button data-nav="list">
+          <span data-es="Señales" data-en="Signals">Señales</span>
+          <span id="num"></span></button
+        ><button data-nav="fix">
+          <span data-es="Correcciones" data-en="Remediation"
+            >Correcciones</span
+          ></button
+        ><button data-nav="ai">
+          <span data-es="Asistente IA" data-en="AI assistant"
+            >Asistente IA</span
+          >
+        </button>
       </nav>
       <div class="sessions">
-        <label class="caps">ESTA SESIÓN</label>
+        <label class="caps"
+          ><span data-es="ESTA SESIÓN" data-en="THIS SESSION"
+            >ESTA SESIÓN</span
+          ></label
+        >
         <div id="projects"></div>
       </div>
       <nav class="foot">
-        <button data-nav="settings">Proveedor de IA</button
-        ><button data-nav="help">Guía y privacidad</button>
+        <button data-nav="settings">
+          <span data-es="Proveedor de IA" data-en="AI provider"
+            >Proveedor de IA</span
+          ></button
+        ><button data-nav="help">
+          <span data-es="Guía y privacidad" data-en="Guide & privacy"
+            >Guía y privacidad</span
+          >
+        </button>
       </nav>
-      <div class="version"><i></i> Motor local <span>v0.1.0</span></div>
+      <div class="version">
+        <i></i>
+        <span data-es="Motor local" data-en="Local engine">Motor local</span>
+        <span>v0.2.0</span>
+      </div>
     </aside>
     <main>
       <header>
         <div id="crumb"></div>
-        <button id="save">Exportar informe</button>
+        <select id="lang" aria-label="Idioma / Language">
+          <option value="auto">Sistema</option>
+          <option value="es">Español</option>
+          <option value="en">English</option></select
+        ><button id="save">
+          <span data-es="Exportar informe" data-en="Export report"
+            >Exportar informe</span
+          >
+        </button>
       </header>
       <article id="page"></article>
     </main>

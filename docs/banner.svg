@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="306" viewBox="0 0 1280 306">
+<title>ArrozTex by ArrozTek</title>
+<defs>
+<radialGradient id="halo"><stop stop-color="#144445"/><stop offset="1" stop-color="#0b1020"/></radialGradient>
+<pattern id="grid" patternUnits="userSpaceOnUse" width="22" height="22"><circle cx="1" cy="1" r="1.15" fill="#6caeac" opacity=".28"/></pattern>
+</defs>
+<rect width="1280" height="306" rx="24" fill="#0b1020"/>
+<ellipse cx="1003" cy="153" rx="276" ry="260" fill="url(#halo)"/>
+<rect x="743" width="519" height="306" fill="url(#grid)"/>
+<g transform="translate(21 25)"><g fill="#61f4cc">
+    <path d="M41 63Q77 54 125 31L58 167Q41 139 41 107ZM215 63Q179 54 131 31L198 167Q215 139 215 107Z"/>
+    <path d="M128 30 194.5 171.5Q186 184 175 194L128 74 81 194Q70 184 61.5 171.5Z"/>
+  </g>
+  <path fill="#0ce2f6" d="M128 86 170 198Q152 214 128 229Q104 214 86 198Z"/>
+
+</g>
+<g font-family="DejaVu Sans, sans-serif">
+<text x="276" y="84" fill="#67dfc2" font-size="16" font-weight="bold" letter-spacing="4">DESKTOP PRIVACY REVIEW</text>
+<text x="270" y="177" fill="#f8faff" font-size="95" font-weight="bold" letter-spacing="-5">Arroz<tspan fill="#68eac3">Tex</tspan></text>
+<text x="275" y="224" fill="#bbc9df" font-size="25">Review locally. Verify your fixes.</text>
+<g stroke="#76dcca" stroke-width="2" fill="none" opacity=".8">
+<path d="M800 101H881L935 155H1146M800 209H881L935 155M1005 155L1067 93H1181M1005 155L1067 217H1181"/>
+</g>
+<g fill="#0a1827" stroke="#5be6cb" stroke-width="2">
+<circle cx="800" cy="101" r="8"/><circle cx="800" cy="209" r="8"/><circle cx="1146" cy="155" r="8"/><circle cx="1181" cy="93" r="8"/><circle cx="1181" cy="217" r="8"/>
+<circle cx="970" cy="155" r="50" opacity=".38"/><circle cx="970" cy="155" r="35"/></g>
+<path d="m955 155 10 10 21-23" fill="none" stroke="#68eac3" stroke-linecap="round" stroke-linejoin="round" stroke-width="6"/>
+</g></svg>
