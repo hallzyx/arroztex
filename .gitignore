@@ -1,0 +1,9 @@
+dist/
+*.syso
+*.har
+.env*
+*.log
+*.zip
+*.exe
+*.deb
+ArrozTex-informe*.md
