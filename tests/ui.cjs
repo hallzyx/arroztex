@@ -11,7 +11,8 @@ const w = dom.window,
   click = (s) =>
     $(s).dispatchEvent(new w.MouseEvent("click", { bubbles: true })),
   wait = () => new Promise((r) => setTimeout(r, 10));
-let calls = 0,
+let copies = 0,
+  calls = 0,
   exported,
   closed;
 const report = {
@@ -47,6 +48,35 @@ w.go = {
         Rows: [{ Status: "persistent", Index: 0, Previous: false }],
       }),
       Demo: async () => report,
+      DemoHAR: async () => ({
+        ...report,
+        Key: 3,
+        Review: {
+          ...report.Review,
+          Name: "Atlas.har",
+          Capture: {
+            Entries: 2,
+            Headers: 1,
+            Cookies: 2,
+            Parameters: 3,
+            Bodies: 4,
+          },
+        },
+      }),
+      PreviewHAR: async (k, opts) => ({
+        Sample: opts.Methods ? "POST" : "GET",
+        Methods: opts.Methods ? 2 : 0,
+        Statuses: 0,
+        Bytes: 100,
+        Digest: opts.Methods ? "new" : "old",
+      }),
+      SaveHAR: async (k, opts, digest) => {
+        assert.equal(k, 3);
+        assert.equal(digest, "new");
+        assert.equal(opts.Methods, true);
+        copies++;
+        return { Saved: copies > 1, Entries: 2 };
+      },
       Import: async () => ({
         ...report,
         Key: 2,
@@ -126,8 +156,30 @@ w.eval(fs.readFileSync(ui + "app.js", "utf8"));
   assert.ok($("#demo"));
   assert.equal(w.localStorage.length, 1);
   assert.equal(w.localStorage.getItem("language"), "auto");
+  click("[data-nav=har]");
+  click("#harDemo");
+  await wait();
+  assert.equal($("#harSample").textContent, "GET");
+  assert.equal($("#statuses").checked, false);
+  $("#methods").click();
+  assert.ok($("#saveHAR").disabled);
+  await wait();
+  assert.equal($("#harSample").textContent, "POST");
+  click("#saveHAR");
+  await wait();
+  assert.equal($("#harResult").textContent, "");
+  click("#saveHAR");
+  await wait();
+  assert.ok($("#harResult").textContent.includes("verificada"));
+  assert.equal(copies, 2);
+  assert.equal(calls, 1);
+  $("#lang").value = "en";
+  $("#lang").onchange();
+  await wait();
+  assert.equal($("#saveHAR").textContent, "Save and verify copy");
+  assert.equal($("#methods").checked, true);
   console.log(
-    "UI OK • demo, filter, status, export, open, consent, escape, clear, close, help",
+    "UI OK • demo, filter, status, export, open, consent, escape, clear, close, help, HAR preview, cancellation, save",
   );
   dom.window.close();
 })().catch((e) => {

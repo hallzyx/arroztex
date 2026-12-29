@@ -606,3 +606,30 @@ select {
     font-size: 11px;
   }
 }
+.har-option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: var(--bg);
+  padding: 12px;
+  margin: 9px 0;
+  cursor: pointer;
+  border-radius: 9px;
+}
+.har-option input {
+  width: 17px;
+  height: 17px;
+  accent-color: var(--green);
+  flex: none;
+}
+#harSample {
+  font-size: 12px;
+  max-height: 460px;
+  overflow: auto;
+}
+#harShortcut {
+  margin-left: auto;
+}
+#harResult:empty {
+  display: none;
+}

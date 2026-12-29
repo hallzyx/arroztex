@@ -74,3 +74,25 @@ func TestHARCopyLimits(t *testing.T) {
 		t.Fatal("oversized")
 	}
 }
+
+func TestHARDesktop(t *testing.T) {
+	a := new(App)
+	p := a.DemoHAR()
+	if !p.Review.Demo || p.Review.Capture == nil || p.Review.Capture.Entries != 3 {
+		t.Fatal(p)
+	}
+	v, err := a.PreviewHAR(p.Key, HAROptions{})
+	if err != nil || v.Methods != 0 || v.Statuses != 0 || v.Digest == "" {
+		t.Fatal(err, v)
+	}
+	if _, err = a.SaveHAR(p.Key, HAROptions{Methods: true}, v.Digest, "en"); err == nil {
+		t.Fatal("stale preview accepted")
+	}
+	if _, err = a.PreviewHAR(a.Demo().Key, HAROptions{}); err == nil {
+		t.Fatal("non-HAR accepted")
+	}
+	a.CloseReview(p.Key)
+	if _, err = a.PreviewHAR(p.Key, HAROptions{}); err == nil {
+		t.Fatal("expired review accepted")
+	}
+}

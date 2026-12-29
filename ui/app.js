@@ -12,6 +12,7 @@ const esc = (s) =>
       ],
   );
 const icons = {
+  har: "M12 2 3 6v6q0 6 9 10 9-4 9-10V6zM8 12l3 3 5-6",
   fix: "M5 4h14v16H5z M8 11l3 3 5-6",
   home: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
   list: "M3 6h2m4 0h12M3 12h2m4 0h12M3 18h2m4 0h12",
@@ -162,6 +163,7 @@ function render(v) {
   sidebar();
   window.scrollTo(0, 0);
   if (v === "help") return help();
+  if (v === "har") return harView();
   if (v === "settings") return settings();
   if (!cur) {
     page.innerHTML = `<div class="panel"><h1>${t("Empieza una revisión", "Start a review")}</h1><p>${t("Abre un ZIP, un HAR o un documento de texto. Puedes practicar con datos ficticios.", "Open a ZIP, HAR or text file. Try the demo with synthetic data.")}</p><button id="demo">${t("Cargar ejemplo", "Load demo")}</button></div>`;
@@ -221,6 +223,14 @@ function home() {
      .join("") ||
    `<p>${t("Sin coincidencias. La revisión por patrones no garantiza que el archivo sea seguro.", "No matches. Pattern checks cannot guarantee file safety.")}</p>`
  }</div></div>`;
+  if (r.Capture) {
+    const b = document.createElement("button");
+    b.id = "harShortcut";
+    b.className = "primary";
+    b.textContent = t("Limpiar HAR", "Redact HAR");
+    b.onclick = () => render("har");
+    $("#close").before(b);
+  }
   $("#all").onclick = () => goList();
   $("#plan").onclick = () => render("fix");
   $("#close").onclick = run(async () => {
@@ -514,6 +524,9 @@ function errorMessage(e) {
     {
       "El análisis ya no está en memoria.": "Review expired.",
       "Revisiones incompatibles.": "Incompatible reviews.",
+      "No se puede generar esta copia HAR.": "Cannot generate this HAR copy.",
+      "No se pudo verificar la copia. No la compartas.":
+        "Copy verification failed. Do not share the file.",
       "No se pudo abrir el selector.": "Cannot open file picker.",
       "Usa un nombre nuevo en una carpeta con permiso de escritura.":
         "Use a new filename in a writable folder.",
@@ -631,5 +644,107 @@ async function fixes() {
   }
   if (delta) $("#changeFilter").onchange = tasks;
   tasks();
+}
+
+function harView() {
+  const p = cur,
+    c = p?.Review.Capture;
+  const title = t("Limpiar HAR", "Redact HAR");
+  if (!c || c.Incomplete || c.TooLarge) {
+    const reason = c?.TooLarge
+      ? t(
+          "Esta captura supera las 5000 entradas.",
+          "This capture exceeds 5,000 entries.",
+        )
+      : c?.Incomplete
+        ? t(
+            "Falta la solicitud o la respuesta en alguna entrada.",
+            "Some entries lack a request or response.",
+          )
+        : t(
+            "Abre un archivo .har individual para crear una copia sin datos de sesión. Los HAR dentro de un ZIP solo se analizan.",
+            "Open a standalone .har file to create a copy without session data. HAR files inside ZIP archives are review-only.",
+          );
+    page.innerHTML = `<div class="panel guide"><h1>${title}</h1><p>${reason}</p><p>${t("Hasta 3 MiB y 5000 entradas. Todo el proceso se realiza en tu equipo.", "Up to 3 MiB and 5,000 entries. Processing stays on this device.")}</p><div class="tools gap"><button class="primary" id="harOpen">${t("Abrir HAR", "Open HAR")}</button><button id="harDemo">${t("Probar con datos ficticios", "Try synthetic data")}</button></div></div>`;
+    $("#harDemo").onclick = run(async () => {
+      add(await api().DemoHAR());
+      render("har");
+    });
+    $("#harOpen").onclick = run(async () => {
+      const prev = cur;
+      await loadFile();
+      if (cur !== prev) render("har");
+    });
+    return;
+  }
+  const opts = (p.harOpts ??= { Methods: false, Statuses: false });
+  const items = [
+    [t("Cabeceras", "Headers"), c.Headers],
+    ["Cookies", c.Cookies],
+    [t("Parámetros", "Query fields"), c.Parameters],
+    [t("Cuerpos", "Bodies"), c.Bodies],
+  ];
+  page.innerHTML = `<div class="heading"><div><h1>${title} ${p.Review.Demo ? '<span class="pill tag">DEMO</span>' : ""}</h1><p>${esc(p.Review.Name)} · ${c.Entries} ${t("entradas", "entries")}</p></div><button id="backHome">${t("Resumen", "Overview")}</button></div>
+ <h2>${t("Campos que se eliminarán", "Fields to remove")}</h2>
+ <div class="cards gap">${items.map(([name, n]) => `<div class="card"><span>${name}</span><div>${n}</div></div>`).join("")}</div>
+ <div class="cols gap"><div class="panel">
+ <h2>${t("Qué conservar", "What to keep")}</h2>
+ <p>${t("La copia conserva la cantidad y el orden de entradas. Puedes incluir estos datos si necesitas explicar el tráfico.", "The copy preserves entry count and order. Include the following details only if needed to explain traffic.")}</p>
+ <label class="har-option"><input type="checkbox" id="methods" ${opts.Methods ? "checked" : ""}>${t("Métodos HTTP estándar", "Standard HTTP methods")}</label>
+ <label class="har-option"><input type="checkbox" id="statuses" ${opts.Statuses ? "checked" : ""}>${t("Códigos HTTP del 100 al 599", "HTTP status codes 100–599")}</label>
+ <p class="small">${t("Los datos ocultos o no admitidos se sustituyen por GET y código 0. Las URL se reemplazan por redacted.invalid. Se quitan direcciones IP, fechas originales, tiempos y campos personalizados.", "Hidden or unsupported values become GET and status 0. URLs use redacted.invalid. Original IPs, dates, timings and custom fields are removed.")}</p>
+ <p class="notice">${t("La copia sirve para documentar la estructura. Revisa los metadatos antes de compartirla.", "The copy documents structure. Review its metadata before sharing.")}</p>
+ <button class="primary" id="saveHAR" disabled>${t("Guardar copia y verificar", "Save and verify copy")}</button>
+ <div id="harResult" role="status"></div></div>
+ <div class="panel"><h2>${t("Vista previa de la copia", "Copy preview")}</h2><p id="harStats"></p>
+ <h3>${t("Primera entrada", "First entry")}</h3><pre class="mono info" id="harSample"></pre></div></div>`;
+  $("#backHome").onclick = () => render("home");
+  const button = $("#saveHAR"),
+    result = $("#harResult"),
+    methods = $("#methods"),
+    statuses = $("#statuses");
+  let serial = 0;
+  const refresh = run(async () => {
+    const id = ++serial;
+    opts.Methods = methods.checked;
+    opts.Statuses = statuses.checked;
+    button.disabled = true;
+    result.textContent = "";
+    $("#harStats").textContent = t("Preparando copia…", "Preparing copy…");
+    $("#harSample").textContent = "";
+    const request = { ...opts };
+    const preview = await api().PreviewHAR(p.Key, request);
+    if (!button.isConnected || serial !== id) return;
+    $("#harStats").textContent =
+      `${preview.Bytes.toLocaleString(lang)} bytes · ${t("Métodos conservados", "Methods kept")} ${preview.Methods} · ${t("Códigos conservados", "Status codes kept")} ${preview.Statuses}`;
+    $("#harSample").textContent =
+      preview.Sample || t("Captura vacía", "Empty capture");
+    button.disabled = false;
+    button.onclick = run(async () => {
+      button.disabled = methods.disabled = statuses.disabled = true;
+      result.textContent = "";
+      try {
+        const saved = await api().SaveHAR(p.Key, request, preview.Digest, lang);
+        if (saved.Saved) {
+          const msg =
+            t(
+              "Copia guardada y verificada. Entradas revisadas",
+              "Copy saved and verified. Entries checked",
+            ) +
+            " · " +
+            saved.Entries +
+            " · " +
+            t("0 señales detectadas", "0 signals detected");
+          result.className = "notice";
+          result.textContent = msg;
+          if (!button.isConnected) toast(msg);
+        }
+      } finally {
+        button.disabled = methods.disabled = statuses.disabled = false;
+      }
+    });
+  });
+  methods.onchange = statuses.onchange = refresh;
+  refresh();
 }
 run(boot)();
