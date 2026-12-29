@@ -78,7 +78,12 @@ async function workspaceView() {
   await showHistory(current);
 }
 function reviewMeta(p) {
-  return { Done: [...p.done] };
+  return {
+    Done: [...p.done],
+    Annotations: [...p.annotations.values()].filter(
+      (a) => a.Priority || a.Note || a.Working,
+    ),
+  };
 }
 async function showHistory(w) {
   const host = $("#history"),
@@ -86,7 +91,7 @@ async function showHistory(w) {
   const rows = await api().History(w.ID);
   if (!host.isConnected) return;
   host.innerHTML = `<div class="notice">${p ? esc(display(p)) + " · " + p.Review.Findings.length + " " + t("señales", "signals") : t("Abre un archivo para guardar su revisión.", "Open a file to save a review.")}</div>
- <p class="small">${t("Se guardan los resultados, las marcas y la comparación activa. Las rutas se sustituyen por identificadores. Vuelve a abrir el HAR original para limpiarlo.", "Results, review marks and the active comparison are saved. IDs replace paths. Reopen the original HAR to redact it.")}</p>
+ <p class="small">${t("Se guardan las notas sin cifrar, las marcas, los resultados y la comparación activa. Las rutas se sustituyen por identificadores. Vuelve a abrir el HAR original para limpiarlo.", "Unencrypted notes, results, review marks and the active comparison are saved. IDs replace paths. Reopen the original HAR to redact it.")}</p>
  <button class="primary" id="saveReview" ${p ? "" : "disabled"}>${t("Guardar revisión actual", "Save current review")}</button>
  <div id="trend"></div><h3>${t("Historial", "History")} · ${rows.length}</h3>
  ${rows
@@ -134,4 +139,54 @@ async function showHistory(w) {
         );
       }),
   );
+}
+function setupAnnotations(p) {
+  p.annotations = new Map((p.meta?.Annotations || []).map((a) => [a.Index, a]));
+  p.Review.Findings.forEach((f, i) => {
+    f.original = f.original || f.Level;
+    f.Level = p.annotations.get(i)?.Priority || f.original;
+  });
+}
+function annotation(p, i) {
+  if (!p.annotations.has(i))
+    p.annotations.set(i, { Index: i, Note: "", Working: false, Priority: "" });
+  return p.annotations.get(i);
+}
+function findingState(p, i) {
+  return p.done.has(i)
+    ? "yes"
+    : p.annotations.get(i)?.Working
+      ? "working"
+      : "no";
+}
+function annotationPanel(f, i) {
+  const a = annotation(cur, i);
+  return `<div class="annotation"><div><label for="priorityEdit" class="field">${t("Prioridad local", "Local priority")}</label><select id="priorityEdit">${opts([["", t("Regla", "Rule") + " · " + label(f.original)], ...levels.map((k) => [k, label(k)])], a.Priority)}</select></div>
+ <div><label for="stateEdit" class="field">${t("Estado", "Status")}</label><select id="stateEdit">${opts(
+   [
+     ["no", t("Pendiente", "Pending")],
+     ["working", t("En curso", "In progress")],
+     ["yes", t("Revisada", "Reviewed")],
+   ],
+   findingState(cur, i),
+ )}</select></div></div>
+ <label class="field" for="noteEdit">${t("Nota privada · sin secretos", "Private note · omit secrets")}</label>
+ <textarea id="noteEdit" maxlength="1000" rows="3" spellcheck="false" autocomplete="off">${esc(a.Note)}</textarea>
+ <p class="small">${t("Las notas y prioridades locales se conservan al guardar en Proyectos. La IA y el informe usan la prioridad original y omiten las notas.", "Save in Projects to keep notes and local priorities. AI and reports use original priorities and omit notes.")}</p>`;
+}
+function bindAnnotation(i, f) {
+  const a = annotation(cur, i);
+  $("#priorityEdit").onchange = (e) => {
+    a.Priority = e.target.value;
+    f.Level = a.Priority || f.original;
+    draw();
+  };
+  $("#stateEdit").onchange = (e) => {
+    const state = e.target.value;
+    a.Working = state === "working";
+    if (state === "yes") cur.done.add(i);
+    else cur.done.delete(i);
+    draw();
+  };
+  $("#noteEdit").oninput = (e) => (a.Note = e.target.value);
 }

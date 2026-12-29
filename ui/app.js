@@ -76,6 +76,7 @@ function reset() {
 function add(p, base = 0) {
   if (!p?.Key) return;
   p.done = new Set(p.meta?.Done || []);
+  setupAnnotations(p);
   p.base = base;
   p.answer = "";
   p.mode = 0;
@@ -260,6 +261,7 @@ function list() {
     [
       ["", t("Estado", "Status")],
       ["no", t("Pendiente", "Pending")],
+      ["working", t("En curso", "In progress")],
       ["yes", t("Revisada", "Reviewed")],
     ],
     pending,
@@ -292,7 +294,7 @@ function draw() {
         return (
           (!level || f.Level === level) &&
           (!area || f.Area === area) &&
-          (!pending || cur.done.has(i) === (pending === "yes")) &&
+          (!pending || findingState(cur, i) === pending) &&
           [f.File, copyFor(f).Title, f.ID]
             .join(" ")
             .toLowerCase()
@@ -302,7 +304,7 @@ function draw() {
   if (!ids.includes(selected)) selected = ids[0];
   let f = fs[selected];
   $("#results").innerHTML = f
-    ? `<div class="panel"><h2>${t("Resultados", "Results")} · ${ids.length}</h2><div class="table">${ids.map((i) => row(fs[i], i)).join("")}</div></div><div class="panel sticky"><div class="line"><span class="pill ${f.Level}">${label(f.Level)}</span><small>${f.ID} · ${label(f.Area)}</small></div><h2 class="em">${esc(copyFor(f).Title)}</h2><div class="info mono">${esc(f.File)}<br>${f.Line < 0 ? t("Entrada HAR ", "HAR entry ") + -f.Line : t("Línea ", "Line ") + f.Line}${f.Count > 1 ? " · " + f.Count + t(" entradas", " entries") : ""}</div><h3>${t("Qué detectamos", "What we found")}</h3><p>${esc(copyFor(f).Why)}</p><h3>${t("Recomendación", "Recommendation")}</h3><p>${esc(copyFor(f).Fix)}</p><button class="primary gap" id="mark">${cur.done.has(selected) ? t("Marcar como pendiente", "Mark pending") : t("Marcar como revisada", "Mark reviewed")}</button><p class="small">${t("El estado se guarda durante esta sesión. Tu archivo no se modifica.", "Status lasts for this session. Your file stays unchanged.")}</p></div>`
+    ? `<div class="panel"><h2>${t("Resultados", "Results")} · ${ids.length}</h2><div class="table">${ids.map((i) => row(fs[i], i)).join("")}</div></div><div class="panel sticky"><div class="line"><span class="pill ${f.Level}">${label(f.Level)}</span><small>${f.ID} · ${label(f.Area)}</small></div><h2 class="em">${esc(copyFor(f).Title)}</h2><div class="info mono">${esc(f.File)}<br>${f.Line < 0 ? t("Entrada HAR ", "HAR entry ") + -f.Line : t("Línea ", "Line ") + f.Line}${f.Count > 1 ? " · " + f.Count + t(" entradas", " entries") : ""}</div><h3>${t("Qué detectamos", "What we found")}</h3><p>${esc(copyFor(f).Why)}</p><h3>${t("Recomendación", "Recommendation")}</h3><p>${esc(copyFor(f).Fix)}</p>${annotationPanel(f, selected)}<button class="primary gap" id="mark">${cur.done.has(selected) ? t("Marcar como pendiente", "Mark pending") : t("Marcar como revisada", "Mark reviewed")}</button><p class="small">${t("Revisar una señal no confirma su corrección.", "A review mark does not confirm a fix.")}</p></div>`
     : `<div class="panel"><p>${t("No hay señales que coincidan con los filtros.", "No signals match the filters.")}</p></div>`;
   all(".row").forEach(
     (b) =>
@@ -311,8 +313,10 @@ function draw() {
         draw();
       }),
   );
+  if (f) bindAnnotation(selected, f);
   if (f)
     $("#mark").onclick = () => {
+      annotation(cur, selected).Working = false;
       if (cur.done.has(selected)) cur.done.delete(selected);
       else cur.done.add(selected);
       draw();

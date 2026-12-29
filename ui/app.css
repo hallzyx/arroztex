@@ -694,3 +694,25 @@ select {
   font-size: 12px;
   padding: 6px 9px;
 }
+.annotation {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.annotation select {
+  font-size: 13px;
+  padding-inline: 8px;
+}
+#noteEdit {
+  width: 100%;
+  resize: vertical;
+  color: var(--ink);
+  background: var(--bg);
+  border-radius: 8px;
+  border: 1px solid #374256;
+  padding: 10px;
+  font: inherit;
+}
+#noteEdit:focus {
+  outline: 2px solid var(--green);
+}

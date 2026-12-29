@@ -147,6 +147,15 @@ w.eval(
   await wait();
   click("[data-area=IA]");
   assert.ok($("#mark"));
+  $("#noteEdit").value = "<img src=x>";
+  $("#noteEdit").dispatchEvent(new w.Event("input"));
+  $("#stateEdit").value = "working";
+  $("#stateEdit").dispatchEvent(new w.Event("change"));
+  $("#priorityEdit").value = "Media";
+  $("#priorityEdit").dispatchEvent(new w.Event("change"));
+  assert.equal($("#noteEdit").value, "<img src=x>");
+  assert.equal($("#page img"), null);
+  assert.equal($("#stateEdit").value, "working");
   click("#mark");
   click("#save");
   await wait();

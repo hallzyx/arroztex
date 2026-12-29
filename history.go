@@ -23,7 +23,15 @@ type storedReview struct {
 	Findings                  []storedFinding
 	Coverage                  []coverage
 }
-type ReviewMeta struct{ Done []int }
+type Annotation struct {
+	Index          int
+	Working        bool
+	Priority, Note string
+}
+type ReviewMeta struct {
+	Done        []int
+	Annotations []Annotation
+}
 type snapshot struct {
 	Version  int
 	Current  storedReview
@@ -86,6 +94,18 @@ func (m ReviewMeta) valid(n int) bool {
 		}
 		seen[i] = true
 	}
+	indices := map[int]bool{}
+	for _, a := range m.Annotations {
+		if a.Index < 0 || a.Index >= n || indices[a.Index] || a.Working && seen[a.Index] || len([]rune(a.Note)) > 1000 {
+			return false
+		}
+		switch a.Priority {
+		case "", "Alta", "Media", "Baja":
+		default:
+			return false
+		}
+		indices[a.Index] = true
+	}
 	return true
 }
 func (a *App) SaveReview(workspace, k, base int, meta ReviewMeta) error {
@@ -110,8 +130,16 @@ func (a *App) SaveReview(workspace, k, base int, meta ReviewMeta) error {
 		s.Baseline = &b
 	}
 	summary := Summary{Demo: r.Demo, Total: len(r.Findings), Reviewed: len(meta.Done), Partial: d.Partial || r.Skipped+r.Truncated > 0, Pair: base != 0, New: d.New, Persistent: d.Persistent, Absent: d.Absent, Unknown: d.Unknown}
-	for _, f := range r.Findings {
-		if f.Level == "Alta" {
+	priorities := map[int]string{}
+	for _, a := range meta.Annotations {
+		priorities[a.Index] = a.Priority
+	}
+	for i, f := range r.Findings {
+		priority := priorities[i]
+		if priority == "" {
+			priority = f.Level
+		}
+		if priority == "Alta" {
 			summary.High++
 		}
 	}

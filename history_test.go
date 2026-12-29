@@ -50,3 +50,32 @@ func TestHistory(t *testing.T) {
 		t.Fatal("orphans")
 	}
 }
+
+func TestPrivateAnnotations(t *testing.T) {
+	a := testApp(t)
+	id, _ := a.SaveWorkspace(0, "demo")
+	p := a.Demo()
+	note := "private <img src=x>"
+	m := ReviewMeta{Annotations: []Annotation{{Index: 0, Priority: "Baja", Working: true, Note: note}}}
+	if e := a.SaveReview(id, p.Key, 0, m); e != nil {
+		t.Fatal(e)
+	}
+	rows, _ := a.History(id)
+	restored, e := a.RestoreReview(id, rows[0].ID)
+	if e != nil || restored.Meta.Annotations[0].Note != note || rows[0].High != 3 {
+		t.Fatal(e, rows)
+	}
+	text, _ := a.Preview(restored.Current.Key, 0, "en", 0)
+	if bytes.Contains([]byte(text+markdown(restored.Current.Review, nil, "en", Changes{})), []byte(note)) {
+		t.Fatal("private note leaked")
+	}
+	m.Done = []int{0}
+	if m.valid(2) {
+		t.Fatal("conflicting states")
+	}
+	m.Done = nil
+	m.Annotations[0].Priority = "<bad>"
+	if m.valid(2) {
+		t.Fatal("invalid priority")
+	}
+}
