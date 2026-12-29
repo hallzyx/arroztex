@@ -11,7 +11,7 @@ Start with the [maintainer handoff](HANDOFF.md). Versions after the latest compl
 ## 0.4.0 · Local project management
 
 - [x] 04.1 Embed SQLite, version the schema, enforce foreign keys and test reopen and incompatible schema handling.
-- [ ] 04.2 Create, select, rename and delete named projects with explicit confirmation. Keep ordinary reviews available without persistence.
+- [x] 04.2 Create, select, rename and delete named projects with explicit confirmation. Keep ordinary reviews available without persistence.
 - [ ] 04.3 Save and restore a review with its comparison baseline. Preserve file identities without retaining original paths. Test restart and deletion.
 - [ ] 04.4 Add finding priority overrides, workflow states and private notes. Persist only on explicit save. Check report and model isolation.
 - [ ] 04.5 Import existing SARIF and documented JSON findings offline. Reject unsupported input and bound size. Never resolve links.

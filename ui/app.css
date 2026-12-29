@@ -633,3 +633,43 @@ select {
 #harResult:empty {
   display: none;
 }
+.work-grid {
+  display: grid;
+  grid-template-columns: minmax(225px, 1fr) minmax(0, 2fr);
+  align-items: start;
+  gap: 16px;
+}
+.work-form:not([hidden]) {
+  display: flex;
+  gap: 6px;
+  margin: 15px 0;
+}
+.work-form input {
+  padding-inline: 9px;
+}
+.workspace {
+  width: 100%;
+  justify-content: space-between;
+  margin: 3px 0;
+  background: none;
+  border-color: transparent;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.workspace.chosen {
+  background: #203936;
+  color: var(--green);
+  border-color: #35615b;
+}
+.danger {
+  color: var(--red);
+  background: none;
+}
+.work-grid h2 {
+  overflow-wrap: anywhere;
+}
+@media (max-width: 950px) {
+  .work-grid {
+    grid-template-columns: 1fr;
+  }
+}

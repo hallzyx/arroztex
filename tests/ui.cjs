@@ -41,6 +41,7 @@ w.scrollTo = () => {};
 w.go = {
   main: {
     App: {
+      Workspaces: async () => [{ ID: 1, Name: "<img src=x>", Reviews: 0 }],
       Language: async () => "es",
       English: async () => ({ S01: { Title: "Test", Why: "Why", Fix: "Fix" } }),
       RecheckDemo: async () => ({ ...report, Key: 2 }),
@@ -97,11 +98,24 @@ w.go = {
     },
   },
 };
-w.eval(fs.readFileSync(ui + "app.js", "utf8"));
+w.eval(
+  ["projects.js", "app.js"]
+    .map((f) => fs.readFileSync(ui + f, "utf8"))
+    .join("\n"),
+);
 (async () => {
   await wait();
   assert.equal($("#num").textContent, "1");
   assert.ok($(".map"));
+  click("[data-nav=work]");
+  await wait();
+  assert.ok($("#newWork"));
+  assert.equal($("#page img"), null);
+  click("#editWork");
+  assert.equal($("#renameWork").hidden, false);
+  click("#deleteWork");
+  click("#cancelDelete");
+  click("[data-nav=home]");
   click("#plan");
   await wait();
   click("#recheck");

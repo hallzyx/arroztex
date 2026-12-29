@@ -12,6 +12,7 @@ const esc = (s) =>
       ],
   );
 const icons = {
+  work: "M3 6V4h7l2 3h9v13H3zM3 10h18",
   har: "M12 2 3 6v6q0 6 9 10 9-4 9-10V6zM8 12l3 3 5-6",
   fix: "M5 4h14v16H5z M8 11l3 3 5-6",
   home: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
@@ -162,6 +163,7 @@ function render(v) {
   view = v;
   sidebar();
   window.scrollTo(0, 0);
+  if (v === "work") return run(workspaceView)();
   if (v === "help") return help();
   if (v === "har") return harView();
   if (v === "settings") return settings();
@@ -524,6 +526,10 @@ function errorMessage(e) {
     {
       "El análisis ya no está en memoria.": "Review expired.",
       "Revisiones incompatibles.": "Incompatible reviews.",
+      "No se pudo acceder a los proyectos locales.":
+        "Cannot access local projects.",
+      "Usa un nombre único de 1 a 80 caracteres.":
+        "Use a unique name with 1 to 80 characters.",
       "No se puede generar esta copia HAR.": "Cannot generate this HAR copy.",
       "No se pudo verificar la copia. No la compartas.":
         "Copy verification failed. Do not share the file.",
