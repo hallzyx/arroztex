@@ -1,0 +1,6 @@
+{
+  "findings": [
+    {"ruleId":"DEMO-1", "severity":"warning", "file":"sample.txt", "line":3, "message":"Review the retention period."},
+    {"ruleId":"DEMO-2", "severity":"info", "file":"notice.md", "line":1, "message":"Confirm the notice is up to date."}
+  ]
+}

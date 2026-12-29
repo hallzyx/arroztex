@@ -33,7 +33,12 @@ type match struct {
 	HAR  bool
 }
 
-func identity(f Finding) match { return match{f.key, f.ID, f.Line < 0} }
+func identity(f Finding) match {
+	if f.Area == "Externo" {
+		return match{Path: f.key, ID: "external"}
+	}
+	return match{f.key, f.ID, f.Line < 0}
+}
 func compare(old, now Report) Changes {
 	d := Changes{Rows: []Change{}, Partial: old.Skipped+now.Skipped+old.Truncated+now.Truncated > 0}
 	before := map[match]bool{}
@@ -87,7 +92,7 @@ func (a *App) Compare(base, k int) (Changes, error) {
 	if e != nil {
 		return Changes{}, e
 	}
-	if base >= k || old.Archive != now.Archive || old.Demo != now.Demo {
+	if base >= k || old.External != now.External || old.Archive != now.Archive || old.Demo != now.Demo {
 		return Changes{}, errors.New("Revisiones incompatibles.")
 	}
 	return compare(old, now), nil

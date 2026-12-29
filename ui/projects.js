@@ -21,7 +21,7 @@ async function workspaceView() {
   if (view !== "work" || epoch !== workspaceEpoch) return;
   const current = list.find((w) => w.ID === workspaceID) || list[0];
   workspaceID = current?.ID || 0;
-  page.innerHTML = `<div class="heading"><div><h1>${t("Proyectos", "Projects")}</h1><p>${t("Almacenamiento local · SQLite sin cifrar", "Local storage · Unencrypted SQLite")}</p></div></div>
+  page.innerHTML = `<div class="heading"><div><h1>${t("Proyectos", "Projects")}</h1><p>${t("Almacenamiento local · SQLite sin cifrar", "Local storage · Unencrypted SQLite")}</p></div><button id="importReport">${t("Importar SARIF / JSON", "Import SARIF / JSON")}</button></div>
  <div class="work-grid"><section class="panel"><h2>${t("Mis proyectos", "My projects")} · ${list.length}</h2>
  <form class="work-form" id="newWork"><input required maxlength="80" autocomplete="off" placeholder="${t("Nombre del proyecto", "Project name")}" aria-label="${t("Nombre del proyecto", "Project name")}"><button class="primary">${t("Crear", "Create")}</button></form>
  ${list.map((w) => `<button class="workspace ${current === w ? "chosen" : ""}" data-work="${w.ID}"><span>${esc(w.Name)}</span><small>${w.Reviews}</small></button>`).join("")}</section>
@@ -32,6 +32,9 @@ async function workspaceView() {
  <div id="history"></div><div class="border"><button class="danger" id="deleteWork">${t("Eliminar proyecto", "Delete project")}</button></div><div id="confirmWork"></div>`
      : `<h2>${t("Crea tu primer proyecto", "Create your first project")}</h2><p>${t("Elige un nombre sin información privada. Solo se guardan las revisiones que selecciones.", "Choose a name without private data. Only reviews you select will be saved.")}</p>`
  }</section></div>`;
+  $("#importReport").onclick = run(async () =>
+    add(await api().ImportReport(lang)),
+  );
   function bindForm(selector, id) {
     const form = $(selector);
     form.onsubmit = (e) => {

@@ -1,0 +1,12 @@
+{
+  "version":"2.1.0",
+  "runs":[{
+    "tool":{"driver":{"name":"ArrozTex fixture"}},
+    "results":[{
+      "ruleId":"DEMO-3",
+      "level":"note",
+      "message":{"text":"Check the sample policy."},
+      "locations":[{"physicalLocation":{"artifactLocation":{"uri":"policy.md"},"region":{"startLine":4}}}]
+    }]
+  }]
+}

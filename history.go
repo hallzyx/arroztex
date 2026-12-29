@@ -18,7 +18,7 @@ type coverage struct {
 	N   int
 }
 type storedReview struct {
-	Demo, Archive             bool
+	Demo, Archive, External   bool
 	Files, Skipped, Truncated int
 	Findings                  []storedFinding
 	Coverage                  []coverage
@@ -51,7 +51,7 @@ type Restored struct {
 }
 
 func freeze(r Report) storedReview {
-	s := storedReview{Demo: r.Demo, Archive: r.Archive, Files: r.Files, Skipped: r.Skipped, Truncated: r.Truncated}
+	s := storedReview{External: r.External, Demo: r.Demo, Archive: r.Archive, Files: r.Files, Skipped: r.Skipped, Truncated: r.Truncated}
 	for _, f := range r.Findings {
 		s.Findings = append(s.Findings, storedFinding{f.ID, f.key, f.Line, f.Count})
 	}
@@ -63,6 +63,7 @@ func freeze(r Report) storedReview {
 func (s storedReview) restore(name, when string) (Report, error) {
 	r := fresh(name)
 	r.When = when
+	r.External = s.External
 	r.Archive, r.Demo = s.Archive, s.Demo
 	r.Files, r.Skipped, r.Truncated = s.Files, s.Skipped, s.Truncated
 	if len(s.Findings) > 500 || len(s.Coverage) > 8000 {
@@ -73,7 +74,7 @@ func (s storedReview) restore(name, when string) (Report, error) {
 	}
 	for _, v := range s.Findings {
 		var rule Rule
-		for _, candidate := range rules {
+		for _, candidate := range catalog {
 			if candidate.ID == v.ID {
 				rule = candidate
 				break
@@ -210,7 +211,7 @@ func (a *App) RestoreReview(workspace, id int) (Restored, error) {
 	}
 	if s.Baseline != nil {
 		prev, err := s.Baseline.restore(name+" (A)", saved)
-		if err != nil || prev.Demo != r.Demo || prev.Archive != r.Archive {
+		if err != nil || prev.External != r.External || prev.Demo != r.Demo || prev.Archive != r.Archive {
 			return out, errStorage
 		}
 		p := a.keep(prev)

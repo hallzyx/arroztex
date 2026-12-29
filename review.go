@@ -44,6 +44,8 @@ type Finding struct {
 	key                                    [32]byte
 }
 type Report struct {
+	External                         bool
+	Details                          []string
 	Capture                          *Capture
 	Name, When                       string
 	Demo                             bool
@@ -218,6 +220,9 @@ func sampleVersion(updated bool) Report {
 	return r
 }
 func location(f Finding, lang string) string {
+	if f.Line == 0 {
+		return tr(lang, "Sin línea", "No line")
+	}
 	if f.Line < 0 {
 		return fmt.Sprintf(tr(lang, "Entrada HAR %d", "HAR entry %d"), -f.Line)
 	}

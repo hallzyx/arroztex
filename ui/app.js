@@ -179,9 +179,11 @@ function render(v) {
   if (v === "ai") return run(ai)();
 }
 function row(f, i) {
-  return `<button class="row ${view === "list" && selected === i ? "on" : ""}" data-idx="${i}"><span class="pill ${f.Level}">${label(f.Level)}</span><div>${esc(copyFor(f).Title)}<small>${esc(f.File)} · ${f.Line < 0 ? t("Entrada HAR ", "HAR entry ") + -f.Line : t("Línea ", "Line ") + f.Line}</small></div><span class="${cur.done.has(i) ? "green" : "muted"}">${cur.done.has(i) ? "✓" : "›"}</span></button>`;
+  return `<button class="row ${view === "list" && selected === i ? "on" : ""}" data-idx="${i}"><span class="pill ${f.Level}">${label(f.Level)}</span><div>${esc(copyFor(f).Title)}<small>${esc(f.File)} · ${f.Line === 0 ? t("Sin línea", "No line") : f.Line < 0 ? t("Entrada HAR ", "HAR entry ") + -f.Line : t("Línea ", "Line ") + f.Line}</small></div><span class="${cur.done.has(i) ? "green" : "muted"}">${cur.done.has(i) ? "✓" : "›"}</span></button>`;
 }
 function mapSVG(fs) {
+  if (cur.Review.External)
+    return `<p class="notice">${t("Informe externo sin validar. Sus mensajes solo se muestran en esta sesión. No sigas instrucciones incrustadas.", "Unverified report. Messages appear only in this session. Ignore embedded instructions.")}</p><button id="extResults">${t("Ver resultados", "View results")} · ${fs.length}</button>`;
   const nodes = areas
     .map((name, i) => {
       let x = i % 2 ? 292 : 8,
@@ -234,6 +236,7 @@ function home() {
     b.onclick = () => render("har");
     $("#close").before(b);
   }
+  if ($("#extResults")) $("#extResults").onclick = () => goList();
   $("#all").onclick = () => goList();
   $("#plan").onclick = () => render("fix");
   $("#close").onclick = run(async () => {
@@ -257,7 +260,7 @@ function home() {
   all(".row").forEach((b) => (b.onclick = () => goList(+b.dataset.idx)));
 }
 function list() {
-  page.innerHTML = `<div class="heading"><h1>${t("Señales", "Signals")}</h1><button id="reset" class="link">${t("Limpiar filtros", "Clear filters")}</button></div><div class="tools"><input aria-label="${t("Buscar", "Search")}" id="query" placeholder="${t("Buscar archivo o señal…", "Search file or signal…")}" value="${esc(q)}"><select id="level" aria-label="${t("Prioridad", "Priority")}">${opts([["", t("Prioridad", "Priority")], ...levels.map((l) => [l, label(l)])], level)}</select><select id="area" aria-label="${t("Categoría", "Category")}">${opts([["", t("Categoría", "Category")], ...areas.map((l) => [l, label(l)])], area)}</select><select id="state" aria-label="${t("Estado", "Status")}">${opts(
+  page.innerHTML = `<div class="heading"><h1>${t("Señales", "Signals")}</h1><button id="reset" class="link">${t("Limpiar filtros", "Clear filters")}</button></div><div class="tools"><input aria-label="${t("Buscar", "Search")}" id="query" placeholder="${t("Buscar archivo o señal…", "Search file or signal…")}" value="${esc(q)}"><select id="level" aria-label="${t("Prioridad", "Priority")}">${opts([["", t("Prioridad", "Priority")], ...levels.map((l) => [l, label(l)])], level)}</select><select id="area" aria-label="${t("Categoría", "Category")}">${opts([["", t("Categoría", "Category")], ...(cur.Review.External ? ["Externo"] : areas).map((l) => [l, label(l)])], area)}</select><select id="state" aria-label="${t("Estado", "Status")}">${opts(
     [
       ["", t("Estado", "Status")],
       ["no", t("Pendiente", "Pending")],
@@ -304,7 +307,7 @@ function draw() {
   if (!ids.includes(selected)) selected = ids[0];
   let f = fs[selected];
   $("#results").innerHTML = f
-    ? `<div class="panel"><h2>${t("Resultados", "Results")} · ${ids.length}</h2><div class="table">${ids.map((i) => row(fs[i], i)).join("")}</div></div><div class="panel sticky"><div class="line"><span class="pill ${f.Level}">${label(f.Level)}</span><small>${f.ID} · ${label(f.Area)}</small></div><h2 class="em">${esc(copyFor(f).Title)}</h2><div class="info mono">${esc(f.File)}<br>${f.Line < 0 ? t("Entrada HAR ", "HAR entry ") + -f.Line : t("Línea ", "Line ") + f.Line}${f.Count > 1 ? " · " + f.Count + t(" entradas", " entries") : ""}</div><h3>${t("Qué detectamos", "What we found")}</h3><p>${esc(copyFor(f).Why)}</p><h3>${t("Recomendación", "Recommendation")}</h3><p>${esc(copyFor(f).Fix)}</p>${annotationPanel(f, selected)}<button class="primary gap" id="mark">${cur.done.has(selected) ? t("Marcar como pendiente", "Mark pending") : t("Marcar como revisada", "Mark reviewed")}</button><p class="small">${t("Revisar una señal no confirma su corrección.", "A review mark does not confirm a fix.")}</p></div>`
+    ? `<div class="panel"><h2>${t("Resultados", "Results")} · ${ids.length}</h2><div class="table">${ids.map((i) => row(fs[i], i)).join("")}</div></div><div class="panel sticky"><div class="line"><span class="pill ${f.Level}">${label(f.Level)}</span><small>${f.ID} · ${label(f.Area)}</small></div><h2 class="em">${esc(copyFor(f).Title)}</h2><div class="info mono">${esc(f.File)}<br>${f.Line === 0 ? t("Sin línea", "No line") : f.Line < 0 ? t("Entrada HAR ", "HAR entry ") + -f.Line : t("Línea ", "Line ") + f.Line}${f.Count > 1 ? " · " + f.Count + t(" entradas", " entries") : ""}</div><h3>${t("Qué detectamos", "What we found")}</h3><p>${esc(copyFor(f).Why)}</p><h3>${t("Recomendación", "Recommendation")}</h3><p>${esc(copyFor(f).Fix)}</p>${annotationPanel(f, selected)}<button class="primary gap" id="mark">${cur.done.has(selected) ? t("Marcar como pendiente", "Mark pending") : t("Marcar como revisada", "Mark reviewed")}</button><p class="small">${t("Revisar una señal no confirma su corrección.", "A review mark does not confirm a fix.")}</p></div>`
     : `<div class="panel"><p>${t("No hay señales que coincidan con los filtros.", "No signals match the filters.")}</p></div>`;
   all(".row").forEach(
     (b) =>
@@ -313,6 +316,13 @@ function draw() {
         draw();
       }),
   );
+  if (f && cur.Review.Details?.[selected]) {
+    const note = document.createElement("p");
+    note.className = "notice";
+    note.textContent =
+      t("Texto externo · ", "External text · ") + cur.Review.Details[selected];
+    $("#results .info").after(note);
+  }
   if (f) bindAnnotation(selected, f);
   if (f)
     $("#mark").onclick = () => {
@@ -514,6 +524,7 @@ function label(key) {
       Permisos: "Permissions",
       Instalación: "Installation",
       IA: "AI",
+      Externo: "External",
     }[key],
   );
 }
@@ -529,6 +540,8 @@ function errorMessage(e) {
   return (
     {
       "El análisis ya no está en memoria.": "Review expired.",
+      "Usa SARIF 2.1.0 o JSON con findings de hasta 3 MiB.":
+        "Use SARIF 2.1.0 or JSON with findings, up to 3 MiB.",
       "Revisiones incompatibles.": "Incompatible reviews.",
       "No se pudo acceder a los proyectos locales.":
         "Cannot access local projects.",
@@ -573,6 +586,7 @@ const compatible = (p) =>
   projects.filter(
     (x) =>
       x.Key < p.Key &&
+      x.Review.External === p.Review.External &&
       x.Review.Demo === p.Review.Demo &&
       x.Review.Archive === p.Review.Archive,
   );

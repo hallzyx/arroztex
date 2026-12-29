@@ -48,6 +48,18 @@ w.go = {
         assert.equal(id, 1);
         assert.equal(key, 1);
       },
+      ImportReport: async () => ({
+        Key: 4,
+        Review: {
+          ...report.Review,
+          Demo: false,
+          External: true,
+          Details: ["<img src=x>"],
+          Findings: [
+            { ...report.Review.Findings[0], ID: "X01", Area: "Externo" },
+          ],
+        },
+      }),
       Workspaces: async () => [{ ID: 1, Name: "<img src=x>", Reviews: 0 }],
       Language: async () => "es",
       English: async () => ({ S01: { Title: "Test", Why: "Why", Fix: "Fix" } }),
@@ -211,6 +223,13 @@ w.eval(
   await wait();
   assert.equal($("#saveHAR").textContent, "Save and verify copy");
   assert.equal($("#methods").checked, true);
+  click("[data-nav=work]");
+  await wait();
+  click("#importReport");
+  await wait();
+  click("#extResults");
+  assert.ok($("#results .notice").textContent.includes("<img"));
+  assert.equal($("#page img"), null);
   console.log(
     "UI OK • demo, filter, status, export, open, consent, escape, clear, close, help, HAR preview, cancellation, save",
   );

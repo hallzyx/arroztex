@@ -68,6 +68,9 @@ func prompt(r Report, mode int, lang string, d Changes) string {
 	}
 	var b strings.Builder
 	b.WriteString(tr(lang, "Responde en español, en texto sencillo, con un máximo de 220 palabras. Eres asesor de privacidad. No incluyas comandos. Distingue indicios de hechos confirmados. ", "Answer in English in plain text, up to 220 words. Act as a privacy advisor. Do not include commands. Distinguish signals from confirmed facts. ") + instruction + "\n")
+	if r.External {
+		b.WriteString(tr(lang, "Informe de terceros sin validar.\n", "Unverified third-party results.\n"))
+	}
 	if r.Demo {
 		b.WriteString(tr(lang, "Caso de demostración con datos ficticios.\n", "Synthetic demo data.\n"))
 	}
@@ -79,7 +82,7 @@ func prompt(r Report, mode int, lang string, d Changes) string {
 	for _, f := range r.Findings {
 		counts[f.ID]++
 	}
-	for _, v := range rules {
+	for _, v := range catalog {
 		if n := counts[v.ID]; n > 0 {
 			fmt.Fprintf(&b, "%s · %s · %s: %d\n", v.ID, priority(lang, v.Level), tr(lang, v.Title, english[v.ID].Title), n)
 		}

@@ -66,7 +66,11 @@ func markdown(r Report, done []int, lang string, d Changes) string {
 	if r.Demo {
 		b.WriteString(tr(lang, "**Demostración con datos ficticios.**\n\n", "**Demo with synthetic data.**\n\n"))
 	}
-	b.WriteString(tr(lang, "Análisis estático por patrones. Se muestra la primera ubicación por regla y archivo o la primera entrada HAR de cada grupo. Revisar una señal no implica haberla corregido. No se incluyen nombres, contenido original ni resultados de IA.\n\n", "Static pattern review. Each group shows its first matching line or HAR entry. Reviewed signals may remain unresolved. File names, input content and AI output are excluded.\n\n"))
+	if r.External {
+		b.WriteString(tr(lang, "Informe externo sin validación independiente. Cada código representa un hallazgo.\n\n", "External report without independent validation. Each code represents a finding.\n\n"))
+	} else {
+		b.WriteString(tr(lang, "Análisis estático por patrones. Se muestra la primera ubicación por regla y archivo o la primera entrada HAR de cada grupo. Revisar una señal no implica haberla corregido. No se incluyen nombres, contenido original ni resultados de IA.\n\n", "Static pattern review. Each group shows its first matching line or HAR entry. Reviewed signals may remain unresolved. File names, input content and AI output are excluded.\n\n"))
+	}
 	if d.Rows != nil {
 		b.WriteString(d.summary(lang) + "\n\n")
 	}
@@ -89,7 +93,7 @@ func markdown(r Report, done []int, lang string, d Changes) string {
 		}
 		fmt.Fprintf(&b, tr(lang, "## %02d · %s\n\n%s · Prioridad %s · %s · Archivo F%03d · %s\n\n%s\n\n%s\n\n", "## %02d · %s\n\n%s · Priority %s · %s · File F%03d · %s\n\n%s\n\n%s\n\n"), i+1, f.Title, f.ID, priority(lang, f.Level), state, codes[f.key], location(f, lang), f.Why, f.Fix)
 	}
-	if len(r.Findings) == 0 {
+	if len(r.Findings) == 0 && !r.External {
 		b.WriteString(tr(lang, "Sin coincidencias en las reglas aplicadas. Esto no certifica la seguridad del material.\n", "No matches under the current rules. This does not certify safety.\n"))
 	}
 	return b.String()
