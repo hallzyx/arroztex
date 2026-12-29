@@ -1,0 +1,63 @@
+# ArrozTex development roadmap
+
+Start with the [maintainer handoff](HANDOFF.md). Versions after the latest completed release describe proposals. User review and the acceptance criteria below determine when to ship.
+
+## Delivered
+
+- **0.1.0** · `ae8ca03` · Local reviews, rule explanations, Markdown export and optional AI.
+- **0.2.0** · `74c012e` · Bilingual UI and installer, coverage-aware comparisons, action plans and optional signing tools.
+- **0.3.0** · `417f990` · HAR preview, selective metadata retention, exclusive output and read-back checks.
+
+## 0.4.0 · Local project management
+
+- [ ] 04.1 Embed SQLite, version the schema, enforce foreign keys and test reopen and incompatible schema handling.
+- [ ] 04.2 Create, select, rename and delete named projects with explicit confirmation. Keep ordinary reviews available without persistence.
+- [ ] 04.3 Save and restore a review with its comparison baseline. Preserve file identities without retaining original paths. Test restart and deletion.
+- [ ] 04.4 Add finding priority overrides, workflow states and private notes. Persist only on explicit save. Check report and model isolation.
+- [ ] 04.5 Import existing SARIF and documented JSON findings offline. Reject unsupported input and bound size. Never resolve links.
+- [ ] 04.6 Show per-project history, progress and coverage limits. Separate human annotations from automated change counts.
+- [ ] 04.7 Update bilingual UX, build both platforms, verify artifacts, publish the release checkpoint and point the next contributor to issue #1.
+
+## 0.5.0 · Supervised AI workflows
+
+[Issue #1](https://github.com/hallzyx/arroztex/issues/1) and [implementation checklist](docs/0.5.md). Build a staged plan for existing findings with preview, explicit approval, cancellation and manual verification. Complete the offline success and failure scenarios before provider testing.
+
+## 0.6.0 · Review proposed changes
+
+1. Define a local change proposal with source identity, expected version, rationale and a reversible before/after view. Begin with synthetic configuration and redaction examples.
+2. Show a diff, reject stale proposals, require explicit per-file approval and write only a fresh copy. Never run generated code or shell instructions.
+3. Reopen the result locally and compare. Link the change to the project and record any skipped evidence.
+
+**Exit test** · Reject path traversal, symlinks, changed inputs and overwrites. Cancel without writing. Confirm the original remains byte-identical and a failed check never appears resolved.
+
+## 0.7.0 · Offline dependency and architecture views
+
+1. Import bounded local SBOMs, starting with CycloneDX JSON. Normalize components and edges without fetching packages or remote references.
+2. Add keyboard-navigable graph and table views. Show versions, provenance, disconnected nodes, duplicates and cycles.
+3. Compare two inventories. Export a redacted summary with explicit omissions.
+
+**Exit test** · Use cyclic, sparse, malformed and large fixtures. Both views must agree on counts and support Spanish and English without network access.
+
+## 0.8.0 · Declarative extensions
+
+1. Version a data-only schema for localized labels, categories and report mappings. Publish an example and migration guide.
+2. Preview a pack and its provenance, require explicit enablement and support disable, rollback and deletion. Isolate pack IDs from built-in rules.
+3. Bound memory, field lengths and processing time. Reject executable content, filesystem references and network directives.
+
+**Exit test** · A malformed pack cannot change defaults or read local secrets. Removing it restores baseline behavior.
+
+## 0.9.0 · Reliability and release candidate
+
+1. Profile large imports and long histories on a 16 GB reference system. Publish measured latency and memory for representative fixtures.
+2. Test cancellation, interrupted saves, database upgrades from 0.4, backup and restore, offline behavior and reduced disk space.
+3. Review dependencies, notices, privacy boundaries, keyboard navigation, scaling and both languages. Exercise Windows 10/11 and Linux installation and removal.
+
+**Exit test** · Document the test matrix, known issues and reproducible builds. Resolve reproducible data-loss defects before the release candidate.
+
+## 1.0.0 · Stable release
+
+1. Freeze data contracts and migration policy. Publish user documentation, troubleshooting, security reporting and maintenance policy.
+2. Verify upgrade and rollback from the release candidate. Test a real, authorized provider with synthetic data and a bounded budget.
+3. Verify publisher identity with the owner's signing provider, timestamps, checksums and release provenance. Publish artifacts and release notes after owner review.
+
+**Exit test** · A new user can install, review, save, reopen, verify, export and delete a project using only published instructions. Document remaining limitations and support channels.
