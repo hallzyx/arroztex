@@ -4,7 +4,7 @@ import (
 	"archive/zip"
 	"bytes"
 	"crypto/sha256"
-	"encoding/json"
+
 	"errors"
 	"fmt"
 	"io"
@@ -44,6 +44,7 @@ type Finding struct {
 	key                                    [32]byte
 }
 type Report struct {
+	Capture                          *Capture
 	Name, When                       string
 	Demo                             bool
 	Files, Skipped, Bytes, Truncated int
@@ -94,20 +95,18 @@ func (r *Report) scan(name string, b []byte) {
 	}
 	key := sha256.Sum256([]byte(name))
 	r.covered[key]++
-	var h struct {
-		Log struct {
-			Entries []struct {
-				Request, Response struct {
-					Headers []struct{ Name, Value string }
-					Cookies []struct{ Value string }
-				}
-			}
+	var sessions []int
+	if strings.HasSuffix(strings.ToLower(name), ".har") {
+		c, indices, err := parseHAR(b, !r.Archive)
+		if err != nil {
+			r.Skipped++
+			r.covered[key] = 2
+			return
 		}
-	}
-	if strings.HasSuffix(strings.ToLower(name), ".har") && (json.Unmarshal(b, &h) != nil || h.Log.Entries == nil) {
-		r.Skipped++
-		r.covered[key] = 2
-		return
+		if !r.Archive {
+			r.Capture = c
+		}
+		sessions = indices
 	}
 	r.Files++
 	r.Bytes += len(b)
@@ -117,31 +116,8 @@ func (r *Report) scan(name string, b []byte) {
 			r.add(i, name, key, 1+bytes.Count(b[:at[0]], []byte{10}))
 		}
 	}
-	if strings.HasSuffix(strings.ToLower(name), ".har") {
-		for pos, e := range h.Log.Entries {
-			yes := false
-			for _, side := range []struct {
-				Headers []struct{ Name, Value string }
-				Cookies []struct{ Value string }
-			}{e.Request, e.Response} {
-				for _, c := range side.Cookies {
-					if sensitive(c.Value) {
-						yes = true
-					}
-				}
-				for _, k := range side.Headers {
-					switch strings.ToLower(k.Name) {
-					case "authorization", "proxy-authorization", "cookie", "set-cookie", "x-api-key", "x-csrf-token":
-						if sensitive(k.Value) {
-							yes = true
-						}
-					}
-				}
-			}
-			if yes {
-				r.add(1, name, key, -(pos + 1))
-			}
-		}
+	for _, entry := range sessions {
+		r.add(1, name, key, -entry)
 	}
 }
 func sensitive(s string) bool {
