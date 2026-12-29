@@ -1,4 +1,4 @@
-ArrozTex 0.2.0 · Go 1.27.5
+ArrozTex 0.3.0 · Go 1.27.5
 Copyright 2009 The Go Authors.
 
 Redistribution and use in source and binary forms, with or without
