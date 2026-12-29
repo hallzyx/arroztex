@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>ArrozTex</title>
+    <link rel="stylesheet" href="app.css" />
+    <script defer src="app.js"></script>
+  </head>
+  <body>
+    <aside>
+      <div class="brand">
+        <svg
+          width="36"
+          height="36"
+          viewBox="0 0 36 36"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M18 2 33 8v10c0 8-8 14-15 16C11 32 3 26 3 18V8Z"
+            fill="#73e6c1"
+          />
+          <path
+            d="m10 23 8-14 8 14m-12-1 8-6"
+            stroke="#112932"
+            stroke-width="3"
+            stroke-linejoin="round"
+          /></svg
+        >ArrozTex
+      </div>
+      <button class="primary" id="open"><b>＋</b> Abrir archivo</button>
+      <label class="caps">ESPACIO LOCAL</label>
+      <nav>
+        <button data-nav="home">Resumen</button
+        ><button data-nav="list">Señales <span id="num"></span></button
+        ><button data-nav="ai">Asistente IA</button>
+      </nav>
+      <div class="sessions">
+        <label class="caps">ESTA SESIÓN</label>
+        <div id="projects"></div>
+      </div>
+      <nav class="foot">
+        <button data-nav="settings">Proveedor de IA</button
+        ><button data-nav="help">Guía y privacidad</button>
+      </nav>
+      <div class="version"><i></i> Motor local <span>v0.1.0</span></div>
+    </aside>
+    <main>
+      <header>
+        <div id="crumb"></div>
+        <button id="save">Exportar informe</button>
+      </header>
+      <article id="page"></article>
+    </main>
+    <div role="status" id="toast" hidden></div>
+  </body>
+</html>
