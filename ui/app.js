@@ -75,7 +75,7 @@ function reset() {
 }
 function add(p, base = 0) {
   if (!p?.Key) return;
-  p.done = new Set();
+  p.done = new Set(p.meta?.Done || []);
   p.base = base;
   p.answer = "";
   p.mode = 0;

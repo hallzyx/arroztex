@@ -673,3 +673,24 @@ select {
     grid-template-columns: 1fr;
   }
 }
+.savedRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 12px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.savedRow div {
+  flex: 1;
+  min-width: 160px;
+}
+.savedRow small {
+  display: block;
+  margin-top: 5px;
+}
+.savedRow button {
+  font-size: 12px;
+  padding: 6px 9px;
+}

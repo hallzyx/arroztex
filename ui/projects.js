@@ -75,4 +75,63 @@ async function workspaceView() {
         render("work");
       },
     );
+  await showHistory(current);
+}
+function reviewMeta(p) {
+  return { Done: [...p.done] };
+}
+async function showHistory(w) {
+  const host = $("#history"),
+    p = cur;
+  const rows = await api().History(w.ID);
+  if (!host.isConnected) return;
+  host.innerHTML = `<div class="notice">${p ? esc(display(p)) + " · " + p.Review.Findings.length + " " + t("señales", "signals") : t("Abre un archivo para guardar su revisión.", "Open a file to save a review.")}</div>
+ <p class="small">${t("Se guardan los resultados, las marcas y la comparación activa. Las rutas se sustituyen por identificadores. Vuelve a abrir el HAR original para limpiarlo.", "Results, review marks and the active comparison are saved. IDs replace paths. Reopen the original HAR to redact it.")}</p>
+ <button class="primary" id="saveReview" ${p ? "" : "disabled"}>${t("Guardar revisión actual", "Save current review")}</button>
+ <div id="trend"></div><h3>${t("Historial", "History")} · ${rows.length}</h3>
+ ${rows
+   .map(
+     (
+       row,
+     ) => `<div class="savedRow"><div><b>#${row.ID} · ${esc(row.Saved)}</b> ${row.Demo ? "· DEMO" : ""}
+ <small>${row.Reviewed} / ${row.Total} ${t("revisadas", "reviewed")} ${row.Pair ? t("· Con comparación", "· Comparison included") : ""} ${row.Partial ? t("· Cobertura parcial", "· Partial coverage") : ""}</small></div>
+ <button data-restore="${row.ID}">${t("Abrir", "Open")}</button><button class="danger" data-remove="${row.ID}">${t("Eliminar", "Delete")}</button></div><div id="delete-${row.ID}"></div>`,
+   )
+   .join("")}`;
+  $("#saveReview").onclick = run(async () => {
+    const btn = $("#saveReview");
+    btn.disabled = true;
+    try {
+      await api().SaveReview(w.ID, p.Key, p.base, reviewMeta(p));
+      toast(t("Revisión guardada", "Review saved"));
+      if (host.isConnected) render("work");
+    } finally {
+      btn.disabled = false;
+    }
+  });
+  all("[data-restore]").forEach(
+    (b) =>
+      (b.onclick = run(async () => {
+        const data = await api().RestoreReview(w.ID, +b.dataset.restore);
+        if (data.Baseline) add(data.Baseline);
+        data.Current.meta = data.Meta;
+        add(data.Current, data.Baseline?.Key || 0);
+      })),
+  );
+  all("[data-remove]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        const id = +b.dataset.remove;
+        confirmDelete(
+          $("#delete-" + id),
+          t("¿Eliminar la revisión guardada?", "Delete saved review?") +
+            " #" +
+            id,
+          async () => {
+            await api().DeleteReview(w.ID, id);
+            render("work");
+          },
+        );
+      }),
+  );
 }

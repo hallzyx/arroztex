@@ -41,6 +41,13 @@ w.scrollTo = () => {};
 w.go = {
   main: {
     App: {
+      History: async () => [
+        { ID: 5, Saved: "2026-01-01", Reviewed: 0, Total: 1 },
+      ],
+      SaveReview: async (id, key) => {
+        assert.equal(id, 1);
+        assert.equal(key, 1);
+      },
       Workspaces: async () => [{ ID: 1, Name: "<img src=x>", Reviews: 0 }],
       Language: async () => "es",
       English: async () => ({ S01: { Title: "Test", Why: "Why", Fix: "Fix" } }),
@@ -110,6 +117,9 @@ w.eval(
   click("[data-nav=work]");
   await wait();
   assert.ok($("#newWork"));
+  assert.ok($("[data-restore]"));
+  click("#saveReview");
+  await wait();
   assert.equal($("#page img"), null);
   click("#editWork");
   assert.equal($("#renameWork").hidden, false);

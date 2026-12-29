@@ -1,0 +1,52 @@
+package main
+
+import (
+	"bytes"
+	"testing"
+)
+
+func TestHistory(t *testing.T) {
+	a := testApp(t)
+	id, _ := a.SaveWorkspace(0, "Atlas")
+	other, _ := a.SaveWorkspace(0, "B")
+	p := a.Demo()
+	q := a.RecheckDemo()
+	if e := a.SaveReview(id, q.Key, p.Key, ReviewMeta{Done: []int{1}}); e != nil {
+		t.Fatal(e)
+	}
+	var b []byte
+	if e := a.store.db.QueryRow("SELECT snapshot FROM snapshots").Scan(&b); e != nil || bytes.Contains(b, []byte("agente/")) || bytes.Contains(b, []byte("Laboratorio")) {
+		t.Fatal("leaked name", e)
+	}
+	a.store.close()
+	a.CloseReview(p.Key)
+	a.CloseReview(q.Key)
+	rows, e := a.History(id)
+	if e != nil || len(rows) != 1 || rows[0].Absent != 4 || rows[0].Reviewed != 1 {
+		t.Fatal(rows, e)
+	}
+	k := rows[0].ID
+	if _, e = a.RestoreReview(other, k); e == nil || a.DeleteReview(other, k) == nil {
+		t.Fatal("cross-project access")
+	}
+	v, e := a.RestoreReview(id, k)
+	if e != nil || v.Baseline == nil || len(v.Meta.Done) != 1 {
+		t.Fatal(e)
+	}
+	d, e := a.Compare(v.Baseline.Key, v.Current.Key)
+	if e != nil || d.Absent != 4 || d.New != 1 || d.Persistent != 3 {
+		t.Fatal(d, e)
+	}
+	if a.DeleteReview(id, k) != nil {
+		t.Fatal("delete review")
+	}
+	if e = a.SaveReview(id, a.DemoHAR().Key, 0, ReviewMeta{}); e != nil {
+		t.Fatal(e)
+	}
+	if a.DeleteWorkspace(id, "Atlas") != nil {
+		t.Fatal("delete project")
+	}
+	if rows, e = a.History(id); e != nil || len(rows) != 0 {
+		t.Fatal("orphans")
+	}
+}
