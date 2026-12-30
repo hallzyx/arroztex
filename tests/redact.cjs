@@ -62,6 +62,7 @@ w.go = {
           },
         };
       },
+      Sessions: async () => [],
       Workspaces: async () => [{ ID: 7, Name: "Practice" }],
       History: async () => [],
       SaveReview: async (...args) => (saved = args),

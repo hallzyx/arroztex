@@ -24,7 +24,7 @@ shot() {
   kill -0 "$pid"
   xdotool mousemove 1400 990
   sleep 1
-  import -silent -window root -crop 1360x970+0+0 +repage "screens/ArrozTex-1.1.0-$1.png"
+  import -silent -window root -crop 1360x970+0+0 +repage "screens/ArrozTex-1.2.0-$1.png"
 }
 nav() {
   # Clear focus in the title strip, then use the application's keyboard navigation.
@@ -43,19 +43,19 @@ click 600 32
 xdotool key --delay 140 F6 F6 Tab Tab Tab Tab Tab Return
 sleep 1
 shot Resumen
-nav 6
-shot Senales
-nav 12
-shot Plan
 nav 4
+shot Senales
+nav 7
+shot Plan
+nav 3
 shot Asistente
-nav 8
+nav 5
 xdotool key --delay 110 F6 Tab Tab Tab Return
 shot Correcciones
-nav 7
+nav 9
 xdotool key --delay 110 F6 Tab Tab Tab Return
 shot Inventario
-nav 10
+nav 8
 xdotool key --delay 110 F6 Tab Tab Return
 shot Limpieza
 sha256sum screens/*.png

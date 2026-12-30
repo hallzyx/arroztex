@@ -28,6 +28,7 @@ w.go = {
         Key: 1,
         Review: { Demo: true, Name: "Atlas", Files: 1, Findings: [] },
       }),
+      Sessions: async () => [],
       Workspaces: async () => [{ Name: "Demo", ID: 2, Reviews: 0 }],
       History: async () => [],
       SaveReview: async (w, k, b, m) => {

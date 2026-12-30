@@ -27,16 +27,50 @@ function leavePlan() {
   autoRun = 0;
 }
 
+/* Sessions of one project, shown on the project page. */
+async function showSessions(w) {
+  const host = $("#sessions");
+  const list = (await api().Sessions(w.ID)) || [];
+  if (!host.isConnected) return;
+  host.innerHTML = `<h3>${t("Sesiones", "Sessions")} · ${list.length}</h3><p class="small">${t("Cada sesión investiga un objetivo dentro de este proyecto.", "Each session investigates one goal inside this project.")}</p>
+ ${list.map((s) => `<button class="workspace" data-session="${s.ID}"><span>${esc(s.Title)}</span><small>${s.Tasks.filter((v) => v.Status === "done").length}/${s.Tasks.length}</small></button>`).join("")}
+ <form class="work-form" id="newSession"><input required maxlength="80" autocomplete="off" aria-label="${t("Nueva sesión", "New session")}" placeholder="${t("Título de la nueva sesión", "New session title")}"><button class="primary">${t("Crear sesión", "Create session")}</button></form>`;
+  const open = (id) => {
+    planSpace = w.ID;
+    planSession = id;
+    render("plan");
+  };
+  host
+    .querySelectorAll("[data-session]")
+    .forEach((b) => (b.onclick = () => open(+b.dataset.session)));
+  host.querySelector("#newSession").onsubmit = (e) => {
+    e.preventDefault();
+    run(async () => {
+      const saved = await api().SaveSession({
+        Workspace: w.ID,
+        Title: host.querySelector("#newSession input").value,
+        Tasks: [],
+      });
+      open(saved.ID);
+    })();
+  };
+}
+
+function backToProject() {
+  workspaceID = planSpace;
+  planSession = 0;
+  render("work");
+}
+
 async function planView() {
   const epoch = ++planEpoch;
   const spaces = (await api().Workspaces()) || [];
   if (view !== "plan" || epoch !== planEpoch) return;
-  if (!spaces.some((w) => w.ID === planSpace)) planSpace = spaces[0]?.ID || 0;
-  const sessions = planSpace ? (await api().Sessions(planSpace)) || [] : [];
+  const space = spaces.find((w) => w.ID === planSpace);
+  const sessions = space ? (await api().Sessions(planSpace)) || [] : [];
   if (view !== "plan" || epoch !== planEpoch) return;
-  const session = sessions.find((s) => s.ID === planSession) || sessions[0];
-  if (session?.ID !== planSession) planPreview = null;
-  planSession = session?.ID || 0;
+  const session = sessions.find((s) => s.ID === planSession);
+  if (!session) return backToProject();
   if (autoRun !== planSession) autoRun = 0;
   // Redraws during agent work must not erase text that is still unsaved.
   const form = $("#sessionForm");
@@ -46,65 +80,21 @@ async function planView() {
       : null;
   const manual = session?.Mode === "manual";
 
-  const heading = `<div class="heading"><div><h1>${t("Plan de ejecución", "Execution plan")}</h1><p>${t("Define qué investigar, con qué alcance y en qué orden.", "Define what to investigate, its scope and the order.")}</p></div></div>`;
-  if (!planSpace) {
-    page.innerHTML = `${heading}<div class="panel"><h2>${t("Primero, un proyecto", "First, a project")}</h2><p>${t("Las sesiones se guardan dentro de un proyecto. Usa un nombre sin información privada.", "Sessions are saved inside a project. Use a name without private data.")}</p>
- <form class="work-form" id="planProject"><input required maxlength="80" autocomplete="off" aria-label="${t("Nombre del proyecto", "Project name")}" placeholder="${t("Nombre del proyecto", "Project name")}"><button class="primary">${t("Crear proyecto", "Create project")}</button></form></div>`;
-    $("#planProject").onsubmit = (e) => {
-      e.preventDefault();
-      run(async () => {
-        planSpace = await api().SaveWorkspace(0, $("#planProject input").value);
-        await planView();
-      })();
-    };
-    return;
+  page.innerHTML = `<button class="link" id="backProject">← ${esc(space.Name)}</button>
+ <div class="heading"><div><h1>${esc(session.Title)}</h1><p>${t("Sesión del proyecto", "Session in project")} ${esc(space.Name)}. ${t("Define qué investigar, con qué alcance y en qué orden.", "Define what to investigate, its scope and the order.")}</p></div></div>
+ <section class="panel">${sessionForm(session)}</section>
+ ${manual ? "" : `<div class="panel gap" id="agentPlan">${agentPanel()}</div>`}${board(session)}${manual ? "" : `<div class="panel gap" id="agentRead">${readPanel()}</div>`}`;
+  $("#crumb").textContent =
+    `ArrozTex   /   ${space.Name}   /   ${session.Title}`;
+  $("#backProject").onclick = backToProject;
+  if (typed) {
+    ["#sTitle", "#sGoal", "#sScope"].forEach(
+      (id, i) => ($(id).value = typed[i]),
+    );
+    $("#sessionForm").dataset.dirty = "1";
   }
-
-  page.innerHTML = `${heading}<div class="work-grid"><section class="panel">
- <label class="field" for="planSpace">${t("Proyecto", "Project")}</label><select id="planSpace">${opts(
-   spaces.map((w) => [w.ID, w.Name]),
-   planSpace,
- )}</select>
- <h2 class="gap">${t("Sesiones", "Sessions")} · ${sessions.length}</h2>
- ${sessions.map((s) => `<button class="workspace ${s === session ? "chosen" : ""}" data-session="${s.ID}"><span>${esc(s.Title)}</span><small>${s.Tasks.filter((v) => v.Status === "done").length}/${s.Tasks.length}</small></button>`).join("")}
- <form id="newSession"><label class="field" for="newTitle">${t("Nueva sesión", "New session")}</label><div class="work-form"><input id="newTitle" required maxlength="80" autocomplete="off" placeholder="${t("Título", "Title")}"><button class="primary">${t("Crear", "Create")}</button></div></form></section>
- <section class="panel">${session ? sessionForm(session) : `<h2>${t("Crea tu primera sesión", "Create your first session")}</h2><p>${t("Una sesión responde a una pregunta: ¿qué queremos investigar?", "A session answers one question: what do we want to investigate?")}</p>`}</section></div>
- ${session ? `${manual ? "" : `<div class="panel gap" id="agentPlan">${agentPanel()}</div>`}${board(session)}${manual ? "" : `<div class="panel gap" id="agentRead">${readPanel()}</div>`}` : ""}`;
-
-  $("#planSpace").onchange = (e) => {
-    planSpace = +e.target.value;
-    planSession = 0;
-    run(planView)();
-  };
-  all("[data-session]").forEach(
-    (b) =>
-      (b.onclick = run(async () => {
-        planSession = +b.dataset.session;
-        await planView();
-      })),
-  );
-  $("#newSession").onsubmit = (e) => {
-    e.preventDefault();
-    run(async () => {
-      const saved = await api().SaveSession({
-        Workspace: planSpace,
-        Title: $("#newTitle").value,
-        Tasks: [],
-      });
-      planSession = saved.ID;
-      await planView();
-    })();
-  };
-  if (session) {
-    if (typed) {
-      ["#sTitle", "#sGoal", "#sScope"].forEach(
-        (id, i) => ($(id).value = typed[i]),
-      );
-      $("#sessionForm").dataset.dirty = "1";
-    }
-    bindSession(session);
-    all("#sGoal, #sScope").forEach(attachMic);
-  }
+  bindSession(session);
+  all("#sGoal, #sScope").forEach(attachMic);
 }
 
 function sessionForm(s) {
@@ -231,8 +221,7 @@ function bindSession(session) {
       ),
       async () => {
         await api().DeleteSession(space, session.ID);
-        planSession = 0;
-        await planView();
+        backToProject();
       },
     );
   $("#newTask").onsubmit = (e) => {
@@ -372,7 +361,7 @@ function readPanel() {
  ${agentPreview.auto ? `<p class="notice">${t("Modo autónomo: los resultados se envían sin que los revises antes. La ocultación de secretos puede fallar. Úsalo con material que puedas compartir con el proveedor.", "Autonomous mode: results are sent without your review. Secret hiding can miss things. Use it with material you may share with the provider.")}</p>` : ""}
  <div class="tools"><button class="primary" id="startAgent">${agentPreview.auto ? t("Iniciar en autónomo", "Start autonomously") : t("Iniciar investigación", "Start investigation")}</button><button id="closeAgent">${t("No iniciar", "Do not start")}</button></div>`;
   return `${head}<p>${t("El agente puede listar, buscar y leer el texto de la revisión abierta. No puede escribir ni ejecutar nada, y ves cada resultado antes de enviarlo.", "The agent can list, search and read the text of the open review. It cannot write or run anything, and you see each result before it is sent.")}</p>
- ${cur ? `<button id="previewAgent">${t("Preparar investigación", "Prepare investigation")}</button>` : `<p class="notice">${t("Abre una revisión para que el agente tenga algo que leer.", "Open a review so the agent has something to read.")}</p>`}`;
+ ${cur ? `<p class="small">${t("Leerá la revisión abierta", "It will read the open review")}: <b>${esc(display(cur))}</b></p><button id="previewAgent">${t("Preparar investigación", "Prepare investigation")}</button>` : `<p class="notice">${t("Abre una carpeta o un repositorio desde Inicio para que el agente tenga algo que leer.", "Open a folder or repository from Home so the agent has something to read.")}</p>`}`;
 }
 
 function agentSteps(v) {

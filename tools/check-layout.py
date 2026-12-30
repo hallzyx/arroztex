@@ -30,7 +30,7 @@ with sync_playwright() as pw:
         page.goto(url)
         page.locator("#demo").click()
         page.wait_for_selector("[data-area]")
-        page.locator('[data-nav="plan"]').focus()
+        page.locator('[data-nav="ai"]').focus()
         page.keyboard.press("ArrowDown")
         assert page.locator("[data-nav=list]").evaluate("e=>e===document.activeElement")
         page.keyboard.press("F6")
@@ -41,11 +41,11 @@ with sync_playwright() as pw:
         for lang in ("en","es"):
             page.locator("#lang").select_option(lang)
             assert page.locator("html").get_attribute("lang")==lang
-            page.locator("#open").click()
+            page.locator("[data-nav=start]").click()
             page.locator("#github").click()
             assert page.locator("#repoURL").is_visible()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
-            for name in ("home","work","activity","reports","plan","list","fix","inventory","packs","redact","har","settings","help","workflow"):
+            for name in ("home","work","activity","reports","list","fix","inventory","packs","redact","har","settings","help","workflow"):
                 page.locator(f"[data-nav={name}]").click()
                 page.wait_for_selector("#page h1")
                 if name=="workflow":
@@ -58,6 +58,12 @@ with sync_playwright() as pw:
                 }""")
                 if overflow>1:
                     failures.append((width,lang,name,overflow))
+            page.locator("[data-nav=work]").click()
+            page.locator("#sessions [data-session]").click()
+            page.wait_for_selector(".board")
+            overflow = page.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth")
+            if overflow>1:
+                failures.append((width,lang,"session",overflow))
         print("Checked 28 screens and two launch views",width,height,scale,flush=True)
         page.close()
     browser.close()

@@ -75,6 +75,7 @@ w.go = {
           ],
         },
       }),
+      Sessions: async () => [],
       Workspaces: async () => [{ ID: 1, Name: "<img src=x>", Reviews: 0 }],
       Language: async () => "es",
       English: async () => ({ S01: { Title: "Test", Why: "Why", Fix: "Fix" } }),
@@ -159,7 +160,7 @@ w.eval(
     );
   key(w.document, "F6");
   assert.equal(w.document.activeElement, $("[data-nav=home]"));
-  $("[data-nav=plan]").focus();
+  $("[data-nav=ai]").focus();
   key(w.document.activeElement, "ArrowDown");
   assert.equal(w.document.activeElement, $("[data-nav=list]"));
   key(w.document.activeElement, "F6");
@@ -236,7 +237,7 @@ w.eval(
   click("#save");
   await wait();
   assert.deepEqual(exported, [1, 0]);
-  click("#open");
+  click("[data-nav=start]");
   click("#file");
   await wait();
   assert.equal($("#page img"), null);

@@ -2,7 +2,7 @@
 
 # ArrozTex
 
-**1.1.0** · Windows 10/11 x64 and Linux amd64 · English and Spanish · [MIT](LICENSE) · By **ArrozTek**
+**1.2.0** · Windows 10/11 x64 and Linux amd64 · English and Spanish · [MIT](LICENSE) · By **ArrozTek**
 
 ArrozTex helps you review a project or browser capture before sharing it. Open a local copy, follow a signal to its source, and compare your revised copy with the original. An optional AI assistant can turn the results into a prioritized checklist.
 
@@ -10,7 +10,7 @@ Built in Go with Wails. The desktop app runs with embedded SQLite and without Do
 
 [Display packs](#display-packs) · [Inventories](#explore-an-inventory) · [Guided review](#guided-review) · [Projects](#projects-and-history) · [Import findings](#import-existing-findings) · [Try the demo](#try-the-demo) · [Redact text](#redact-text-and-json) · [Redact HAR](#redact-a-har-capture) · [Data flow](#data-flow) · [AI providers](#ai-providers) · [Build](#build) · [Signing](#windows-signing) · [Roadmap](#roadmap)
 
-[1.1.0 release notes](docs/1.1.md) · [First offline review](docs/start.md) · [Support and security](SECURITY.md)
+[1.2.0 release notes](docs/1.2.md) · [First offline review](docs/start.md) · [Support and security](SECURITY.md)
 
 [![ArrozTex 1.1.0 workspace in Spanish](docs/v11/Inicio.png)](docs/1.1.md#desktop-gallery)
 
@@ -31,7 +31,7 @@ The 1.1.0 candidate introduces a graphite and cyan workspace, folder and public 
 
 ## Start a project review
 
-Choose **New review** at any time. Each import adds a session review. Select its name in the sidebar to switch. Use **Projects → Create → Save current review** for history. Unsaved sessions expire on exit. Atlas is optional.
+Choose **Home** at any time. Each import adds a session review. Select its name in the sidebar to switch. Use **Projects → Create → Save current review** for history. Unsaved sessions expire on exit. Atlas is optional.
 
 - **Open folder** reads a selected local directory, including uncommitted edits and files ignored by Git. For private repositories use a local clone. Links, nested archives and common metadata or dependency directories such as .git and node_modules are skipped. Each omitted directory counts once. The reader stops above 8,000 entries and skips subtrees beyond 32 levels. Text limits are 3 MiB per file and 32 MiB total.
 - **Import from GitHub** accepts a public URL like https://github.com/hallzyx/arroztex with optional .git suffix. Confirm to fetch the default branch via GitHub's API and codeload, without credentials. Download limit 64 MiB and 60 seconds. No clone, execution, history or synchronization. Network errors or API limits can be avoided by choosing a local folder.
@@ -66,7 +66,7 @@ Inputs are limited to 4 MiB, 2,000 components and 10,000 relationship entries. T
 3. Choose **Ask AI for a plan** to preview the request locally. You can stop here without providing a key.
 4. Use **Export report** to save a Markdown summary under a new filename. Review the metadata before sharing.
 
-For your own material, choose **New review → Open file**. Review a ZIP, UTF-8 text file or HAR capture. Apply changes in a trusted editor to a separate copy. Choose **Remediation → Open revised copy** and keep the same internal paths or standalone filename. Use separate folders for standalone copies.
+For your own material, choose **Home → Open file**. Review a ZIP, UTF-8 text file or HAR capture. Apply changes in a trusted editor to a separate copy. Choose **Remediation → Open revised copy** and keep the same internal paths or standalone filename. Use separate folders for standalone copies.
 
 | Result | How to interpret it |
 | --- | --- |
@@ -220,7 +220,7 @@ flowchart TD
 
 ## Sessions and plan
 
-Open **Execution plan**, pick a saved project and create a session with a goal and a scope. **See what will be sent** shows the exact request: your goal, your scope and the signal types and counts of the open review. After you confirm, the model proposes tasks. Only the ones you accept are saved. Sessions are stored unencrypted in `sessions.sqlite3`, separate from projects, so earlier releases still open your projects.
+Open **Projects**, pick or create a project and create a session with a goal and a scope. **See what will be sent** shows the exact request: your goal, your scope and the signal types and counts of the open review. After you confirm, the model proposes tasks. Only the ones you accept are saved. Sessions are stored unencrypted in `sessions.sqlite3`, separate from projects, so earlier releases still open your projects.
 
 ### Read-only investigation
 

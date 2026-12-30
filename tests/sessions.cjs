@@ -52,6 +52,7 @@ w.go = {
       DisplayPacks: async () => ({}),
       Workspaces: async () => copy(spaces),
       SaveWorkspace: async (_, Name) => (spaces.push({ ID: 1, Name }), 1),
+      History: async () => [],
       Sessions: async () => copy(sessions),
       SaveSession: async (s) => {
         const saved = copy({ Goal: "", Scope: "", ...s, ID: s.ID || 1 });
@@ -88,6 +89,12 @@ for (const script of w.document.scripts) {
     filename: name,
   }).runInContext(dom.getInternalVMContext());
 }
+const goSession = async () => {
+  click("[data-nav=work]");
+  await wait();
+  click("#sessions [data-session]");
+  await wait();
+};
 const submit = async (form) => {
   $(form).dispatchEvent(
     new w.Event("submit", { bubbles: true, cancelable: true }),
@@ -96,12 +103,15 @@ const submit = async (form) => {
 };
 (async () => {
   await wait();
-  click("[data-nav=plan]");
+  assert.equal($("#reviewNav").hidden, true, "no review, no review screens");
+  click("[data-nav=work]");
   await wait();
-  $("#planProject input").value = "Atlas";
-  await submit("#planProject");
-  $("#newTitle").value = "Secretos";
+  $("#newWork input").value = "Atlas";
+  await submit("#newWork");
+  await wait();
+  $("#newSession input").value = "Secretos";
   await submit("#newSession");
+  assert.ok($("#backProject").textContent.includes("Atlas"));
   $("#sGoal").value = "Buscar secretos";
   click("#previewPlan");
   await wait();
@@ -150,7 +160,7 @@ const submit = async (form) => {
   await w.eval(
     "api().Demo().then(p => { cur = { ...p, statuses: {}, mode: 0, base: 0 }; })",
   );
-  click("[data-nav=plan]");
+  await goSession();
   await wait();
   click("#previewAgent");
   await wait();
@@ -225,7 +235,7 @@ const submit = async (form) => {
   click("#getModel");
   await wait();
   assert.ok($("#removeModel"));
-  click("[data-nav=plan]");
+  await goSession();
   await wait();
   click(".voice .mic");
   await wait();
@@ -244,6 +254,8 @@ const submit = async (form) => {
   await new Promise((resolve) => setTimeout(resolve, 700));
   assert.equal(released, 2);
   assert.equal(heard.length, 1);
+  await goSession();
+  assert.equal($("#reviewNav").hidden, false);
   console.log("Sessions UI OK");
 })()
   .catch((e) => {

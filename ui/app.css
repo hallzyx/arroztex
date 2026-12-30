@@ -1319,6 +1319,10 @@ aside .primary {
   border: 1px solid #355450;
   padding-inline: 6px;
 }
+aside {
+  scrollbar-width: thin;
+  scrollbar-color: #3a3f45 transparent;
+}
 aside .primary:hover {
   background: #274644;
 }
@@ -1915,4 +1919,21 @@ pre {
 /* Buttons set their own display, so the hidden attribute needs this. */
 [hidden] {
   display: none !important;
+}
+#reviewNav:not([hidden]) {
+  display: contents;
+}
+#backProject {
+  padding-left: 0;
+  margin-bottom: 8px;
+}
+#sessions {
+  margin-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 14px;
+}
+@media (min-width: 700px) {
+  #newSession button {
+    white-space: nowrap;
+  }
 }

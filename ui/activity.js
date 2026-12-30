@@ -123,7 +123,7 @@ async function activityView() {
   if (view !== "activity") return;
   const longest = Math.max(1, ...runs.map((r) => r.Millis));
   const review = (key) => projects.find((p) => p.Key === key);
-  page.innerHTML = `<div class="heading"><div><h1>${t("Sesiones recientes", "Recent sessions")}</h1><p>${t("El motor registra cada ejecución. El historial se borra al cerrar la app.", "The engine records each execution. History is cleared when the app closes.")}</p></div></div>
+  page.innerHTML = `<div class="heading"><div><h1>${t("Actividad", "Activity")}</h1><p>${t("El motor registra cada ejecución. El historial se borra al cerrar la app.", "The engine records each execution. History is cleared when the app closes.")}</p></div></div>
  ${projects.length ? `<div class="panel"><h2>${t("Revisiones abiertas", "Open reviews")}</h2><div class="reviews">${projects.map((p) => `<button class="project ${p === cur ? "active" : ""}" data-key="${p.Key}">${esc(display(p))}</button>`).join("")}</div></div>` : ""}
  <div class="cards gap">${[
    [t("Ejecuciones", "Executions"), runs.length],

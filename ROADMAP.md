@@ -129,7 +129,7 @@ Start with the [maintainer handoff](HANDOFF.md). Versions after the latest compl
 - 12.2 Design a read-only task history that separates local checks, model suggestions, manual decisions and verification evidence. Use opaque task IDs and test private-field exclusion.
 - 12.3 Prototype a single evidence checklist on synthetic Atlas data. Show why a stage is blocked and how to resume. Keep approval and verified outcomes distinct. No autonomous execution or implicit disclosure.
 
-## 1.2.0 · Agent workspace (in progress)
+## 1.2.0 · Agent workspace
 
 - [x] 12.4 Group navigation into general, active project, tools and system.
 - [x] 12.5 Record executions in the engine and show them under Recent sessions. History is in memory and holds codes and counts only.
@@ -139,9 +139,14 @@ Start with the [maintainer handoff](HANDOFF.md). Versions after the latest compl
 - [x] 12.8b Read-only agent tools over a masked in-memory copy, with each result shown before it is sent.
 - [x] 12.9 Optional local voice dictation on Windows: reuse the Hex model or download it on request.
 - [ ] 12.9b Offer the model download from the installer and support dictation on Linux.
+- [x] 12.10 Manual, collaborative and autonomous modes per session over one read-only engine.
+- [x] 12.11 Ship Nieves Sans and Nieves Mono with their license.
+- [ ] 12.12 Walk through the three user profiles on a real installation and record friction.
+- [x] 12.13 Keep sessions inside their project and hide review screens until a review is open.
 
-## 1.3.0 · Working modes and typography
+## 1.3.0 · Execution and evidence (planned)
 
-- [x] 13.1 Manual, collaborative and autonomous modes per session over one read-only engine.
-- [x] 13.2 Ship Nieves Sans and Nieves Mono with their license.
-- [ ] 13.3 Walk through the three user profiles on a real installation and record friction.
+- [ ] 13.1 Keep agent results with the session.
+- [ ] 13.2 Run one board task with the agent and leave it for review.
+- [ ] 13.3 Record the files and lines behind each task and let the person confirm findings.
+- [ ] 13.4 Export a session report.

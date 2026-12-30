@@ -12,7 +12,6 @@ const esc = (s) =>
       ],
   );
 const icons = {
-  plan: "M4 4h5v16H4zM10.5 4h5v10h-5zM17 4h3v13h-3z",
   start: "M3 11l9-8 9 8M5 10v11h14V10M10 21v-6h4v6",
   activity: "M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5M12 8v5l3 2",
   reports: "M6 2h8l5 5v15H6zM14 2v6h5M9 13h7M9 17h5",
@@ -37,7 +36,7 @@ all("[data-nav]").forEach((b) => {
   b.onclick = () => render(b.dataset.nav);
   b.onkeydown = (event) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
-    const links = all("[data-nav]"),
+    const links = all("[data-nav]").filter((v) => !v.closest("[hidden]")),
       i = links.indexOf(b);
     const index = {
       ArrowDown: (i + 1) % links.length,
@@ -121,9 +120,6 @@ function add(p, base = 0, show = true) {
 async function loadFile(base = 0) {
   if (busy) return;
   busy = true;
-  let btn = $("#open");
-  btn.disabled = true;
-  btn.textContent = t("Analizando…", "Analyzing…");
   const source = $("#file");
   source?.setAttribute("aria-busy", "true");
   const panel = loadingPanel($("#importStatus"), "file");
@@ -141,11 +137,8 @@ async function loadFile(base = 0) {
     panel.close();
     source?.removeAttribute("aria-busy");
     busy = false;
-    restoreOpen();
-    btn.disabled = false;
   }
 }
-$("#open").onclick = () => render("start");
 function reportsView() {
   page.innerHTML = `<div class="heading"><h1>${t("Informes", "Reports")}</h1></div><div class="panel"><h2>${esc(display(cur))}</h2>
  <p>${t("El informe en Markdown incluye las señales, su prioridad y su estado. Sustituye los nombres de archivo por identificadores y omite el contenido original y las respuestas de la IA.", "The Markdown report lists signals with priority and status. It replaces file names with identifiers and leaves out source content and AI responses.")}</p>
@@ -196,7 +189,7 @@ function startView() {
     const status = $("#importStatus");
     const url = $("#repoURL").value.trim();
     busy = true;
-    const buttons = all(".launch button, #open, #repoURL");
+    const buttons = all(".launch button, #repoURL");
     buttons.forEach((b) => (b.disabled = true));
     const panel = loadingPanel(status, remote ? "github" : "folder", url);
     try {
@@ -221,7 +214,6 @@ function startView() {
     } finally {
       buttons.forEach((b) => (b.disabled = false));
       busy = false;
-      restoreOpen();
     }
   }
   $("#folder").onclick = () => readSource(false);
@@ -241,9 +233,13 @@ $("#save").onclick = run(async () => {
     );
 });
 function sidebar() {
+  // Review screens only exist while a review is open.
+  $("#reviewNav").hidden = !cur;
+  // A session lives inside its project.
+  const place = view === "plan" ? "work" : view;
   all("[data-nav]").forEach((b) => {
-    b.classList.toggle("active", view === b.dataset.nav);
-    if (view === b.dataset.nav) b.setAttribute("aria-current", "page");
+    b.classList.toggle("active", place === b.dataset.nav);
+    if (place === b.dataset.nav) b.setAttribute("aria-current", "page");
     else b.removeAttribute("aria-current");
   });
   $("#num").textContent = cur?.Review.Findings.length ?? 0;
@@ -252,7 +248,7 @@ function sidebar() {
   $("#save").disabled = !cur;
   $("#crumb").textContent =
     "ArrozTex   /   " +
-    (cur ? display(cur) : t("Sesión vacía", "Empty session"));
+    (cur ? display(cur) : t("Sin revisión abierta", "No open review"));
 }
 const levels = ["Alta", "Media", "Baja"],
   areas = ["Privacidad", "Permisos", "Instalación", "IA"];
@@ -661,9 +657,6 @@ function display(p) {
     ? t(p.Review.Name, p.Review.Name.replace("Laboratorio Atlas", "Atlas Lab"))
     : p.Review.Name;
 }
-function restoreOpen() {
-  $("#open").textContent = t("＋ Nueva revisión", "＋ New review");
-}
 function setLanguage() {
   lang = $("#lang").value === "auto" ? system : $("#lang").value;
   document.documentElement.lang = lang;
@@ -671,7 +664,6 @@ function setLanguage() {
   page.setAttribute("aria-label", t("Contenido principal", "Main content"));
   all("[data-es]").forEach((e) => (e.textContent = e.dataset[lang]));
   $("#lang").options[0].textContent = t("Sistema", "System");
-  if (!busy) restoreOpen();
   $("#toast").hidden = true;
 }
 function copyFor(f) {

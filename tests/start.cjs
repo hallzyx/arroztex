@@ -54,7 +54,7 @@ for (const script of w.document.scripts) {
   click("#folder");
   await wait();
   assert.equal($("h1").textContent, "local");
-  click("#open");
+  click("[data-nav=start]");
   click("#github");
   assert.equal(calls, 0);
   $("#repoURL").value = "https://github.com/example/repo";

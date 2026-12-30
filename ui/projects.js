@@ -40,7 +40,7 @@ async function workspaceView() {
    current
      ? `<div class="line"><h2>${esc(current.Name)}</h2><button class="link" id="editWork">${t("Editar", "Edit")}</button></div>
  <form class="work-form" id="renameWork" hidden><input required maxlength="80" value="${esc(current.Name)}" aria-label="${t("Nuevo nombre", "New name")}"><button>${t("Renombrar", "Rename")}</button></form>
- <div id="history"></div><div class="border"><button class="danger" id="deleteWork">${t("Eliminar proyecto", "Delete project")}</button></div><div id="confirmWork"></div>`
+ <div id="sessions"></div><div id="history"></div><div class="border"><button class="danger" id="deleteWork">${t("Eliminar proyecto", "Delete project")}</button></div><div id="confirmWork"></div>`
      : `<h2>${t("Crea tu primer proyecto", "Create your first project")}</h2><p>${t("Elige un nombre sin información privada. Solo se guardan las revisiones que selecciones.", "Choose a name without private data. Only reviews you select will be saved.")}</p>`
  }</section></div>`;
   $("#importReport").onclick = run(async () =>
@@ -89,6 +89,7 @@ async function workspaceView() {
         render("work");
       },
     );
+  run(() => showSessions(current))();
   await showHistory(current);
 }
 function reviewMeta(p) {
@@ -106,11 +107,12 @@ async function showHistory(w) {
     p = cur;
   const rows = await api().History(w.ID);
   if (!host.isConnected) return;
-  host.innerHTML = `<div class="notice">${p ? esc(display(p)) + " · " + p.Review.Findings.length + " " + t("señales", "signals") : t("Abre un archivo para guardar su revisión.", "Open a file to save a review.")}</div>
+  host.innerHTML = `<h3>${t("Revisiones guardadas", "Saved reviews")} · ${rows.length}</h3>
+ <div class="notice">${p ? esc(display(p)) + " · " + p.Review.Findings.length + " " + t("señales", "signals") : t("Abre un archivo para guardar su revisión.", "Open a file to save a review.")}</div>
  <p class="small">${t("Se guardan las notas y evidencias sin cifrar, las marcas, los resultados y la comparación activa. Las rutas se sustituyen por identificadores. Vuelve a abrir el HAR original para limpiarlo.", "Unencrypted notes, results, review marks and the active comparison are saved. IDs replace paths. Reopen the original HAR to redact it.")}</p>
  <button class="primary" id="saveReview" ${p ? "" : "disabled"}>${t("Guardar revisión actual", "Save current review")}</button>
  <p id="saveRecovery" class="notice" role="alert" hidden></p>
- <div id="trend"></div><h3>${t("Historial", "History")} · ${rows.length}</h3>
+ <div id="trend"></div>
  ${rows
    .map(
      (
