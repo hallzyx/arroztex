@@ -94,6 +94,7 @@ async function workspaceView() {
 function reviewMeta(p) {
   return {
     Done: [...p.done],
+    Evidence: evidenceFor(p).filter((v) => v.Checked || v.Note),
     Annotations: [...p.annotations.values()].filter(
       (a) => a.Priority || a.Note || a.Working,
     ),
@@ -105,7 +106,7 @@ async function showHistory(w) {
   const rows = await api().History(w.ID);
   if (!host.isConnected) return;
   host.innerHTML = `<div class="notice">${p ? esc(display(p)) + " · " + p.Review.Findings.length + " " + t("señales", "signals") : t("Abre un archivo para guardar su revisión.", "Open a file to save a review.")}</div>
- <p class="small">${t("Se guardan las notas sin cifrar, las marcas, los resultados y la comparación activa. Las rutas se sustituyen por identificadores. Vuelve a abrir el HAR original para limpiarlo.", "Unencrypted notes, results, review marks and the active comparison are saved. IDs replace paths. Reopen the original HAR to redact it.")}</p>
+ <p class="small">${t("Se guardan las notas y evidencias sin cifrar, las marcas, los resultados y la comparación activa. Las rutas se sustituyen por identificadores. Vuelve a abrir el HAR original para limpiarlo.", "Unencrypted notes, results, review marks and the active comparison are saved. IDs replace paths. Reopen the original HAR to redact it.")}</p>
  <button class="primary" id="saveReview" ${p ? "" : "disabled"}>${t("Guardar revisión actual", "Save current review")}</button>
  <div id="trend"></div><h3>${t("Historial", "History")} · ${rows.length}</h3>
  ${rows

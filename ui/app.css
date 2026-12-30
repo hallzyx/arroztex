@@ -790,3 +790,113 @@ select {
 .changeCounts strong {
   color: var(--ink);
 }
+.planSummary {
+  color: var(--muted);
+  font-size: 13px;
+  margin: 20px 0 9px;
+}
+.planSummary strong {
+  color: var(--green);
+}
+.stageList {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-bottom: 15px;
+}
+.stageList button {
+  text-align: left;
+  justify-content: flex-start;
+  padding: 12px 14px;
+  gap: 12px;
+  background: var(--panel);
+}
+.stageList button[aria-pressed="true"] {
+  border-color: var(--green);
+  background: #193532;
+}
+.stageList button > span {
+  font-size: 13px;
+  color: var(--green);
+  background: #25433d;
+  padding: 6px 8px;
+  border-radius: 8px;
+}
+.stageList small {
+  display: block;
+  color: var(--muted);
+  font-weight: 400;
+  font-size: 12px;
+}
+.planList {
+  padding: 0;
+  list-style: none;
+  max-height: 340px;
+  overflow: auto;
+}
+.planList li {
+  padding: 10px 0;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  line-height: 1.6;
+}
+#evidence {
+  width: 100%;
+  resize: vertical;
+  background: var(--bg);
+  color: var(--ink);
+  padding: 10px;
+  border: 1px solid #374256;
+  border-radius: 9px;
+  font: inherit;
+}
+#evidence:focus {
+  outline: 2px solid var(--green);
+}
+#stageBox .answer {
+  overflow: auto;
+  max-height: 390px;
+}
+#stageBox p,
+#stageError {
+  overflow-wrap: anywhere;
+}
+#stageText {
+  white-space: pre-wrap;
+}
+#stageStatus {
+  color: var(--green);
+  margin: 8px 0 16px;
+}
+#stageError:not(:empty) {
+  margin: 12px 0;
+}
+@media (max-height: 850px) {
+  aside {
+    padding-block: 12px;
+  }
+  .brand {
+    margin-bottom: 12px;
+  }
+  .caps {
+    margin: 15px 8px 6px;
+  }
+  nav button {
+    padding-block: 8px;
+  }
+  .foot,
+  .version {
+    margin-top: 5px;
+    padding-top: 5px;
+  }
+}
+@media (max-width: 950px) {
+  .stageList button {
+    padding: 9px;
+    gap: 5px;
+    font-size: 13px;
+  }
+  nav button {
+    font-size: 12px;
+  }
+}

@@ -28,7 +28,13 @@ type Annotation struct {
 	Working        bool
 	Priority, Note string
 }
+type Evidence struct {
+	Stage   int
+	Checked bool
+	Note    string
+}
 type ReviewMeta struct {
+	Evidence    []Evidence
 	Done        []int
 	Annotations []Annotation
 }
@@ -88,6 +94,13 @@ func (s storedReview) restore(name, when string) (Report, error) {
 	return r, nil
 }
 func (m ReviewMeta) valid(n int) bool {
+	stages := [stageCount]bool{}
+	for _, v := range m.Evidence {
+		if v.Stage < 0 || v.Stage >= stageCount || stages[v.Stage] || len([]rune(v.Note)) > 1000 {
+			return false
+		}
+		stages[v.Stage] = true
+	}
 	seen := map[int]bool{}
 	for _, i := range m.Done {
 		if i < 0 || i >= n || seen[i] {

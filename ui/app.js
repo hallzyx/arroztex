@@ -12,6 +12,7 @@ const esc = (s) =>
       ],
   );
 const icons = {
+  workflow: "M3 5l2 2 4-4M12 5h9M3 13l2 2 4-4M12 13h9M3 21h6M12 21h9",
   work: "M3 6V4h7l2 3h9v13H3zM3 10h18",
   har: "M12 2 3 6v6q0 6 9 10 9-4 9-10V6zM8 12l3 3 5-6",
   fix: "M5 4h14v16H5z M8 11l3 3 5-6",
@@ -161,6 +162,9 @@ function goList(idx = -1, lev = "", ar = "") {
   render("list");
 }
 function render(v) {
+  if (view === "workflow") leaveWorkflow();
+  if (v !== "settings") returnToWorkflow = false;
+
   view = v;
   sidebar();
   window.scrollTo(0, 0);
@@ -173,6 +177,7 @@ function render(v) {
     $("#demo").onclick = run(async () => add(await api().Demo()));
     return;
   }
+  if (v === "workflow") return run(workflow)();
   if (v === "fix") return run(fixes)();
   if (v === "home") return home();
   if (v === "list") return list();
@@ -382,7 +387,7 @@ function settings() {
         "Settings applied to this session.",
       ),
     );
-    render(cur ? "ai" : "home");
+    render(cur ? (returnToWorkflow ? "workflow" : "ai") : "home");
   };
 }
 async function ai() {
@@ -545,6 +550,12 @@ function errorMessage(e) {
       "El análisis ya no está en memoria.": "Review expired.",
       "Usa SARIF 2.1.0 o JSON con findings de hasta 3 MiB.":
         "Use SARIF 2.1.0 or JSON with findings, up to 3 MiB.",
+      "Esta etapa ya consumió su intento. Inicia otro plan para repetirla.":
+        "This stage has used its request. Start a new plan to repeat it.",
+      "Solicitud cancelada. Se descartó la respuesta.":
+        "Request canceled. Response discarded.",
+      "Ya hay una consulta en curso para esta revisión.":
+        "A request is already running for this review.",
       "Revisiones incompatibles.": "Incompatible reviews.",
       "No se pudo acceder a los proyectos locales.":
         "Cannot access local projects.",

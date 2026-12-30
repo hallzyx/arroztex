@@ -79,3 +79,29 @@ func TestPrivateAnnotations(t *testing.T) {
 		t.Fatal("invalid priority")
 	}
 }
+
+func TestWorkflowEvidence(t *testing.T) {
+	a := testApp(t)
+	id, _ := a.SaveWorkspace(0, "Test")
+	r := a.Demo()
+	meta := ReviewMeta{Evidence: []Evidence{{Stage: 2, Checked: true, Note: "synthetic private evidence"}}}
+	if e := a.SaveReview(id, r.Key, 0, meta); e != nil {
+		t.Fatal(e)
+	}
+	a.store.close()
+	rows, _ := a.History(id)
+	restored, e := a.RestoreReview(id, rows[0].ID)
+	if e != nil || len(restored.Meta.Evidence) != 1 || restored.Meta.Evidence[0] != meta.Evidence[0] || rows[0].Reviewed != 0 {
+		t.Fatal(e, restored.Meta)
+	}
+	for i := range stageCount {
+		body := aggregate(restored.Current.Review, Changes{}).prompt(i, "en") + markdown(restored.Current.Review, nil, "en", Changes{})
+		if bytes.Contains([]byte(body), []byte(meta.Evidence[0].Note)) {
+			t.Fatal("evidence leaked")
+		}
+	}
+	meta.Evidence = append(meta.Evidence, meta.Evidence[0])
+	if meta.valid(7) {
+		t.Fatal("duplicate evidence")
+	}
+}
