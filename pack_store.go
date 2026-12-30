@@ -54,6 +54,12 @@ func (a *App) packDB(create bool) (*sql.DB, error) {
 		return nil, errPackStore
 	}
 	db.SetMaxOpenConns(1)
+	// 0.8 and 0.9 left user_version unset. Preserve that layout for rollback.
+	var version int
+	if db.QueryRow("PRAGMA user_version").Scan(&version) != nil || version != 0 {
+		db.Close()
+		return nil, errPackStore
+	}
 	if create {
 		_, e = db.Exec(`CREATE TABLE IF NOT EXISTS packs(
     id INTEGER PRIMARY KEY CHECK(id=1), token TEXT NOT NULL, enabled INTEGER NOT NULL CHECK(enabled IN (0,1)),

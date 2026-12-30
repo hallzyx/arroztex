@@ -17,6 +17,20 @@ When a save fails, keep the window open. Check free space and permissions, retry
 
 ## Automated evidence
 
-On Linux with full Git history and build prerequisites, run `sh tools/check-history.sh`. It extracts five pinned releases in temporary directories and uses their own writers to create synthetic databases. The current reader checks a closed copy, restores the comparison and version-specific metadata, appends a review, reopens another copy and runs SQLite integrity checks. Project schema and snapshot version remain at 1.
+On Linux with full Git history and build prerequisites, run `sh tools/check-history.sh`. It extracts six pinned releases (0.4 through 0.9) in temporary directories and uses their own writers to create synthetic databases. The current reader checks a closed copy, restores the comparison and version-specific metadata, appends a review, reopens another copy and runs SQLite integrity checks. Project schema and snapshot version remain at 1.
 
 The default suite also tests the SQLite page limit, an interrupted transaction with a nonempty rollback journal, pack transaction failure and cancellation of an in-flight mocked provider. A page limit simulates a full database. It does not reproduce a physical drive failure, filesystem corruption or every possible interruption.
+
+## 1.0 compatibility
+
+| Data | Accepted contract | Retention |
+| --- | --- | --- |
+| Local review | UTF-8 text or HAR, ZIP up to 64 MiB and 8,000 entries, 3 MiB per file, 32 MiB total read | Only reviewed metadata can be saved. Skips limit coverage. |
+| Imported findings | SARIF 2.1.0 or simple JSON findings, 3 MiB maximum | Normalized groups with opaque identifiers |
+| [Inventory](inventory.md) | CycloneDX JSON 1.5 or 1.6, up to 4 MiB | Session only, optional counts export |
+| Projects | SQLite user_version 1, snapshot version 1 | Optional comparisons, annotations, stage evidence and copy notes |
+| Display packs | Schema 1 JSON up to 64 KiB, independent database with SQLite user_version 0 | Current state and one previous revision |
+
+There is no irreversible migration from 0.9. New incompatible fields require a new format version and an explicit migration test. The reader refuses future database versions and future snapshots. Keep the files intact and use a matching release if that happens.
+
+To return to 0.9, first back up the closed 1.0 profile separately. Use a verified previous installer in a separate account and restore a copy of the pre-upgrade backup. Newer edits remain in the 1.0 backup. The history test also opens a copy written by 1.0 in the pinned 0.9 reader and checks the new comparison, original copy note and active pack. This verifies data compatibility on synthetic fixtures only. Never open the sole copy of a profile in an older app.

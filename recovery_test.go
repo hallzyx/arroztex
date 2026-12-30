@@ -39,7 +39,7 @@ func TestReleaseDatabases(t *testing.T) {
 	if dir == "" {
 		t.Skip("run sh tools/check-history.sh for historical builds")
 	}
-	for _, version := range []string{"04", "05", "06", "07", "08"} {
+	for _, version := range []string{"04", "05", "06", "07", "08", "09"} {
 		t.Run(version, func(t *testing.T) {
 			a := restoreColdCopy(t, filepath.Join(dir, version))
 			w, e := a.Workspaces()
@@ -73,13 +73,31 @@ func TestReleaseDatabases(t *testing.T) {
 				}
 			}
 			packs, e := a.DisplayPacks()
-			if e != nil || packs.Enabled != (version == "08") {
+			if e != nil || packs.Enabled != (version >= "08") {
 				t.Fatal("pack isolation", e)
+			}
+			if version >= "08" && (packs.Current == nil || packs.Current.Pack.ID != "pack.study") {
+				t.Fatal("wrong display pack")
 			}
 			if e = a.SaveReview(id, r.Current.Key, r.Baseline.Key, r.Meta); e != nil {
 				t.Fatal(e)
 			}
 			a.store.close()
+			if version == "09" {
+				rollback := filepath.Join(dir, "rollback")
+				if e := os.Mkdir(rollback, 0700); e != nil {
+					t.Fatal(e)
+				}
+				for _, name := range []string{"projects.sqlite3", "display-packs.sqlite3"} {
+					data, e := os.ReadFile(filepath.Join(a.store.dir, name))
+					if e != nil {
+						t.Fatal(e)
+					}
+					if _, e = createCopy(filepath.Join(rollback, name), data); e != nil {
+						t.Fatal(e)
+					}
+				}
+			}
 			again := restoreColdCopy(t, a.store.dir)
 			next, e := again.History(id)
 			if e != nil || len(next) != expected+1 {
@@ -188,5 +206,73 @@ func TestInterruptedCommit(t *testing.T) {
 	history, e := a.History(rows[0].ID)
 	if e != nil || len(history) != 0 {
 		t.Fatal("partial write visible", e)
+	}
+}
+
+func TestFutureProfilesUnchanged(t *testing.T) {
+	for _, name := range []string{"projects.sqlite3", "display-packs.sqlite3", "snapshot"} {
+		t.Run(name, func(t *testing.T) {
+			a := testApp(t)
+			db, e := a.store.open()
+			if e != nil {
+				t.Fatal(e)
+			}
+			file := name
+			if name == "display-packs.sqlite3" {
+				db, e = a.packDB(true)
+				if e != nil {
+					t.Fatal(e)
+				}
+			}
+			if name == "snapshot" {
+				file = "projects.sqlite3"
+				id, e := a.SaveWorkspace(0, "future")
+				if e != nil {
+					t.Fatal(e)
+				}
+				if e = a.SaveReview(id, a.Demo().Key, 0, ReviewMeta{}); e != nil {
+					t.Fatal(e)
+				}
+				if _, e = db.Exec("UPDATE snapshots SET snapshot=CAST(json_set(snapshot,'$.Version',42) AS BLOB)"); e != nil {
+					t.Fatal(e)
+				}
+			} else if _, e = db.Exec("PRAGMA user_version=42"); e != nil {
+				t.Fatal(e)
+			}
+			if name == "display-packs.sqlite3" {
+				db.Close()
+			}
+			a.store.close()
+			read := func() []byte {
+				b, e := os.ReadFile(filepath.Join(a.store.dir, file))
+				if e != nil {
+					t.Fatal(e)
+				}
+				return b
+			}
+			before := read()
+			switch name {
+			case "snapshot":
+				if _, e = a.RestoreReview(1, 1); e == nil {
+					t.Fatal("future snapshot opened")
+				}
+			case "projects.sqlite3":
+				if _, e = a.SaveWorkspace(0, "attempt"); e == nil {
+					t.Fatal("future project accepted")
+				}
+			default:
+				if _, e = a.DisplayPacks(); e == nil {
+					t.Fatal("future packs read")
+				}
+				if db, e = a.packDB(true); e == nil {
+					db.Close()
+					t.Fatal("future packs writable")
+				}
+			}
+			a.store.close()
+			if !bytes.Equal(before, read()) {
+				t.Fatal("file modified")
+			}
+		})
 	}
 }
