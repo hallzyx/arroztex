@@ -31,6 +31,19 @@ try {
         if (-not $cert.HasPrivateKey -or $cert.NotAfter -lt (Get-Date) -or $cert.NotBefore -gt (Get-Date)) {
             throw 'A valid code signing certificate with an accessible private key is required.'
         }
+        $eku = $cert.Extensions | Where-Object { $_.Oid.Value -eq '2.5.29.37' }
+        if (!$eku -or '1.3.6.1.5.5.7.3.3' -notin $eku.EnhancedKeyUsages.Value) {
+            throw 'The certificate must explicitly allow code signing.'
+        }
+        $chain = [System.Security.Cryptography.X509Certificates.X509Chain]::new()
+        try {
+            $chain.ChainPolicy.RevocationMode = 'Online'
+            $chain.ChainPolicy.ApplicationPolicy.Add([System.Security.Cryptography.Oid]::new('1.3.6.1.5.5.7.3.3')) | Out-Null
+            if (!$chain.Build($cert) -or $chain.ChainElements.Count -lt 2) {
+                throw 'A trusted issuer chain with successful revocation checks is required.'
+            }
+        } finally { $chain.Dispose() }
+        Write-Host 'Signing certificate subject' $cert.Subject
         Get-Command signtool.exe -ErrorAction Stop | Out-Null
     }
     if ((go env GOOS) -ne 'windows' -or (go env GOARCH) -ne 'amd64') { throw 'Use a Windows x64 Go toolchain.' }

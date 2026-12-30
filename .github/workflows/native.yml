@@ -1,0 +1,64 @@
+name: Native desktop installation
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/native.yml', 'packaging/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Build unsigned test installer and exercise a clean user profile
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $nsis = Join-Path ${env:ProgramFiles(x86)} 'NSIS'
+          if (!(Test-Path "$nsis\makensis.exe")) {
+            choco install nsis -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'NSIS install failed' }
+          }
+          $env:Path = "$nsis;$env:Path"
+          .\packaging\windows.ps1
+          $file = Get-Item dist\*-Windows-x64-unsigned.exe
+          .\packaging\test-windows.ps1 -Installer $file.FullName -AllowUnsignedTest
+
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Build, install, launch, reinstall and remove the Debian package
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev xvfb xauth x11-utils
+          go mod verify
+          go test -race -tags webkit2_41 ./...
+          mkdir -p dist
+          go build -buildvcs=false -trimpath -tags production,webkit2_41 -ldflags="-s -w" -o dist/arroztex .
+          sh packaging/linux.sh
+          sudo apt-get install -y ./dist/*-Linux-amd64.deb
+          cmp dist/arroztex /usr/bin/arroztex
+          xvfb-run -a sh packaging/test-linux-window.sh
+          sudo dpkg -i ./dist/*-Linux-amd64.deb
+          cmp dist/arroztex /usr/bin/arroztex
+          sudo apt-get remove -y arroztex
+          test ! -e /usr/bin/arroztex
+          test ! -e /usr/share/applications/arroztex.desktop

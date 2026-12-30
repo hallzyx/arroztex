@@ -43,7 +43,9 @@ LangString WelcomeText ${LANG_SPANISH} "Revisión local de privacidad por ArrozT
 LangString X64Only ${LANG_ENGLISH} "64-bit Windows is required."
 LangString X64Only ${LANG_SPANISH} "Se requiere Windows de 64 bits."
 Function .onInit
+ IfSilent skipLanguage
  !insertmacro MUI_LANGDLL_DISPLAY
+ skipLanguage:
  ${IfNot} ${RunningX64}
  MessageBox MB_OK "$(X64Only)"
  Abort
