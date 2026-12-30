@@ -65,7 +65,7 @@ with sync_playwright() as pw:
             page.locator("[data-nav=home]").click()
             page.locator("#guide").click()
             page.locator("#checkedStage").check()
-            page.wait_for_selector('[data-lane="3"] [data-step="0"]')
+            page.wait_for_selector('[data-lane="2"] [data-step="0"]')
             if page.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth")>1:
                 failures.append((width,lang,"workflow"))
             page.locator("[data-nav=work]").click()

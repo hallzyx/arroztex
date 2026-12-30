@@ -163,7 +163,7 @@ function codeStrip(source) {
 
 function helpers() {
   if (!linked()) return "";
-  return `<div class="border"><h3>${t("Otras ayudas con este código", "Other help with this code")}</h3><div class="tools"><button data-helper="workflow">${t("Guía sin IA", "Guide without AI")}</button><button data-helper="list">${t("Ver hallazgos", "See findings")}</button></div></div>`;
+  return `<div class="border"><h3>${t("Otras ayudas con este código", "Other help with this code")}</h3><div class="tools"><button data-helper="workflow">${t("Guía de corrección", "Fix guide")}</button><button data-helper="list">${t("Ver hallazgos", "See findings")}</button></div></div>`;
 }
 
 function resultsPanel(results) {

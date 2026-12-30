@@ -164,3 +164,4 @@ Start with the [maintainer handoff](HANDOFF.md). Versions after the latest compl
 - [x] 14.5 Offer the voice model from the microphone button and from the installer.
 - [ ] 14.6 Owner installs on Windows and records friction, including editing and the microphone.
 - [ ] 14.7 Sign the installers.
+- [x] 14.8 One assistant: the fix guide is a manual checklist and both AI entry points lead to the session.

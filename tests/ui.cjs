@@ -222,9 +222,6 @@ w.eval(
   await wait();
   assert.equal($("h1").textContent, "Remediation plan");
   assert.ok($("#tasks").textContent.includes("Persistent"));
-  click("#ask");
-  await wait();
-  assert.equal($("#mode").value, "3");
   click("[data-nav=home]");
   click("#close");
   await wait();
@@ -254,17 +251,8 @@ w.eval(
   await wait();
   click("#ask");
   await wait();
+  assert.ok($("#steps"), "the only assistant is in a session");
   assert.equal(calls, 0);
-  click("#send");
-  $("#key").value = "prueba";
-  click("#apply");
-  await wait();
-  assert.equal(calls, 0);
-  click("#send");
-  await wait();
-  assert.equal(calls, 1);
-  assert.equal($(".answer").textContent, "<img src=x>");
-  assert.equal($("#page img"), null);
   click("[data-nav=settings]");
   $("#kind").value = "custom";
   $("#kind").dispatchEvent(new w.Event("change"));
@@ -273,7 +261,7 @@ w.eval(
   $("#base").value = "https://example.invalid";
   $("#base").dispatchEvent(new w.Event("input"));
   assert.equal($("#key").value, "");
-  assert.equal(calls, 1);
+  assert.equal(calls, 0);
   click("#forget");
   assert.equal($("#key").value, "");
   click("[data-nav=home]");
@@ -300,7 +288,7 @@ w.eval(
   await wait();
   assert.ok($("#harResult").textContent.includes("verificada"));
   assert.equal(copies, 2);
-  assert.equal(calls, 1);
+  assert.equal(calls, 0);
   $("#lang").value = "en";
   $("#lang").onchange();
   await wait();

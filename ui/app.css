@@ -863,24 +863,6 @@ textarea {
 #evidence:focus {
   outline: 2px solid var(--green);
 }
-#stageBox .answer {
-  overflow: auto;
-  max-height: 390px;
-}
-#stageBox p,
-#stageError {
-  overflow-wrap: anywhere;
-}
-#stageText {
-  white-space: pre-wrap;
-}
-#stageStatus {
-  color: var(--green);
-  margin: 8px 0 16px;
-}
-#stageError:not(:empty) {
-  margin: 12px 0;
-}
 @media (max-height: 850px) {
   aside {
     padding-block: 12px;
@@ -1549,7 +1531,7 @@ aside .primary:hover {
 }
 #board {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 10px;
   margin: 12px 0 20px;
 }
@@ -1565,9 +1547,6 @@ aside .primary:hover {
   --tone: var(--blue);
 }
 #board [data-lane="2"] {
-  --tone: var(--amber);
-}
-#board [data-lane="3"] {
   --tone: var(--green);
 }
 #board h3 {

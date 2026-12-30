@@ -4,7 +4,7 @@
 
 **1.4.0** · Windows 10/11 x64 and Linux amd64 · English and Spanish · [MIT](LICENSE) · By **ArrozTek**
 
-ArrozTex helps you review a project or browser capture before sharing it. Open a local copy, follow a signal to its source, and compare your revised copy with the original. An optional AI assistant can turn the results into a prioritized checklist.
+ArrozTex helps you review a project or browser capture before sharing it. Open a local copy, follow a signal to its source, and compare your revised copy with the original. An optional agent can investigate the files and propose changes that you approve.
 
 Built in Go with Wails. The desktop app runs with embedded SQLite and without Docker, a database server, a dedicated GPU or an AI account.
 
@@ -81,17 +81,15 @@ A review mark records your progress. Only reopening a copy runs the checks again
 
 Open **Fix guide** (Spanish **Guía de corrección**) from the overview or from step 3 of a session, on Atlas, an imported report or a reopened project. All three checklists work offline. Switch between stages without calling a model.
 
-| Stage | Offline guide | Optional AI request |
-| --- | --- | --- |
-| Triage | Group signals by original priority and trusted rule ID. | Explain which claims need attention first. |
-| Remediation | Read local recommendations for each group. | Suggest reversible defensive steps requiring human approval. |
-| Verification | Check observable evidence and missing coverage. | Propose manual checks and record uncertainty. |
+| Stage | What the checklist asks |
+| --- | --- |
+| Triage | Group signals by original priority and trusted rule ID. |
+| Remediation | Read local recommendations for each group. |
+| Verification | Check observable evidence and missing coverage. |
 
-**Requests** · Configure a provider under AI provider. Choose **Preview request** to see the exact model, destination and message. Only **Confirm and send** starts a request. Each stage uses trusted counts and labels. Other replies, imported instructions, paths, private evidence and API keys are excluded from the message. A configured key authenticates the request. An answer is displayed as text and cannot run tasks or mark a review complete.
+The guide calls no model. **Ask the agent in a session** takes you to the one assistant in ArrozTex.
 
-**Limits** · Each plan permits three attempts, one per stage, with a 90-second timeout and a 1 MiB response limit. Canceling a preview costs no attempt. Canceling after sending, a timeout or another failure consumes the attempt. Changing screens stops waiting and discards late replies. A provider may still bill a sent request. There are no automatic retries. **Start another plan** clears prior answers and grants three fresh attempts after confirmation. These are per-plan limits, not an account spending cap. A different review pair or reopened snapshot gets a new plan. The separate single-request AI assistant remains available outside this workflow.
-
-**Manual evidence** · Select a stage, record up to 1,000 characters of non-sensitive evidence and mark your own review progress. Use **Go to Projects → Save current review** to persist it in the unencrypted local database. Notes and checks survive a plan restart. Responses and acceptance of suggestions last only in memory. A review mark does not confirm that an issue was fixed.
+**Manual evidence** · Select a stage, record up to 1,000 characters of non-sensitive evidence and mark your own review progress. Use **Go to Projects → Save current review** to persist it in the unencrypted local database. A review mark does not confirm that an issue was fixed.
 
 ## Projects and history
 
@@ -262,7 +260,7 @@ The interface uses Nieves Sans and Nieves Mono, renamed subsets of [Atkinson Hyp
 
 The Vercel preset requests up to 4,096 output tokens for each confirmed message. Reasoning models spend part of that budget before answering. This is a request parameter. Input and other charges depend on your account and model. Set a provider-side budget before testing. If the model rejects this parameter, the app does not retry without it. Other presets keep their existing request format.
 
-In **AI provider**, select the service, check its destination, enter the model ID and apply the settings. The session agent uses this provider. To summarize a comparison, open the **AI summary** from it, review the exact message and press **Confirm and send** only if you agree to the provider's processing and possible charges.
+In **AI provider**, select the service, check its destination, enter the model ID and apply the settings. The session agent uses this provider. It sends only what the session shows you, or what Autonomous mode tells you it will send, and the provider may charge for it.
 
 | Preset | Base URL | Model |
 | --- | --- | --- |
@@ -271,7 +269,7 @@ In **AI provider**, select the service, check its destination, enter the model I
 | Local | `http://127.0.0.1:11434/v1` | Model loaded in your own server |
 | Compatible | Your trusted HTTPS endpoint | Non-streaming Chat Completions model |
 
-ArrozTex adds `/chat/completions`. The request includes the model, a fixed task, rule labels, counts and any comparison totals. An API key, if present, is sent as a bearer credential. HTTP is restricted to loopback destinations. This summary receives no file contents, paths or shell access; the session agent reads the masked copy described above. Its response is displayed as plain text. Review advice independently before taking action.
+ArrozTex adds `/chat/completions`. An API key, if present, is sent as a bearer credential. HTTP is restricted to loopback destinations. Task proposals send only your goal, scope and signal counts; an investigation also sends the masked text described above. The model has no shell. Its response is displayed as plain text. Review advice independently before taking action.
 
 ## Build
 

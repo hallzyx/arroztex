@@ -109,53 +109,18 @@ for (const script of w.document.scripts) {
   assert.equal(lane(0), "1");
   assert.equal(lane(1), "0");
   click("#checkedStage");
-  assert.equal(lane(0), "3");
+  assert.equal(lane(0), "2");
   click("#checkedStage");
   $("#evidence").value = "local observation";
   $("#evidence").dispatchEvent(new w.Event("input"));
-  click("#previewStage");
-  $("#key").value = "session-only";
-  click("#apply");
-  await wait();
-  assert.equal($("#evidence").value, "local observation");
-  click("#previewStage");
-  await wait();
-  assert.equal($("#stageText").textContent, "aggregate only");
-  assert.equal(sends, 0);
-  click("#cancelStage");
-  await wait();
-  assert.equal(sends, 0);
-  click("#previewStage");
-  await wait();
-  click("#sendStage");
-  await wait();
-  assert.equal(sends, 1);
-  assert.equal($("#page img"), null);
-  assert.ok($(".answer").textContent.includes("<img"));
-  assert.equal(lane(0), "2");
-  click("#acceptAdvice");
-  assert.equal(lane(0), "2");
+  assert.equal($("#previewStage"), null, "no second assistant");
   click("#checkedStage");
-  assert.equal(lane(0), "3");
   click("#nextStage");
   await wait();
   assert.equal($("#checkedStage").checked, false);
-  click("#previewStage");
-  await wait();
-  click("#sendStage");
-  await wait();
   assert.equal(lane(1), "1");
-  click("#cancelStage");
-  await wait();
-  assert.equal(lane(1), "0");
-  assert.equal(sends, 2);
-  assert.equal($(".answer"), null);
-  assert.ok(!$("#page").textContent.includes("late result"));
-  click("#restartPlan");
-  click("#confirmRestart");
-  await wait();
-  assert.equal(generation, 2);
-  assert.equal(sends, 2);
+  click("#checkedStage");
+  assert.equal(lane(1), "2");
   $("#lang").value = "en";
   $("#lang").onchange();
   await wait();
@@ -163,18 +128,19 @@ for (const script of w.document.scripts) {
   click("[data-step='0']");
   await wait();
   assert.equal($("#checkedStage").checked, true);
+  click("#askAgent");
+  await wait();
+  assert.ok($("#steps"));
+  click("[data-nav=home]");
+  click("#guide");
+  await wait();
   click("#planSave");
   await wait();
   click("#saveReview");
   await wait();
   assert.ok(saved.includes("local observation"));
-  assert.ok(
-    !saved.includes("private suggestion") && !saved.includes("session-only"),
-  );
-  assert.equal(sends, 2);
-  console.log(
-    "Workflow OK • offline, setup, preview, cancel, approval, plain text, late response, restart, evidence",
-  );
+  assert.equal(sends, 0);
+  console.log("Workflow OK • offline checklist, lanes, agent link, evidence");
 })()
   .catch((e) => {
     console.error(e, $("#toast").textContent);

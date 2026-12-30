@@ -110,8 +110,6 @@ function add(p, base = 0, show = true) {
   p.done = new Set(p.meta?.Done || []);
   setupAnnotations(p);
   p.base = base;
-  p.answer = "";
-  p.mode = 0;
   projects.unshift(p);
   if (projects.length > 12) projects.pop();
   cur = p;
@@ -249,7 +247,7 @@ function sidebar() {
     ? t("PRÁCTICA (DEMO)", "PRACTICE (DEMO)")
     : t("CÓDIGO ABIERTO", "OPEN CODE");
   // A session lives inside its project, and so do the helpers opened from it.
-  const helper = view === "ai" || view === "workflow";
+  const helper = view === "workflow";
   const place =
     view === "plan" || (helper && fromSession)
       ? "work"
@@ -295,12 +293,12 @@ function goList(idx = -1, lev = "", ar = "") {
 function render(v) {
   if (view === "packs" && v !== "packs") leavePacks();
   if (view === "redact" && v !== "redact") leaveCopy();
-  if (view === "workflow") leaveWorkflow();
+  if (view === "workflow") workflowEpoch++;
   if (view === "activity") leaveActivity();
   if (view === "plan") leavePlan();
-  if (v !== "settings") returnToWorkflow = returnToPlan = returnToAI = false;
+  if (v !== "settings") returnToPlan = false;
 
-  if (!["ai", "workflow", "settings", "list"].includes(v)) fromSession = false;
+  if (!["workflow", "settings", "list"].includes(v)) fromSession = false;
   view = v;
   sidebar();
   window.scrollTo(0, 0);
@@ -319,7 +317,6 @@ function render(v) {
   if (v === "fix") return run(fixes)();
   if (v === "home") return home();
   if (v === "list") return list();
-  if (v === "ai") return run(ai)();
 }
 function row(f, i) {
   return `<button class="row ${view === "list" && selected === i ? "on" : ""}" data-idx="${i}"><span class="pill ${f.Level}">${label(f.Level)}</span><div>${esc(copyFor(f).Title)}${packLabel(f)}<small>${esc(f.File)} · ${f.Line === 0 ? t("Sin línea", "No line") : f.Line < 0 ? t("Entrada HAR ", "HAR entry ") + -f.Line : t("Línea ", "Line ") + f.Line}</small></div><span class="${cur.done.has(i) ? "green" : "muted"}">${cur.done.has(i) ? "✓" : "›"}</span></button>`;
@@ -554,82 +551,12 @@ function settings() {
       ),
     );
     if (returnToPlan) return render("plan");
-    render(
-      cur && returnToWorkflow ? "workflow" : cur && returnToAI ? "ai" : "home",
-    );
+    render("home");
   };
 }
 function providerLimit() {
   if (cfg.Kind !== "vercel") return "";
   return `<p class="small">${t("Se solicitan hasta 4096 tokens de respuesta. Revisa el presupuesto en Vercel antes de enviar.", "Requests up to 4096 output tokens. Check your Vercel budget before sending.")}</p>`;
-}
-async function ai() {
-  const project = cur,
-    requested = lang;
-  page.innerHTML = `<h1>${t("Resumen con IA", "AI summary")}</h1><p>${t("Preparando la vista previa local…", "Preparing local preview…")}</p>`;
-  const preview = await api().Preview(
-    project.Key,
-    project.mode,
-    lang,
-    project.base,
-  );
-  if (lang !== requested || view !== "ai" || cur !== project) return;
-  let needs = !cfg.Key && ["vercel", "openai"].includes(cfg.Kind);
-  page.innerHTML = `<div class="heading"><div><h1>${t("Resumen con IA", "AI summary")}</h1><p>${cfg.Kind === "custom" ? t("Compatible con OpenAI", "OpenAI compatible") : esc(presets[cfg.Kind][0])} · ${esc(cfg.Model)}</p></div><button id="configure">${t("Configurar", "Configure")}</button></div>
- <div class="cols"><div class="panel"><h2>${t("Consulta", "Request")}</h2><label class="field" for="mode">${t("Qué necesitas", "Task")}</label><select id="mode">${opts(
-   [
-     [0, t("Priorizar señales", "Prioritize signals")],
-     [1, t("Lista de protección de datos", "Data protection checklist")],
-     [2, t("Resumen ejecutivo", "Executive summary")],
-     [
-       3,
-       t(
-         "Plan de corrección y verificación",
-         "Remediation and verification plan",
-       ),
-     ],
-   ],
-   project.mode,
- )}</select>
- <h3>${t("Texto que se enviará", "Text to be sent")}</h3><div class="info">${esc(preview)}</div><p class="small">${t("Destino", "Destination")}</p><div class="info mono">${esc(cfg.Base)}/chat/completions</div>${providerLimit()}<button class="primary" id="send" ${project.sending ? 'disabled aria-busy="true"' : ""}>${project.sending ? t("Esperando respuesta…", "Waiting for response…") : needs ? t("Configurar clave", "Set up key") : t("Confirmar y enviar", "Confirm and send")}</button><p class="small">${t("El proveedor puede consumir saldo. No se adjuntan rutas, archivos ni fragmentos.", "Your provider may charge you. No paths, files or snippets are attached.")}</p></div>
- <div class="panel"><h2>${project.answer ? t("Última respuesta", "Last response") : t("Respuesta", "Response")}</h2>${project.answer ? `<p class="small">${esc(project.origin)}</p><div class="answer">${esc(project.answer)}</div>` : `<p>${t("La IA puede explicar las señales y sugerir medidas de protección. No tiene acceso a tu equipo ni puede ejecutar acciones.", "AI can explain signals and suggest safeguards. The assistant has no tools to access your computer or perform actions.")}</p>`}<div class="border small">${t("Comprueba las recomendaciones antes de aplicarlas.", "Verify suggestions before applying them.")}</div></div></div>`;
-  $("#configure").onclick = () => {
-    returnToAI = true;
-    render("settings");
-  };
-  $("#mode").disabled = !!project.sending;
-  $("#mode").onchange = (e) => {
-    project.mode = +e.target.value;
-    render("ai");
-  };
-  $("#send").onclick = run(async () => {
-    if (needs) {
-      returnToAI = true;
-      return render("settings");
-    }
-    if (project.sending) return;
-    project.sending = true;
-    $("#send").disabled = true;
-    $("#send").setAttribute("aria-busy", "true");
-    $("#mode").disabled = true;
-    $("#send").textContent = t("Esperando respuesta…", "Waiting for response…");
-    const origin =
-      cfg.Model + " · " + $("#mode").selectedOptions[0].textContent;
-    try {
-      project.answer = await api().Ask(
-        project.Key,
-        project.mode,
-        { ...cfg },
-        preview,
-        lang,
-        project.base,
-      );
-      project.origin = origin;
-    } finally {
-      project.sending = false;
-      if (view === "ai" && cur === project) render("ai");
-    }
-  });
 }
 function help() {
   page.innerHTML = `<div class="heading"><h1>${t("Ayuda y aprendizaje", "Help & learning")}</h1><button id="showTour">${t("Ver recorrido", "Show the tour")}</button><button id="demo">${t("Cargar ejemplo", "Load demo")}</button></div><div class="panel guide"><p class="green">ArrozTex 1.1.0 · ArrozTek</p><h2>${t("Revisión en tres pasos", "Review in three steps")}</h2>
@@ -917,7 +844,7 @@ async function fixes() {
       Number(!!a.Previous) - Number(!!b.Previous) ||
       levels.indexOf(a.f.Level) - levels.indexOf(b.f.Level),
   );
-  page.innerHTML = `<div class="heading"><h1>${t("Plan de corrección", "Remediation plan")}</h1><button id="ask">${t("Pedir plan a la IA", "Ask AI for a plan")}</button></div>
+  page.innerHTML = `<div class="heading"><h1>${t("Plan de corrección", "Remediation plan")}</h1><button id="ask">${t("Preguntar al agente en una sesión", "Ask the agent in a session")}</button></div>
  <div class="panel"><h2>${esc(display(p))} · #${p.Key}</h2>
  <p>${r.CopyPair ? t("Estas revisiones se vinculan por copia. La evidencia manual está en el resumen de la copia.", "These reviews are paired by copy. Manual evidence is in the copy overview.") : t("Aplica los cambios en otra copia y ábrela aquí. Conserva los nombres y las rutas internas. El análisis no modifica archivos.", "Apply changes to a separate copy and open it here. Preserve filenames and internal paths. Reviews leave files unchanged.")}</p>
  <label class="field" for="baseReview">${t("Comparar con una revisión anterior", "Compare with an earlier review")}</label>
@@ -945,10 +872,7 @@ async function fixes() {
     if (!r.Demo) return loadFile(p.Key);
     add(await api().RecheckDemo(), p.Key);
   });
-  $("#ask").onclick = () => {
-    if (!p.sending) p.mode = 3;
-    render("ai");
-  };
+  $("#ask").onclick = openAgent;
   function tasks() {
     const filter = $("#changeFilter")?.value;
     $("#tasks").innerHTML =
