@@ -13,6 +13,7 @@ import (
 )
 
 type App struct {
+	packDraft   *packDraft
 	inventories [2]*Inventory
 	copyDraft   *copySession
 	flows       map[int]*flow

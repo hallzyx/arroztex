@@ -12,6 +12,7 @@ const esc = (s) =>
       ],
   );
 const icons = {
+  packs: "M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10",
   inventory: "M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4",
   redact: "M4 4h16M4 9h9M4 14h16v5H4zM7 16.5h10",
   workflow: "M3 5l2 2 4-4M12 5h9M3 13l2 2 4-4M12 13h9M3 21h6M12 21h9",
@@ -164,6 +165,7 @@ function goList(idx = -1, lev = "", ar = "") {
   render("list");
 }
 function render(v) {
+  if (view === "packs" && v !== "packs") leavePacks();
   if (view === "redact" && v !== "redact") leaveCopy();
   if (view === "workflow") leaveWorkflow();
   if (v !== "settings") returnToWorkflow = false;
@@ -171,6 +173,7 @@ function render(v) {
   view = v;
   sidebar();
   window.scrollTo(0, 0);
+  if (v === "packs") return packsView();
   if (v === "inventory") return inventoryView();
   if (v === "work") return run(workspaceView)();
   if (v === "help") return help();
@@ -568,6 +571,10 @@ function errorMessage(e) {
     {
       "Abre dos inventarios locales o las dos demos y vuelve a comparar.":
         "Open two local inventories or both demos and compare again.",
+      "Paquete no válido. Revisa el formato, los campos y los límites.":
+        "Invalid pack. Check the format, fields and limits.",
+      "La versión del paquete no es compatible. Usa el esquema 1.":
+        "Unsupported pack version. Use schema 1.",
       "Inventario CycloneDX JSON no válido.":
         "Invalid CycloneDX JSON inventory.",
       "Usa CycloneDX JSON 1.5 o 1.6.": "Use CycloneDX JSON 1.5 or 1.6.",

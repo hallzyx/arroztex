@@ -1,13 +1,9 @@
 package main
 
 import (
-	_ "embed"
 	"strings"
 	"testing"
 )
-
-//go:embed examples/study-pack.json
-var examplePack string
 
 func TestPackContract(t *testing.T) {
 	p, e := decodePack([]byte(examplePack))

@@ -1088,3 +1088,35 @@ select {
 #invDiff td {
   max-width: 215px;
 }
+#packArea {
+  overflow-wrap: anywhere;
+}
+#packArea .tools {
+  justify-content: flex-start;
+  flex-wrap: wrap;
+}
+#packArea table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  table-layout: fixed;
+}
+#packArea td,
+#packArea th {
+  border-bottom: 1px solid var(--line);
+  padding: 11px 8px;
+  vertical-align: top;
+}
+#packArea th:first-child {
+  width: 80px;
+}
+#packArea small {
+  display: block;
+  color: var(--muted);
+}
+.packDigest {
+  display: block;
+  color: var(--blue);
+  font-size: 13px;
+  margin-top: 4px;
+}
