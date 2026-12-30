@@ -12,6 +12,7 @@ const w = dom.window,
   click = (s) => $(s).click(),
   wait = () => new Promise((r) => setTimeout(r, 10));
 w.scrollTo = () => {};
+let approvals = 0;
 let rejected = [],
   ticket = 0;
 w.go = {
@@ -38,6 +39,10 @@ w.go = {
             ]
           : [],
       }),
+      ApproveCopy: async (id) => {
+        approvals++;
+        return { Saved: approvals > 1 };
+      },
       RejectCopy: async (id) => rejected.push(id),
     },
   },
@@ -71,6 +76,17 @@ for (const script of w.document.scripts) {
   await wait();
   click("[data-nav=home]");
   assert.deepEqual(rejected, [1, 2, 3]);
+  click("[data-nav=redact]");
+  click("#demoCopy");
+  await wait();
+  assert.equal($("#saveTextCopy").disabled, true);
+  click("#approveFields");
+  click("#saveTextCopy");
+  click("#saveTextCopy");
+  await wait();
+  assert.equal(approvals, 1);
+  assert.ok($("#demoCopy"));
+  assert.ok($("#toast").textContent.includes("canceled"));
   console.log("Redaction UI OK");
 })()
   .catch((e) => {

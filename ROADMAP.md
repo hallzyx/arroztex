@@ -40,7 +40,7 @@ Start with the [maintainer handoff](HANDOFF.md). Versions after the latest compl
 
 - [x] 06.1 Deterministic redaction and versioned source binding.
 - [x] 06.2 Bilingual masked diff and rejection.
-- [ ] 06.3 Single-use approval and exclusive copy creation.
+- [x] 06.3 Single-use approval and exclusive copy creation.
 - [ ] 06.4 Read-back verification, comparison and local evidence.
 - [ ] 06.5 Release checks, packaging and handoff.
 

@@ -570,6 +570,10 @@ function errorMessage(e) {
         "Proposal exceeds 500 edits or the size limit.",
       "La propuesta caducó o el archivo cambió. Vuelve a abrirlo.":
         "The proposal expired or the file changed. Reopen it.",
+      "Elige un nombre nuevo. No se reemplazan archivos existentes.":
+        "Choose a new name. Existing files cannot be overwritten.",
+      "No se pudo completar la copia. No compartas ningún archivo parcial.":
+        "Copy failed. Do not share partial output.",
       "Revisiones incompatibles.": "Incompatible reviews.",
       "No se pudo acceder a los proyectos locales.":
         "Cannot access local projects.",

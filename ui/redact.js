@@ -65,4 +65,38 @@ function copyView() {
     leaveCopy();
     copyView();
   };
+  if (count) approvalButtons(draft);
+}
+function approvalButtons(draft) {
+  const actions = $("#copyActions");
+  actions.innerHTML = `<label class="har-option"><input type="checkbox" id="approveFields">${t("Revisé los cambios y autorizo una copia nueva", "I reviewed the changes and approve a new copy")}</label>
+ <div class="tools"><button id="saveTextCopy" class="primary" disabled>${t("Elegir destino y guardar", "Choose destination and save")}</button><small>${draft.JSON ? ".json" : ".txt"} · ${t("Sin sobrescribir", "No overwrites")}</small></div>`;
+  const button = $("#saveTextCopy"),
+    check = $("#approveFields");
+  check.onchange = () => (button.disabled = !check.checked);
+  button.onclick = run(async () => {
+    if (!check.checked || button.disabled || copyPreview !== draft) return;
+    button.disabled = check.disabled = $("#rejectCopy").disabled = true;
+    const epoch = copyEpoch;
+    try {
+      const result = await api().ApproveCopy(draft.Ticket, lang);
+      if (epoch !== copyEpoch) return;
+      copyPreview = null;
+      copyView();
+      toast(
+        result.Saved
+          ? t("Copia guardada.", "Copy saved.")
+          : t(
+              "Guardado cancelado. Revisa otra propuesta para reintentar.",
+              "Save canceled. Preview again to retry.",
+            ),
+      );
+    } catch (e) {
+      if (epoch === copyEpoch) {
+        copyPreview = null;
+        copyView();
+      }
+      throw e;
+    }
+  });
 }
