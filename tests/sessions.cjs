@@ -17,6 +17,7 @@ const spaces = [],
   sessions = [],
   sent = [];
 let stopped = 0,
+  continued = 0,
   released = 0;
 const heard = [];
 const speech = {
@@ -76,7 +77,7 @@ w.go = {
       Stats: async () => ({}),
       PreviewAgent: async (review, goal) => "AGENT " + goal,
       StartAgent: async () => copy(step(1)),
-      ContinueAgent: async () => copy(step(2)),
+      ContinueAgent: async () => (continued++, copy(step(2))),
       StopAgent: async () => (stopped++, true),
     },
   },
@@ -166,6 +167,32 @@ const submit = async (form) => {
   click("#endAgent");
   await wait();
   assert.equal(stopped, 1);
+  assert.ok($("#previewAgent"));
+  // Autonomous mode warns once, then continues without further clicks.
+  const choose = async (mode) => {
+    const radio = $(`input[value="${mode}"]`);
+    radio.checked = true;
+    radio.dispatchEvent(new w.Event("change"));
+    await wait();
+  };
+  await choose("auto");
+  assert.equal(sessions[0].Mode, "auto");
+  click("#previewAgent");
+  await wait();
+  assert.ok(
+    $("#agentRead .notice").textContent.includes("sin que los revises"),
+  );
+  continued = 0;
+  click("#startAgent");
+  await wait();
+  await wait();
+  assert.equal(continued, 1);
+  assert.ok($("#agentRead .info").textContent.includes("answer"));
+  await choose("manual");
+  assert.equal($("#agentRead"), null);
+  assert.equal($("#agentPlan"), null);
+  assert.ok($("#newTask"), "the board stays");
+  await choose("assist");
   assert.ok($("#previewAgent"));
   // Dictation: without a model the person is taken to Settings to opt in.
   w.navigator.mediaDevices = {

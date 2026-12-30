@@ -30,7 +30,9 @@ type Task struct{ Title, Status, Source string }
 type Session struct {
 	ID, Workspace               int
 	Title, Goal, Scope, Updated string
-	Tasks                       []Task
+	// Mode sets how much the agent may do: "manual", "assist" or "auto".
+	Mode  string
+	Tasks []Task
 }
 
 var (
@@ -62,6 +64,12 @@ func (s Session) normalize() (Session, error) {
 	s.Goal, b = text(s.Goal, 600)
 	s.Scope, c = text(s.Scope, 600)
 	if !a || !b || !c || s.Title == "" || strings.Contains(s.Title, "\n") || len(s.Tasks) > maxTasks || s.Workspace <= 0 || s.ID < 0 {
+		return s, errSession
+	}
+	if s.Mode == "" {
+		s.Mode = "assist"
+	}
+	if s.Mode != "manual" && s.Mode != "assist" && s.Mode != "auto" {
 		return s, errSession
 	}
 	tasks := make([]Task, 0, len(s.Tasks))

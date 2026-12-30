@@ -1,3 +1,16 @@
+/* Renamed subsets of Atkinson Hyperlegible, SIL OFL 1.1. See fonts/OFL.txt. */
+@font-face {
+  font-family: "Nieves Sans";
+  src: url("fonts/nieves-sans.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
+@font-face {
+  font-family: "Nieves Mono";
+  src: url("fonts/nieves-mono.woff2") format("woff2");
+  font-weight: 200 800;
+  font-display: swap;
+}
 * {
   box-sizing: border-box;
 }
@@ -51,7 +64,8 @@ strong {
 }
 button,
 input,
-select {
+select,
+textarea {
   font: inherit;
   color: inherit;
   border: 1px solid #374256;
@@ -441,7 +455,8 @@ small {
   min-width: 100px;
 }
 input,
-select {
+select,
+textarea {
   width: 100%;
   background: #111824;
 }
@@ -517,7 +532,7 @@ select {
   margin-top: 16px;
 }
 .mono {
-  font-family: Consolas, monospace;
+  font-family: "Nieves Mono", Consolas, monospace;
   font-size: 12px;
 }
 .right {
@@ -1266,7 +1281,7 @@ select {
   --amber: #edbb78;
 }
 body {
-  font-family: "Segoe UI", Inter, system-ui, sans-serif;
+  font-family: "Nieves Sans", "Segoe UI", Inter, system-ui, sans-serif;
 }
 aside,
 header {
@@ -1339,7 +1354,7 @@ aside .primary:hover {
 }
 .row small,
 .mono {
-  font-family: Consolas, monospace;
+  font-family: "Nieves Mono", Consolas, monospace;
 }
 .row.on {
   background: #1c2b2b;
@@ -1588,7 +1603,7 @@ aside .primary:hover {
   border-color: #4cb5a9;
 }
 #board button span {
-  font-family: Consolas, monospace;
+  font-family: "Nieves Mono", Consolas, monospace;
   font-size: 11px;
   color: var(--tone);
 }
@@ -1798,7 +1813,8 @@ button[aria-busy="true"]::before,
 textarea {
   width: 100%;
   resize: vertical;
-  font: inherit;
+  line-height: 1.5;
+  padding: 10px 14px;
 }
 .board {
   display: grid;
@@ -1870,4 +1886,33 @@ textarea {
 }
 .voice small {
   color: var(--muted);
+}
+pre {
+  font-family: "Nieves Mono", Consolas, monospace;
+}
+.modes {
+  border: 0;
+  margin: 14px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 6px;
+}
+.modes legend {
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.modes label {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.modes input {
+  width: auto;
+}
+.modes small {
+  color: var(--muted);
+}
+/* Buttons set their own display, so the hidden attribute needs this. */
+[hidden] {
+  display: none !important;
 }

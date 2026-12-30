@@ -139,3 +139,9 @@ Start with the [maintainer handoff](HANDOFF.md). Versions after the latest compl
 - [x] 12.8b Read-only agent tools over a masked in-memory copy, with each result shown before it is sent.
 - [x] 12.9 Optional local voice dictation on Windows: reuse the Hex model or download it on request.
 - [ ] 12.9b Offer the model download from the installer and support dictation on Linux.
+
+## 1.3.0 · Working modes and typography
+
+- [x] 13.1 Manual, collaborative and autonomous modes per session over one read-only engine.
+- [x] 13.2 Ship Nieves Sans and Nieves Mono with their license.
+- [ ] 13.3 Walk through the three user profiles on a real installation and record friction.

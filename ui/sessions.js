@@ -9,6 +9,7 @@ let planSpace = 0,
   agentState = null,
   agentPreview = null,
   agentBusy = 0,
+  autoRun = 0,
   planSending = 0,
   returnToPlan = false;
 
@@ -23,6 +24,7 @@ function leavePlan() {
   planEpoch++;
   planPreview = null;
   agentPreview = null;
+  autoRun = 0;
 }
 
 async function planView() {
@@ -35,6 +37,14 @@ async function planView() {
   const session = sessions.find((s) => s.ID === planSession) || sessions[0];
   if (session?.ID !== planSession) planPreview = null;
   planSession = session?.ID || 0;
+  if (autoRun !== planSession) autoRun = 0;
+  // Redraws during agent work must not erase text that is still unsaved.
+  const form = $("#sessionForm");
+  const typed =
+    form?.dataset.dirty && +form.dataset.id === planSession
+      ? ["#sTitle", "#sGoal", "#sScope"].map((id) => $(id).value)
+      : null;
+  const manual = session?.Mode === "manual";
 
   const heading = `<div class="heading"><div><h1>${t("Plan de ejecución", "Execution plan")}</h1><p>${t("Define qué investigar, con qué alcance y en qué orden.", "Define what to investigate, its scope and the order.")}</p></div></div>`;
   if (!planSpace) {
@@ -59,7 +69,7 @@ async function planView() {
  ${sessions.map((s) => `<button class="workspace ${s === session ? "chosen" : ""}" data-session="${s.ID}"><span>${esc(s.Title)}</span><small>${s.Tasks.filter((v) => v.Status === "done").length}/${s.Tasks.length}</small></button>`).join("")}
  <form id="newSession"><label class="field" for="newTitle">${t("Nueva sesión", "New session")}</label><div class="work-form"><input id="newTitle" required maxlength="80" autocomplete="off" placeholder="${t("Título", "Title")}"><button class="primary">${t("Crear", "Create")}</button></div></form></section>
  <section class="panel">${session ? sessionForm(session) : `<h2>${t("Crea tu primera sesión", "Create your first session")}</h2><p>${t("Una sesión responde a una pregunta: ¿qué queremos investigar?", "A session answers one question: what do we want to investigate?")}</p>`}</section></div>
- ${session ? `<div class="panel gap" id="agentPlan">${agentPanel()}</div>${board(session)}<div class="panel gap" id="agentRead">${readPanel()}</div>` : ""}`;
+ ${session ? `${manual ? "" : `<div class="panel gap" id="agentPlan">${agentPanel()}</div>`}${board(session)}${manual ? "" : `<div class="panel gap" id="agentRead">${readPanel()}</div>`}` : ""}`;
 
   $("#planSpace").onchange = (e) => {
     planSpace = +e.target.value;
@@ -86,17 +96,48 @@ async function planView() {
     })();
   };
   if (session) {
+    if (typed) {
+      ["#sTitle", "#sGoal", "#sScope"].forEach(
+        (id, i) => ($(id).value = typed[i]),
+      );
+      $("#sessionForm").dataset.dirty = "1";
+    }
     bindSession(session);
     all("#sGoal, #sScope").forEach(attachMic);
   }
 }
 
 function sessionForm(s) {
-  return `<form id="sessionForm"><label class="field" for="sTitle">${t("Título", "Title")}</label><input id="sTitle" required maxlength="80" value="${esc(s.Title)}">
+  return `<form id="sessionForm" data-id="${s.ID}"><label class="field" for="sTitle">${t("Título", "Title")}</label><input id="sTitle" required maxlength="80" value="${esc(s.Title)}">
  <label class="field" for="sGoal">${t("Objetivo", "Goal")}</label><textarea id="sGoal" maxlength="600" rows="3" placeholder="${t("Ejemplo: revisar secretos expuestos antes de publicar", "Example: check for exposed secrets before publishing")}">${esc(s.Goal)}</textarea>
  <label class="field" for="sScope">${t("Alcance", "Scope")}</label><textarea id="sScope" maxlength="600" rows="2" placeholder="${t("Qué se revisa y qué queda fuera", "What is reviewed and what is left out")}">${esc(s.Scope)}</textarea>
+ ${modeChoice(s.Mode || "assist")}
  <p class="small">${t("Se guarda en tu equipo sin cifrar. No escribas claves.", "Saved on your device without encryption. Do not type keys.")}</p>
  <div class="line"><button class="primary">${t("Guardar", "Save")}</button><button type="button" class="danger" id="deleteSession">${t("Eliminar sesión", "Delete session")}</button></div></form><div id="confirmSession"></div>`;
+}
+
+function modeChoice(current) {
+  const modes = [
+    [
+      "manual",
+      t("Manual", "Manual"),
+      t("No se consulta a ningún modelo.", "No model is contacted."),
+    ],
+    [
+      "assist",
+      t("Colaborativo", "Collaborative"),
+      t("Apruebas cada envío.", "You approve every request."),
+    ],
+    [
+      "auto",
+      t("Autónomo", "Autonomous"),
+      t(
+        "Apruebas el inicio y el agente sigue solo, con lectura y hasta 8 consultas.",
+        "You approve the start and the agent goes on alone, read-only, up to 8 requests.",
+      ),
+    ],
+  ];
+  return `<fieldset class="modes"><legend>${t("Modo de trabajo", "Working mode")}</legend>${modes.map(([id, name, hint]) => `<label><input type="radio" name="mode" value="${id}" ${id === current ? "checked" : ""}><span>${name} <small>${hint}</small></span></label>`).join("")}</fieldset>`;
 }
 
 function agentPanel() {
@@ -135,6 +176,7 @@ function bindSession(session) {
   const space = session.Workspace;
   const draft = () => ({
     ...session,
+    Mode: $('input[name="mode"]:checked').value,
     Title: $("#sTitle").value,
     Goal: $("#sGoal").value,
     Scope: $("#sScope").value,
@@ -153,7 +195,23 @@ function bindSession(session) {
     })();
   };
   // A preview no longer matches once the text changes.
-  $("#sessionForm").oninput = () => {
+  all('input[name="mode"]').forEach(
+    (el) =>
+      (el.onchange = run(async () => {
+        // A new level never applies to work already in progress.
+        autoRun = 0;
+        planPreview = agentPreview = null;
+        if (el.value === "manual") {
+          planProposal = agentState = null;
+          await api().CancelTasks();
+          await api().StopAgent();
+        }
+        await save(session.Tasks);
+      })),
+  );
+  $("#sessionForm").oninput = (event) => {
+    if (event.target.name === "mode") return;
+    $("#sessionForm").dataset.dirty = "1";
     if (planPreview) {
       planPreview = null;
       redrawAgent(session, draft);
@@ -311,7 +369,8 @@ function readPanel() {
   if (agentPreview?.session === planSession)
     return `${head}<h3>${t("Primer mensaje", "First message")}</h3><div class="info">${esc(agentPreview.text)}</div>
  <p class="small">${t("Destino", "Destination")}: <span class="mono">${esc(cfg.Base)}</span> · ${esc(cfg.Model)}. ${t("Hasta 8 consultas al modelo.", "Up to 8 model requests.")}</p>${providerLimit()}
- <div class="tools"><button class="primary" id="startAgent">${t("Iniciar investigación", "Start investigation")}</button><button id="closeAgent">${t("No iniciar", "Do not start")}</button></div>`;
+ ${agentPreview.auto ? `<p class="notice">${t("Modo autónomo: los resultados se envían sin que los revises antes. La ocultación de secretos puede fallar. Úsalo con material que puedas compartir con el proveedor.", "Autonomous mode: results are sent without your review. Secret hiding can miss things. Use it with material you may share with the provider.")}</p>` : ""}
+ <div class="tools"><button class="primary" id="startAgent">${agentPreview.auto ? t("Iniciar en autónomo", "Start autonomously") : t("Iniciar investigación", "Start investigation")}</button><button id="closeAgent">${t("No iniciar", "Do not start")}</button></div>`;
   return `${head}<p>${t("El agente puede listar, buscar y leer el texto de la revisión abierta. No puede escribir ni ejecutar nada, y ves cada resultado antes de enviarlo.", "The agent can list, search and read the text of the open review. It cannot write or run anything, and you see each result before it is sent.")}</p>
  ${cur ? `<button id="previewAgent">${t("Preparar investigación", "Prepare investigation")}</button>` : `<p class="notice">${t("Abre una revisión para que el agente tenga algo que leer.", "Open a review so the agent has something to read.")}</p>`}`;
 }
@@ -361,6 +420,7 @@ function bindRead(session, draft) {
       goal,
       lang: requested,
       text,
+      auto: input.Mode === "auto",
     };
     await redraw();
   });
@@ -376,9 +436,20 @@ function bindRead(session, draft) {
     if (agentBusy) return;
     const p = agentPreview;
     agentPreview = null;
+    autoRun = p.auto ? session.ID : 0;
     await step(() =>
       api().StartAgent(p.review, p.goal, { ...cfg }, p.text, p.lang),
     );
+    // Autonomous: keep going until the answer, a stop or leaving the screen.
+    while (
+      autoRun === session.ID &&
+      agentState?.session === session.ID &&
+      agentState.view.Status === "review"
+    ) {
+      const id = agentState.view.ID;
+      agentState.view.Calls.forEach((c) => (c.Sent = true));
+      await step(() => api().ContinueAgent(id, { ...cfg }));
+    }
   });
   on("#continueAgent", async () => {
     if (needsKey()) {
@@ -391,6 +462,7 @@ function bindRead(session, draft) {
     await step(() => api().ContinueAgent(id, { ...cfg }));
   });
   on("#stopAgent", async () => {
+    autoRun = 0;
     agentBusy = 0;
     agentState = null;
     await api().StopAgent();

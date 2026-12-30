@@ -234,6 +234,12 @@ The Windows installer built in GitHub includes the [transcribe.cpp](https://gith
 
 The model is Cohere Transcribe 2 Nano (Apache 2.0, about 528 MB). If Hex already downloaded it, ArrozTex verifies and reuses that file. Otherwise tick the download option in **Settings**. Dictation is not available on Linux yet. A local build needs `packaging/windows.ps1 -Voice`, CMake and the Visual Studio C++ tools.
 
+## Working modes
+
+Each session has a mode. **Manual** contacts no model. **Collaborative**, the default, shows every message before it is sent. **Autonomous** asks once before an investigation and then sends the read-only tool results without review, within the same 8 requests, until there is an answer or you stop it or leave the screen. Task proposals are previewed and chosen by you in both agent modes. Use autonomous mode only with material you may share with your provider.
+
+The interface uses Nieves Sans and Nieves Mono, renamed subsets of [Atkinson Hyperlegible](https://github.com/googlefonts/atkinson-hyperlegible-next) with fixed-width figures (`tools/fonts.py`, SIL OFL 1.1).
+
 ## AI providers
 
 The Vercel preset requests up to 4,096 output tokens for each confirmed message. Reasoning models spend part of that budget before answering. This is a request parameter. Input and other charges depend on your account and model. Set a provider-side budget before testing. If the model rejects this parameter, the app does not retry without it. Other presets keep their existing request format.

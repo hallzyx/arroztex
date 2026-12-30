@@ -19,13 +19,17 @@ func TestSessionsPersistWithoutTouchingProjects(t *testing.T) {
 	if e != nil || s.ID == 0 || s.Title != "Audit" {
 		t.Fatal(s, e)
 	}
+	if s.Mode != "assist" {
+		t.Fatal(s.Mode)
+	}
+	s.Mode = "auto"
 	s.Tasks[0].Status = "done"
 	if _, e = a.SaveSession(s); e != nil {
 		t.Fatal(e)
 	}
 	a.store.close()
 	list, e := a.Sessions(w)
-	if e != nil || len(list) != 1 || list[0].Tasks[0].Status != "done" || list[0].Goal != "line one\nline two" || strings.Contains(list[0].Tasks[0].Title, "\x00") {
+	if e != nil || len(list) != 1 || list[0].Tasks[0].Status != "done" || list[0].Mode != "auto" || list[0].Goal != "line one\nline two" || strings.Contains(list[0].Tasks[0].Title, "\x00") {
 		t.Fatal(list, e)
 	}
 	db, e := a.store.open()
@@ -57,6 +61,7 @@ func TestSessionRejectsInvalidInput(t *testing.T) {
 		{Workspace: w, Title: "x", Tasks: []Task{{"a", "blocked", "user"}}},
 		{Workspace: w, Title: "x", Tasks: []Task{{"a", "todo", "model"}}},
 		{Workspace: w, Title: "x", Tasks: make([]Task, maxTasks+1)},
+		{Workspace: w, Title: "x", Mode: "root"},
 	} {
 		if _, e := a.SaveSession(s); e == nil {
 			t.Fatalf("accepted %+v", s)
