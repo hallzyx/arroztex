@@ -23,7 +23,7 @@ Start with the [maintainer handoff](HANDOFF.md). Versions after the latest compl
 [Issue #1](https://github.com/hallzyx/arroztex/issues/1) and [implementation checklist](docs/0.5.md). Build a staged plan for existing findings with preview, explicit approval, cancellation and manual verification. Complete the offline success and failure scenarios before provider testing.
 
 - [x] 05.1 Versioned offline review plan and input identity.
-- [ ] 05.2 Independent local checklists and stage prompts.
+- [x] 05.2 Independent local checklists and stage prompts.
 - [ ] 05.3 Single-use approval, cancellation and request limits.
 - [ ] 05.4 Bilingual workflow and private manual evidence.
 - [ ] 05.5 Release checks, packages and handoff.
