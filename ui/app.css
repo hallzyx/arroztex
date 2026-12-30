@@ -1120,3 +1120,16 @@ select {
   font-size: 13px;
   margin-top: 4px;
 }
+#packArea details {
+  margin-top: 12px;
+}
+#packArea summary {
+  color: var(--blue);
+  cursor: pointer;
+  padding: 6px 0;
+}
+.row small.packCaption {
+  color: var(--blue);
+  overflow-wrap: anywhere;
+  white-space: normal;
+}

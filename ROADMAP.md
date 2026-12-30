@@ -67,7 +67,7 @@ Start with the [maintainer handoff](HANDOFF.md). Versions after the latest compl
 - [x] 08.1 Document the bounded pack format, versioning, sample and migration rules.
 - [x] 08.2 Enforce namespace isolation and reject executable or external directives.
 - [x] 08.3 Preview bilingual labels, provenance, digest and scope without activation.
-- [ ] 08.4 Implement explicit enablement, disable, rollback and removal with restart tests.
+- [x] 08.4 Implement explicit enablement, disable, rollback and removal with restart tests.
 - [ ] 08.5 Run offline checks, verify packages and prepare the 0.9 handoff.
 
 1. Version a data-only schema for localized labels, categories and report mappings. Publish an example and migration guide.

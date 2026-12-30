@@ -192,7 +192,7 @@ function render(v) {
   if (v === "ai") return run(ai)();
 }
 function row(f, i) {
-  return `<button class="row ${view === "list" && selected === i ? "on" : ""}" data-idx="${i}"><span class="pill ${f.Level}">${label(f.Level)}</span><div>${esc(copyFor(f).Title)}<small>${esc(f.File)} · ${f.Line === 0 ? t("Sin línea", "No line") : f.Line < 0 ? t("Entrada HAR ", "HAR entry ") + -f.Line : t("Línea ", "Line ") + f.Line}</small></div><span class="${cur.done.has(i) ? "green" : "muted"}">${cur.done.has(i) ? "✓" : "›"}</span></button>`;
+  return `<button class="row ${view === "list" && selected === i ? "on" : ""}" data-idx="${i}"><span class="pill ${f.Level}">${label(f.Level)}</span><div>${esc(copyFor(f).Title)}${packLabel(f)}<small>${esc(f.File)} · ${f.Line === 0 ? t("Sin línea", "No line") : f.Line < 0 ? t("Entrada HAR ", "HAR entry ") + -f.Line : t("Línea ", "Line ") + f.Line}</small></div><span class="${cur.done.has(i) ? "green" : "muted"}">${cur.done.has(i) ? "✓" : "›"}</span></button>`;
 }
 function mapSVG(fs) {
   if (cur.Review.External)
@@ -501,6 +501,7 @@ async function boot() {
         setLanguage();
         render(view);
       };
+      await restorePacks();
       add(await api().Demo());
       return;
     }
@@ -571,6 +572,12 @@ function errorMessage(e) {
     {
       "Abre dos inventarios locales o las dos demos y vuelve a comparar.":
         "Open two local inventories or both demos and compare again.",
+      "No se pudo verificar o guardar el paquete local.":
+        "Could not verify or save the local pack.",
+      "La vista previa o la configuración cambió. Vuelve a revisar el paquete.":
+        "Preview or settings changed. Review the pack again.",
+      "Para actualizar el mismo paquete, aumenta la revisión.":
+        "Increase the revision to update this pack.",
       "Paquete no válido. Revisa el formato, los campos y los límites.":
         "Invalid pack. Check the format, fields and limits.",
       "La versión del paquete no es compatible. Usa el esquema 1.":
@@ -718,7 +725,7 @@ async function fixes() {
         .filter((x) => !filter || x.Status === filter)
         .map(
           ({ Index, Previous, Status, f }) =>
-            `<button class="row" data-index="${Index}" data-prev="${Previous ? 1 : 0}"><span class="pill ${f.Level}">${label(f.Level)}</span><div>${esc(copyFor(f).Title)}<small>${f.ID} · ${esc(f.File)} · ${Previous ? t("Anterior", "Previous") : t("Actual", "Current")}</small><small class="green">${Status ? states[Status] + " · " : ""}${Status === "absent" ? t("Confirma el cambio manualmente.", "Confirm manually.") : esc(copyFor(f).Fix)}</small></div><span>›</span></button>`,
+            `<button class="row" data-index="${Index}" data-prev="${Previous ? 1 : 0}"><span class="pill ${f.Level}">${label(f.Level)}</span><div>${esc(copyFor(f).Title)}${packLabel(f)}<small>${f.ID} · ${esc(f.File)} · ${Previous ? t("Anterior", "Previous") : t("Actual", "Current")}</small><small class="green">${Status ? states[Status] + " · " : ""}${Status === "absent" ? t("Confirma el cambio manualmente.", "Confirm manually.") : esc(copyFor(f).Fix)}</small></div><span>›</span></button>`,
         )
         .join("") ||
       `<p>${t("Sin señales en esta vista.", "No signals in this view.")}</p>`;

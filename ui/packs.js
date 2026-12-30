@@ -65,4 +65,112 @@ function packsView() {
       $("#packOpen").focus();
     };
   }
+  packControls();
+}
+
+let displayPack = {},
+  packWarning = false;
+async function restorePacks() {
+  if (!api().DisplayPacks) return;
+  try {
+    displayPack = await api().DisplayPacks();
+    packWarning = false;
+  } catch {
+    displayPack = {};
+    packWarning = true;
+  }
+}
+function packLabel(f) {
+  const p = displayPack.Enabled && displayPack.Current?.Pack;
+  const link = p?.Mappings?.[f.ID];
+  if (!link) return "";
+  const label = p.Labels[link.Label],
+    group = p.Categories[link.Category];
+  return `<small class="packCaption">${t("Paquete", "Pack")} · ${esc(t(group.ES, group.EN))} / ${esc(t(label.ES, label.EN))}</small>`;
+}
+function packControls() {
+  const box = $("#packCurrent"),
+    s = displayPack,
+    curPack = s.Current,
+    prior = s.Previous;
+  if (packWarning) {
+    box.innerHTML = `<p class="notice">${t("No se pudo verificar el almacenamiento. Se usan las etiquetas originales.", "Storage could not be verified. Original labels are in use.")}</p><button id="packRetry">${t("Reintentar", "Retry")}</button>`;
+    $("#packRetry").onclick = run(async () => {
+      await restorePacks();
+      if (view === "packs") packsView();
+    });
+    return;
+  }
+  const update = (action) =>
+    run(async () => {
+      if (packBusy) return;
+      const candidate = action === "activate" ? packCandidate : null;
+      if (action === "activate" && !candidate) return;
+      packBusy = true;
+      all("#packArea button").forEach((x) => (x.disabled = true));
+      try {
+        displayPack = await api().ChangePack(
+          action,
+          s.Token || "",
+          candidate?.Ticket || 0,
+          candidate?.Digest || "",
+        );
+        toast(t("Paquetes actualizados.", "Display packs updated."));
+      } catch (e) {
+        await restorePacks();
+        throw e;
+      } finally {
+        leavePacks();
+        packBusy = false;
+        if (view === "packs") packsView();
+      }
+    });
+  if (curPack) {
+    box.innerHTML = `<div class="info"><strong>${s.Enabled ? t("Activo", "Active") : t("Desactivado", "Disabled")} · ${esc(curPack.Pack.Name)} · r${curPack.Pack.Revision}</strong>
+ <details><summary>${t("Ver detalles", "View details")}</summary>${packDetails(curPack)}</details>
+ ${prior ? `<details><summary>${t("Versión anterior", "Previous version")} · ${esc(prior.Pack.Name)} · r${prior.Pack.Revision}</summary>${packDetails(prior)}</details>` : ""}
+ <div class="tools gap"><button id="togglePack">${s.Enabled ? t("Desactivar", "Disable") : t("Activar", "Enable")}</button>
+ ${prior ? `<button id="rollbackPack">${t("Restaurar anterior", "Roll back")}</button>` : ""}
+ <button id="removePack" class="danger">${t("Eliminar", "Remove")}</button></div><div id="packConfirm"></div></div>`;
+    $("#togglePack").onclick = update(s.Enabled ? "disable" : "enable");
+    $("#removePack").onclick = () =>
+      confirmDelete(
+        $("#packConfirm"),
+        t(
+          "¿Eliminar el paquete y su versión anterior?",
+          "Remove the pack and its previous version?",
+        ),
+        update("remove"),
+      );
+    if (prior)
+      $("#rollbackPack").onclick = () => {
+        const confirm = $("#packConfirm");
+        confirm.innerHTML = `<p>${t("La versión actual se descartará.", "The current version will be discarded.")}</p><div class="tools"><button id="restoreNow">${t("Confirmar restauración", "Confirm rollback")}</button><button id="skipRestore">${t("Cancelar", "Cancel")}</button></div>`;
+        $("#restoreNow").onclick = update("rollback");
+        $("#skipRestore").onclick = () => confirm.replaceChildren();
+      };
+  }
+  if (packCandidate) {
+    const same = curPack?.Pack.ID === packCandidate.Pack.ID;
+    const blocked =
+      same && curPack.Pack.Revision >= packCandidate.Pack.Revision;
+    const info = blocked
+      ? t(
+          "Para actualizar el mismo paquete, aumenta la revisión.",
+          "Increase the revision to update this pack.",
+        )
+      : curPack
+        ? t(
+            "El paquete actual quedará como única copia anterior. Se descartará cualquier copia más antigua.",
+            "The current pack becomes the only backup. Any older backup will be discarded.",
+          )
+        : t(
+            "La activación guardará el paquete en este equipo y se conservará al reiniciar.",
+            "Enabling saves the pack locally across restarts.",
+          );
+    $("#packApproval").innerHTML =
+      `<p>${info}</p>${blocked ? "" : `<button class="primary" id="activatePack">${t("Guardar y activar", "Save and enable")}</button>`}`;
+    if (!blocked) $("#activatePack").onclick = update("activate");
+  }
+  if (packBusy) all("#packArea button").forEach((x) => (x.disabled = true));
 }

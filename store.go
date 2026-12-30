@@ -36,17 +36,9 @@ func (s *storage) open() (*sql.DB, error) {
 	if s.db != nil {
 		return s.db, nil
 	}
-	dir := s.dir
-	if dir == "" {
-		root, err := os.UserConfigDir()
-		if runtime.GOOS == "windows" && os.Getenv("LOCALAPPDATA") != "" {
-			root = os.Getenv("LOCALAPPDATA")
-			err = nil
-		}
-		if err != nil || !filepath.IsAbs(root) {
-			return nil, errStorage
-		}
-		dir = filepath.Join(root, "ArrozTex")
+	dir, e := s.configDir()
+	if e != nil {
+		return nil, e
 	}
 	if os.MkdirAll(dir, 0700) != nil {
 		return nil, errStorage
@@ -106,4 +98,20 @@ func migrate(db *sql.DB) error {
 		return errStorage
 	}
 	return tx.Commit()
+}
+
+func (s *storage) configDir() (string, error) {
+	dir := s.dir
+	if dir == "" {
+		root, err := os.UserConfigDir()
+		if runtime.GOOS == "windows" && os.Getenv("LOCALAPPDATA") != "" {
+			root = os.Getenv("LOCALAPPDATA")
+			err = nil
+		}
+		if err != nil || !filepath.IsAbs(root) {
+			return "", errStorage
+		}
+		dir = filepath.Join(root, "ArrozTex")
+	}
+	return dir, nil
 }

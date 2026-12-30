@@ -26,12 +26,37 @@ const example = {
   },
   Digest: "f".repeat(64),
 };
+let changes = [],
+  state = {};
 const app = {
+  DisplayPacks: async () => state,
+  ChangePack: async (action, token, ticket, digest) => {
+    changes.push([action, token, ticket, digest]);
+    state =
+      action === "remove"
+        ? {}
+        : { Token: "current", Current: example, Enabled: action !== "disable" };
+    return state;
+  },
   Language: async () => "es",
   English: async () => ({}),
   Demo: async () => ({
     Key: 1,
-    Review: { Name: "Atlas", Demo: true, Files: 1, Findings: [] },
+    Review: {
+      Name: "Atlas",
+      Demo: true,
+      Files: 1,
+      Findings: [
+        {
+          ID: "S01",
+          Area: "Privacidad",
+          File: "A",
+          Level: "Alta",
+          Title: "Original",
+          Line: 1,
+        },
+      ],
+    },
   }),
   PreviewPack: async (demo) =>
     demo ? { ...example, Ticket: ++ticket, Demo: true } : { Ticket: 0 },
@@ -65,6 +90,27 @@ for (const script of w.document.scripts) {
   await wait();
   click("[data-nav=home]");
   assert.deepEqual(discarded, [1, 2]);
+  click("[data-nav=packs]");
+  click("#packDemo");
+  await wait();
+  assert.equal(changes.length, 0);
+  click("#activatePack");
+  await wait();
+  assert.deepEqual(changes[0], ["activate", "", 3, example.Digest]);
+  click("[data-nav=home]");
+  assert.ok($(".packCaption").textContent.includes("Example"));
+  assert.ok($(".row").textContent.includes("Original"));
+  click("[data-nav=packs]");
+  click("#togglePack");
+  await wait();
+  click("[data-nav=home]");
+  assert.equal($(".packCaption"), null);
+  click("[data-nav=packs]");
+  click("#removePack");
+  assert.equal(changes.length, 2);
+  click("#confirmDelete");
+  await wait();
+  assert.equal(changes[2][0], "remove");
   console.log("Pack UI OK");
 })()
   .catch((e) => {

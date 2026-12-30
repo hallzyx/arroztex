@@ -24,3 +24,11 @@ The suffix of a pack ID and all local dictionary keys begin with a lowercase ASC
 Metadata and translations start with a letter or digit. The remaining text may contain letters, digits, combining marks, ordinary spaces, commas, apostrophes, parentheses and hyphens. Avoid command names as the first word. Paths, URLs, markup and templates are outside this format. A label can still be misleading. Treat all pack text as unverified.
 
 The app treats the pack as inert text. No evaluation, file references, network requests, callbacks or changes to priorities are supported. Built-in review results, consent screens, Markdown and assistant requests use the original catalog.
+
+## Activation and recovery
+
+Open **Display packs → Try example**, inspect the English and Spanish labels, then choose **Save and enable**. Alternatively, choose the JSON file from disk. Activation stores the exact previewed bytes. Reopen the file to preview later edits. The SHA-256 digest identifies bytes only. Anyone can declare an author.
+
+Only one pack can be enabled. The last installed pack is retained as a single rollback slot. Replacement discards the older backup. Rollback consumes that slot and preserves enabled or disabled status. Disabling hides all extra labels. Removing with confirmation deletes both versions. Existing project snapshots are independent.
+
+Storage uses a separate, unencrypted display-packs.sqlite3 file in the application configuration folder. Preview alone does not create it. Updates use SQLite transactions. Opening stored packs rechecks both digests and the schema. If verification fails the app uses the built-in catalog. Close all windows and back up the configuration folder before moving a damaged pack database and its sidecars aside. Never remove projects.sqlite3 to reset display labels.

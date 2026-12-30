@@ -13,6 +13,7 @@ import (
 )
 
 type App struct {
+	packMu      sync.Mutex
 	packDraft   *packDraft
 	inventories [2]*Inventory
 	copyDraft   *copySession
