@@ -40,6 +40,8 @@ type declaration struct {
 	targets []string
 }
 type Inventory struct {
+	Key                int
+	Demo               bool
 	Stats              GraphStats
 	Spec               string
 	Nodes              []Component

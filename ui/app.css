@@ -944,3 +944,131 @@ select {
     min-height: 68px;
   }
 }
+#invArea .tools {
+  flex-wrap: wrap;
+  justify-content: flex-start;
+  gap: 8px;
+}
+#invArea .invSlot {
+  padding: 14px;
+}
+#invArea .chosen {
+  border-color: var(--green);
+}
+#invArea .invTitle {
+  display: flex;
+  width: 100%;
+  justify-content: flex-start;
+  padding: 0;
+  background: none;
+  border: none;
+  margin-bottom: 12px;
+  text-align: left;
+}
+.invTitle strong {
+  color: var(--green);
+  padding: 4px 9px;
+  background: #213c3a;
+  border-radius: 7px;
+}
+#invArea .tools button {
+  padding: 7px 11px;
+}
+#invModes button[aria-pressed="true"] {
+  color: var(--green);
+  border-color: var(--green);
+  background: #203936;
+}
+#invSearch,
+#invFocus {
+  flex: 1;
+  min-width: 140px;
+  max-width: 100%;
+}
+.invScroll {
+  overflow: auto;
+  margin-top: 12px;
+}
+#invArea table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+#invArea th,
+#invArea td {
+  border-bottom: 1px solid var(--line);
+  padding: 10px 8px;
+  vertical-align: top;
+}
+#invArea th {
+  color: var(--muted);
+  font-size: 12px;
+}
+#invArea td {
+  max-width: 310px;
+  overflow-wrap: anywhere;
+}
+#invArea td button {
+  display: block;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+#invArea small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+  margin-top: 4px;
+}
+.invGraph {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 7% minmax(0, 1.1fr) 7% minmax(0, 1fr);
+  align-items: center;
+  padding: 20px 0;
+  text-align: center;
+  background: radial-gradient(#34415288 1px, transparent 1px) center/15px 15px;
+  overflow-wrap: anywhere;
+}
+.invGraph > span {
+  font-size: 23px;
+  color: var(--green);
+}
+.invCenter {
+  border: 1px solid var(--green);
+  border-radius: 12px;
+  background: #183636;
+  padding: 18px 10px;
+  color: var(--green);
+}
+.invBranch > strong {
+  display: block;
+  color: var(--blue);
+  font-size: 13px;
+}
+.invBranch button {
+  display: block;
+  width: 100%;
+  padding: 9px;
+  margin: 8px 0;
+  overflow-wrap: anywhere;
+}
+.invBranch [data-side] {
+  font-size: 12px;
+  background: var(--bg);
+}
+@media (max-height: 850px) {
+  aside nav button {
+    padding-block: 7px;
+  }
+  aside .brand {
+    margin-bottom: 14px;
+  }
+  aside .caps {
+    margin-top: 15px;
+  }
+}
+@media (max-width: 980px) {
+  #invStats {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

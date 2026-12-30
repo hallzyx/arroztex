@@ -59,6 +59,9 @@ func openCopyParent(path string) (*os.Root, string, error) {
 	return root, parts[len(parts)-1], nil
 }
 func readCopySource(path string) ([]byte, os.FileInfo, error) {
+	return readLocalFile(path, maxOne)
+}
+func readLocalFile(path string, limit int64) ([]byte, os.FileInfo, error) {
 	root, name, e := openCopyParent(path)
 	if e != nil {
 		return nil, nil, e
@@ -68,7 +71,7 @@ func readCopySource(path string) ([]byte, os.FileInfo, error) {
 	if e != nil || !info.Mode().IsRegular() {
 		return nil, nil, errCopyPath
 	}
-	if info.Size() > maxOne {
+	if info.Size() > limit {
 		return nil, nil, errLayout
 	}
 	f, e := root.Open(name)
@@ -80,7 +83,7 @@ func readCopySource(path string) ([]byte, os.FileInfo, error) {
 	if e != nil || !checked.Mode().IsRegular() || !os.SameFile(info, checked) {
 		return nil, nil, errCopyPath
 	}
-	b, e := io.ReadAll(io.LimitReader(f, maxOne+1))
+	b, e := io.ReadAll(io.LimitReader(f, limit+1))
 	if e != nil || int64(len(b)) != checked.Size() {
 		return nil, nil, errStaleCopy
 	}

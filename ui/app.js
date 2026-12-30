@@ -12,6 +12,7 @@ const esc = (s) =>
       ],
   );
 const icons = {
+  inventory: "M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4",
   redact: "M4 4h16M4 9h9M4 14h16v5H4zM7 16.5h10",
   workflow: "M3 5l2 2 4-4M12 5h9M3 13l2 2 4-4M12 13h9M3 21h6M12 21h9",
   work: "M3 6V4h7l2 3h9v13H3zM3 10h18",
@@ -170,6 +171,7 @@ function render(v) {
   view = v;
   sidebar();
   window.scrollTo(0, 0);
+  if (v === "inventory") return inventoryView();
   if (v === "work") return run(workspaceView)();
   if (v === "help") return help();
   if (v === "redact") return copyView();
@@ -463,8 +465,8 @@ function help() {
  <h3>${t("Proyectos e historial", "Projects and history")}</h3>
  <p>${t("En Proyectos, crea un proyecto y pulsa Guardar revisión actual. Cada copia guarda los resultados, la comparación activa y tus anotaciones en SQLite sin cifrar. Evita datos sensibles en nombres y notas. Las claves, el contenido y las rutas originales se excluyen. Desinstalar conserva la base local.", "Create a project in Projects and select Save current review. Each snapshot saves results, the active comparison and annotations in unencrypted SQLite. Keep secrets out of names and notes. Keys, source contents and original paths are excluded. Uninstalling leaves the database in place.")}</p>
  <p>${t("Para consultar un informe existente, elige Importar SARIF / JSON en Proyectos. El gráfico separa informes, archivos y demos. Pulsa una barra para consultar los recuentos y la cobertura.", "Choose Import SARIF / JSON in Projects to open an existing report. The chart separates reports, files and demos. Select a bar to inspect counts and coverage.")}</p>
- <h3>${t("Limpiar texto","Redact text")}</h3>
- <p>${t("Prueba con datos ficticios. Revisa las sustituciones y autoriza una copia con nombre nuevo. El programa vuelve a leerla y compara señales. Los campos no reconocidos conservan su contenido. Revisa la copia antes de compartirla.","Try synthetic data. Review the replacements and approve a copy with a new name. The app reads it back and compares signals. Unrecognized fields retain their contents. Inspect the copy before sharing.")}</p>
+ <h3>${t("Limpiar texto", "Redact text")}</h3>
+ <p>${t("Prueba con datos ficticios. Revisa las sustituciones y autoriza una copia con nombre nuevo. El programa vuelve a leerla y compara señales. Los campos no reconocidos conservan su contenido. Revisa la copia antes de compartirla.", "Try synthetic data. Review the replacements and approve a copy with a new name. The app reads it back and compares signals. Unrecognized fields retain their contents. Inspect the copy before sharing.")}</p>
  <h3>${t("Plan supervisado", "Guided review")}</h3>
  <p>${t("Puedes priorizar, corregir y verificar con las guías locales. Revisa el modelo, el destino y el texto antes de confirmar cada consulta opcional. Hay un intento por etapa. Para repetir, inicia otro plan y confirma de nuevo. El asistente de consultas individuales funciona por separado.", "Use the offline guides for triage, remediation and verification. Check the model, destination and text before confirming each optional request. Each stage allows one attempt. Start another plan and confirm again to retry. The single-query assistant works separately.")}</p>
  <p>${t("Solo se conserva la evidencia que guardes en Proyectos. Las sugerencias nunca se ejecutan. Cancelar descarta la respuesta, pero el proveedor podría cobrar una petición enviada.", "Only evidence explicitly saved in Projects persists. Suggestions are never executed. Cancellation discards the answer, but the provider may bill an existing request.")}</p>
@@ -562,6 +564,11 @@ function errorMessage(e) {
     );
   return (
     {
+      "Inventario CycloneDX JSON no válido.":
+        "Invalid CycloneDX JSON inventory.",
+      "Usa CycloneDX JSON 1.5 o 1.6.": "Use CycloneDX JSON 1.5 or 1.6.",
+      "El inventario supera los límites de lectura.":
+        "Inventory exceeds the reading limits.",
       "El análisis ya no está en memoria.": "Review expired.",
       "Usa SARIF 2.1.0 o JSON con findings de hasta 3 MiB.":
         "Use SARIF 2.1.0 or JSON with findings, up to 3 MiB.",

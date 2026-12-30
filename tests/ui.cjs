@@ -133,7 +133,7 @@ w.go = {
   },
 };
 w.eval(
-  ["projects.js", "workflow.js", "redact.js", "app.js"]
+  ["projects.js", "workflow.js", "redact.js", "inventory.js", "app.js"]
     .map((f) => fs.readFileSync(ui + f, "utf8"))
     .join("\n"),
 );
