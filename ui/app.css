@@ -102,7 +102,7 @@ aside {
   flex-direction: column;
   padding: 22px 14px;
   background: #141a25;
-  border-right: 1px solid var(--line);
+  border-right: 0;
   overflow: auto;
 }
 .brand {
@@ -391,11 +391,6 @@ small {
   font-size: 13px;
   font-weight: 500;
   justify-content: flex-start;
-}
-.row.on {
-  background: #273549;
-  border-left: 3px solid var(--green);
-  padding-left: 9px;
 }
 .row > :last-child {
   margin-left: auto;
@@ -1299,7 +1294,6 @@ nav button.active,
 .project.active {
   background: #1a302f;
   color: var(--green);
-  box-shadow: inset 2px 0 var(--green);
 }
 aside .caps {
   color: #969fa7;
@@ -1334,7 +1328,7 @@ aside .primary:hover {
   border: 0;
   border-radius: 0;
   padding-block: 0;
-  border-left: 1px solid var(--line);
+  border-left: 1px dotted var(--line);
 }
 .cards .card:first-child {
   border-left: 0;
@@ -1348,7 +1342,6 @@ aside .primary:hover {
   font-family: Consolas, monospace;
 }
 .row.on {
-  box-shadow: inset 2px 0 var(--green);
   background: #1c2b2b;
 }
 .map {
