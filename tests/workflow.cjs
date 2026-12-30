@@ -22,6 +22,12 @@ w.scrollTo = () => {};
 w.go = {
   main: {
     App: {
+      LoadKey: async () => ({}),
+      CanRememberKey: async () => false,
+      SaveKey: async () => {},
+      ForgetKey: async () => {},
+      VoiceRequested: async () => false,
+      Edits: async () => [],
       Language: async () => "es",
       English: async () => ({}),
       Demo: async () => ({

@@ -2077,3 +2077,52 @@ pre {
   border: 0;
   margin: 0;
 }
+.mic {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.voiceOffer {
+  border: 1px solid var(--green);
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin: 8px 0;
+}
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 8px 0;
+}
+.edit {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 14px;
+  margin: 10px 0;
+}
+.edit.proposed {
+  border-color: var(--green);
+}
+.edit pre {
+  margin: 4px 0;
+  padding: 8px 10px;
+  border-radius: 6px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.edit .before {
+  background: #33201f;
+}
+.edit .after {
+  background: #17302a;
+}
+.caution {
+  color: #ffc27a;
+}
+.keyform button {
+  white-space: nowrap;
+}
+#followForm {
+  margin-bottom: 14px;
+}

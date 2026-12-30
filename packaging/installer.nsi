@@ -1,7 +1,7 @@
 Unicode true
 !include "MUI2.nsh"
 !include "x64.nsh"
-!define VER "1.3.0"
+!define VER "1.4.0"
 !define REG "Software\Microsoft\Windows\CurrentVersion\Uninstall\ArrozTex"
 Name "ArrozTex ${VER}"
 !ifdef SIGNER
@@ -31,6 +31,11 @@ VIAddVersionKey /LANG=1033 "LegalCopyright" "Copyright 2026 ArrozTek and ArrozTe
 !insertmacro MUI_PAGE_INSTFILES
 !define MUI_FINISHPAGE_RUN "$INSTDIR\ArrozTex.exe"
 !define MUI_FINISHPAGE_RUN_NOTCHECKED
+; The installer downloads nothing. The app offers the model, with progress and consent.
+!define MUI_FINISHPAGE_SHOWREADME ""
+!define MUI_FINISHPAGE_SHOWREADME_NOTCHECKED
+!define MUI_FINISHPAGE_SHOWREADME_TEXT "$(VoiceOption)"
+!define MUI_FINISHPAGE_SHOWREADME_FUNCTION OfferVoice
 !insertmacro MUI_PAGE_FINISH
 !insertmacro MUI_UNPAGE_CONFIRM
 !insertmacro MUI_UNPAGE_INSTFILES
@@ -40,8 +45,13 @@ LangString WelcomeTitle ${LANG_ENGLISH} "Install ArrozTex"
 LangString WelcomeTitle ${LANG_SPANISH} "Instalar ArrozTex"
 LangString WelcomeText ${LANG_ENGLISH} "Local privacy review by ArrozTek for Windows 10 and 11 x64. Requires Microsoft Edge WebView2 Runtime.$\r$\n$\r$\nInstalls for your account in $INSTDIR. No services, certificates, extensions or Docker are installed.$\r$\n$\r$\nClose ArrozTex before updating."
 LangString WelcomeText ${LANG_SPANISH} "Revisión local de privacidad por ArrozTek para Windows 10 y 11 x64. Requiere Microsoft Edge WebView2 Runtime.$\r$\n$\r$\nSe instalará para tu usuario en $INSTDIR. No se instalarán servicios, certificados, extensiones ni Docker.$\r$\n$\r$\nCierra ArrozTex antes de actualizar."
+LangString VoiceOption ${LANG_ENGLISH} "Offer the local voice model when ArrozTex opens (528 MB)"
+LangString VoiceOption ${LANG_SPANISH} "Ofrecer el modelo de voz local al abrir ArrozTex (528 MB)"
 LangString X64Only ${LANG_ENGLISH} "64-bit Windows is required."
 LangString X64Only ${LANG_SPANISH} "Se requiere Windows de 64 bits."
+Function OfferVoice
+ WriteRegDWORD HKCU "Software\ArrozTex" "OfferVoice" 1
+FunctionEnd
 Function .onInit
  IfSilent skipLanguage
  !insertmacro MUI_LANGDLL_DISPLAY
@@ -81,6 +91,10 @@ Section "Uninstall"
  Delete "$INSTDIR\Desinstalar.exe"
  RMDir "$INSTDIR"
  DeleteRegKey HKCU "${REG}"
+ DeleteRegValue HKCU "Software\ArrozTex" "OfferVoice"
+ ; Forget the provider key, if the person asked ArrozTex to remember it.
+ nsExec::Exec 'cmdkey /delete:ArrozTex/provider'
+ Pop $0
  DeleteRegValue HKCU "Software\ArrozTex" "InstallerLanguage"
  DeleteRegKey /ifempty HKCU "Software\ArrozTex"
 SectionEnd

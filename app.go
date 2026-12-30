@@ -33,6 +33,8 @@ type App struct {
 	stopProposal context.CancelFunc
 	transport    http.RoundTripper // nil outside tests
 	agent        *agentRun
+	edits        []*pendingEdit
+	credential   string // tests only
 	stopDownload context.CancelFunc
 	stopSpeech   context.CancelFunc
 	checked      verified

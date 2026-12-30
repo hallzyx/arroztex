@@ -2,7 +2,7 @@
 
 # ArrozTex
 
-**1.3.0** · Windows 10/11 x64 and Linux amd64 · English and Spanish · [MIT](LICENSE) · By **ArrozTek**
+**1.4.0** · Windows 10/11 x64 and Linux amd64 · English and Spanish · [MIT](LICENSE) · By **ArrozTek**
 
 ArrozTex helps you review a project or browser capture before sharing it. Open a local copy, follow a signal to its source, and compare your revised copy with the original. An optional AI assistant can turn the results into a prioritized checklist.
 
@@ -10,19 +10,19 @@ Built in Go with Wails. The desktop app runs with embedded SQLite and without Do
 
 [Display packs](#display-packs) · [Inventories](#explore-an-inventory) · [Sessions](#sessions-and-plan) · [Fix guide](#fix-guide) · [Projects](#projects-and-history) · [Import findings](#import-existing-findings) · [Try the demo](#try-the-demo) · [Redact text](#redact-text-and-json) · [Redact HAR](#redact-a-har-capture) · [Data flow](#data-flow) · [AI providers](#ai-providers) · [Build](#build) · [Signing](#windows-signing) · [Roadmap](#roadmap)
 
-[1.3.0 release notes](docs/1.3.md) · [First offline review](docs/start.md) · [Support and security](SECURITY.md)
+[1.4.0 release notes](docs/1.4.md) · [First offline review](docs/start.md) · [Support and security](SECURITY.md)
 
-![ArrozTex 1.3.0 start screen in Spanish: project, code and session](docs/v13/inicio.png)
+![ArrozTex start screen in Spanish: project, code and session](docs/v13/inicio.png)
 
 [Session](docs/v13/sesion.png) · [Confirmed result](docs/v13/resultado.png) · Browser capture of the app interface with a simulated engine and synthetic data
 
 ## Start here
 
-**Home** walks one path: create or choose a project, load the code, create a session. A session then has four steps: goal and scope, task plan, investigation and results. A short tour explains it on first launch. Reopen it from **Help & learning**.
+**Home** walks one path: create or choose a project, load the code, create a session. A session then has four steps: goal and scope, task plan, investigation and review. A short tour explains it on first launch. Reopen it from **Help & learning**.
 
 ## Installers
 
-Unsigned development installers for Windows and Linux are attached to each successful run of the [native workflow](https://github.com/hallzyx/arroztex/actions/workflows/native.yml). Sign in to GitHub and extract the downloaded archive. Actions downloads expire. See the [1.3.0 notes](docs/1.3.md).
+Unsigned development installers for Windows and Linux are attached to each successful run of the [native workflow](https://github.com/hallzyx/arroztex/actions/workflows/native.yml). Sign in to GitHub and extract the downloaded archive. Actions downloads expire. See the [1.4.0 notes](docs/1.4.md).
 
 - [Performance measurements](docs/performance.md) for five synthetic workloads
 - [Backup and recovery](docs/recovery.md) with compatibility checks from 0.4 through 0.9
@@ -216,7 +216,7 @@ flowchart TD
 - Inputs stay on the machine. The app reads archives in memory without extracting files or executing scripts. Filenames are visible on screen. Reports replace paths with file IDs and omit original values and model responses.
 - ZIP limits are 64 MiB on disk, 8,000 entries, 32 MiB declared uncompressed read budget and 3 MiB per file. The reader skips binary data, nested archives, archived links and unreadable entries. HAR files must include a readable `log.entries` array.
 - Up to 500 groups are retained per review. Text rules report the first matching line per file. Structured session checks report the first matching HAR entry and a count. Pattern matches can miss problems or flag harmless examples.
-- Unsaved reviews and provider keys last for the session. Language preference, project names and explicitly saved snapshots persist. OS and webview storage policies still apply. There is no telemetry or automatic updater.
+- Unsaved reviews last for the session. A provider key is forgotten on exit unless you ask ArrozTex to remember it in Windows Credential Manager. Language preference, project names and explicitly saved snapshots persist. OS and webview storage policies still apply. There is no telemetry or automatic updater.
 
 ## Sessions and plan
 
@@ -224,26 +224,37 @@ A session belongs to a project. Create one from step 3 on **Home** or from **Pro
 
 1. **Goal and scope** in your own words, typed or dictated.
 2. **Task plan** on a four-column board. Ask the model to propose tasks after previewing the exact request (your goal, your scope and the signal types and counts of the open code). Only the ones you accept are saved.
-3. **Investigate** the whole goal, or one task from its card. A task being investigated moves to *In progress* and then to *To review*, never straight to *Done*. The AI summary, the fix guide and the findings open from here too.
-4. **Results** keep the 5 most recent answers with the files and lines behind them. Each starts *Unverified* until you confirm or discard it. **Export session report** writes Markdown. File names are replaced by identifiers unless you include them; the model text may still mention them.
+3. **Investigate** the whole goal, or one task from its card. A task being investigated moves to *In progress* and then to *To review*, never straight to *Done*. Ask follow-up questions in the same investigation. The agent can suggest tasks; you decide whether they enter the plan.
+4. **Review and decide** holds proposed file changes and the 5 most recent answers, with their files, lines and related findings. Each answer starts *Unverified* until you confirm or discard it. **Export session report** writes Markdown. File names are replaced by identifiers unless you include them; the model text may still mention them.
 
-**The code of a project** · Loading code while a project is selected links them. The project remembers the folder, file or public URL, on this device only, so **Load again** is one click. **Forget** removes it. Contents are never stored. Sessions and these locations are unencrypted in `sessions.sqlite3`, separate from projects, so earlier releases still open your projects.
+**The code of a project** · Loading code while a project is selected links them. The project remembers the folder, file or public URL, on this device only, so **Load again** is one click. **Forget** removes it. Contents are not stored there. Sessions and these locations are unencrypted in `sessions.sqlite3`, separate from projects, so earlier releases still open your projects.
 
-### Read-only investigation
+### Investigation
 
-With a review open, a session can start an investigation. The agent may list, search and read the review text and the local signals. It has no tool to write, run commands or browse. You see the first message and every tool result before it is sent, and each investigation allows 8 model requests.
+With a review open, a session can start an investigation. The agent may list, search and read a masked copy of the text and the local signals, and suggest tasks. It cannot run commands or browse. In Collaborative mode you see the first message and every tool result before it is sent. Each question allows 8 model requests, 24 per investigation.
 
 The app keeps a masked copy of up to 8 MiB of text in memory for this. Lines that look like secrets are hidden and `.env` values are removed when the file is read. HAR captures are excluded. Masking follows patterns and can miss a secret, so read each result before sending it. Project text is untrusted and can try to steer the model: treat the answer as unverified. Reviews reopened from a saved project and imported SARIF reports have no text to read.
 
+### File changes
+
+Changes are off until you tick **Let it propose file changes** for a session. It works for a local folder or a single local file, never for GitHub, ZIP or the demo.
+
+- The model only proposes a replacement of some lines. **Nothing is written until you press Apply** on that change, in every mode, including Autonomous.
+- You see the lines before and after, read from your disk. The old lines are not sent to the model.
+- Writes stay inside the folder you loaded. The change is refused if the lines moved or changed, if it contains invisible characters, or if it targets `.git`.
+- Files that can run on install, build or deploy are flagged.
+- The original file is saved first under ArrozTex's data folder (`backups`, last 40, unencrypted: they can contain the secret you removed). **Undo** restores it if the file was not edited afterwards.
+- **Load again and check** reads the code again and compares the local signals. A missing signal is not proof of a fix: rotate exposed keys and test your project.
+
 ## Local dictation
 
-The Windows installer built in GitHub includes the [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) engine. **Dictate** appears under the session goal and scope. Audio is recorded in the app, written to a temporary file, transcribed on your device and deleted. Recordings stop at two minutes and silence is not transcribed. The text is added to the field for you to edit and nothing is sent by dictating.
+The Windows installer built in GitHub includes the [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) engine. A **Speak** button with a microphone appears under the session goal, scope and follow-up. Audio is recorded in the app, written to a temporary file, transcribed on your device and deleted. Recordings stop at two minutes and silence is not transcribed. The text is added to the field for you to edit and nothing is sent by dictating.
 
-The model is Cohere Transcribe 2 Nano (Apache 2.0, about 528 MB). If Hex already downloaded it, ArrozTex verifies and reuses that file. Otherwise tick the download option in **Settings**. Dictation is not available on Linux yet. A local build needs `packaging/windows.ps1 -Voice`, CMake and the Visual Studio C++ tools.
+The model is Cohere Transcribe 2 Nano (Apache 2.0, about 528 MB). If Hex already downloaded it, ArrozTex verifies and reuses that file. Otherwise pressing the button offers the download, with progress and cancel. The installer can ask the app to make that offer on first launch; it downloads nothing itself. Dictation is not available on Linux yet. A local build needs `packaging/windows.ps1 -Voice`, CMake and the Visual Studio C++ tools.
 
 ## Working modes
 
-Each session has a mode. **Manual** contacts no model. **Collaborative**, the default, shows every message before it is sent. **Autonomous** asks once before an investigation and then sends the read-only tool results without review, within the same 8 requests, until there is an answer or you stop it or leave the screen. Task proposals are previewed and chosen by you in both agent modes. Use autonomous mode only with material you may share with your provider.
+Each session has a mode. **Manual** contacts no model. **Collaborative**, the default, shows every message before it is sent. **Autonomous** asks once before an investigation and then sends the tool results without review, within the same request limit, until there is an answer or you stop it or leave the screen. File changes and task suggestions are always chosen by you. Use autonomous mode only with material you may share with your provider.
 
 The interface uses Nieves Sans and Nieves Mono, renamed subsets of [Atkinson Hyperlegible](https://github.com/googlefonts/atkinson-hyperlegible-next) with fixed-width figures (`tools/fonts.py`, SIL OFL 1.1).
 
@@ -251,7 +262,7 @@ The interface uses Nieves Sans and Nieves Mono, renamed subsets of [Atkinson Hyp
 
 The Vercel preset requests up to 4,096 output tokens for each confirmed message. Reasoning models spend part of that budget before answering. This is a request parameter. Input and other charges depend on your account and model. Set a provider-side budget before testing. If the model rejects this parameter, the app does not retry without it. Other presets keep their existing request format.
 
-In **AI provider**, select the service, check its destination, enter the model ID and apply the settings. Open **AI assistant**, review the exact message and press **Confirm and send** only if you agree to the provider's processing and possible charges.
+In **AI provider**, select the service, check its destination, enter the model ID and apply the settings. The session agent uses this provider. To summarize a comparison, open the **AI summary** from it, review the exact message and press **Confirm and send** only if you agree to the provider's processing and possible charges.
 
 | Preset | Base URL | Model |
 | --- | --- | --- |
@@ -260,7 +271,7 @@ In **AI provider**, select the service, check its destination, enter the model I
 | Local | `http://127.0.0.1:11434/v1` | Model loaded in your own server |
 | Compatible | Your trusted HTTPS endpoint | Non-streaming Chat Completions model |
 
-ArrozTex adds `/chat/completions`. The request includes the model, a fixed task, rule labels, counts and any comparison totals. An API key, if present, is sent as a bearer credential. HTTP is restricted to loopback destinations. The assistant receives no file contents, paths or shell access. Its response is displayed as plain text. Review advice independently before taking action.
+ArrozTex adds `/chat/completions`. The request includes the model, a fixed task, rule labels, counts and any comparison totals. An API key, if present, is sent as a bearer credential. HTTP is restricted to loopback destinations. This summary receives no file contents, paths or shell access; the session agent reads the masked copy described above. Its response is displayed as plain text. Review advice independently before taking action.
 
 ## Build
 
@@ -314,14 +325,14 @@ The [native workflow](.github/workflows/native.yml) builds unsigned development 
 For a signed build, run the following on a **disposable Windows profile** containing the build outputs. The test installs the app twice, checks publisher identity and timestamps on the installer, installed app and uninstaller, checks registration, opens and closes the app, then uninstalls it. The script refuses to touch an existing installation.
 
 ```powershell
-.\packaging\test-windows.ps1 -Installer .\dist\ArrozTex-1.3.0-Windows-x64.exe -Thumbprint 'REPLACE_WITH_YOUR_CERTIFICATE_THUMBPRINT'
+.\packaging\test-windows.ps1 -Installer .\dist\ArrozTex-1.4.0-Windows-x64.exe -Thumbprint 'REPLACE_WITH_YOUR_CERTIFICATE_THUMBPRINT'
 ```
 
 Windows displays the identity established by the certificate issuer. Changing company metadata cannot establish publisher trust. A trusted signature alone does not guarantee the absence of [SmartScreen warnings](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation). Keep system protections enabled.
 
 ## Roadmap
 
-**1.3.0** is an unsigned development build. The remaining 1.0 checks include Windows 10 and 11, production signing and an authorized provider test.
+**1.4.0** is an unsigned development build. The remaining 1.0 checks include Windows 10 and 11, production signing and an authorized provider test.
 
 Read the [maintainer handoff](HANDOFF.md), [roadmap](ROADMAP.md) and [acceptance checks](https://github.com/hallzyx/arroztex/issues/7) before starting a new milestone.
 

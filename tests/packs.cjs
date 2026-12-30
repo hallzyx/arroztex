@@ -38,6 +38,11 @@ const app = {
         : { Token: "current", Current: example, Enabled: action !== "disable" };
     return state;
   },
+  LoadKey: async () => ({}),
+  VoiceRequested: async () => false,
+  CanRememberKey: async () => false,
+  ForgetKey: async () => {},
+  Edits: async () => [],
   Language: async () => "es",
   English: async () => ({}),
   Demo: async () => ({

@@ -298,7 +298,7 @@ function render(v) {
   if (view === "workflow") leaveWorkflow();
   if (view === "activity") leaveActivity();
   if (view === "plan") leavePlan();
-  if (v !== "settings") returnToWorkflow = returnToPlan = false;
+  if (v !== "settings") returnToWorkflow = returnToPlan = returnToAI = false;
 
   if (!["ai", "workflow", "settings", "list"].includes(v)) fromSession = false;
   view = v;
@@ -495,9 +495,10 @@ function settings() {
   )}</select>
  <label class="field" for="base">${t("URL base de Chat Completions", "Chat Completions base URL")}</label><input id="base" spellcheck="false" autocomplete="off">
  <label class="field" for="model">${t("Identificador del modelo", "Model ID")}</label><input id="model" spellcheck="false" autocomplete="off" placeholder="${t("Modelo disponible en tu proveedor", "Model available from your provider")}">
- <label class="field" for="key">${t("Clave de API · opcional en local", "API key · optional for local models")}</label><input id="key" type="password" autocomplete="off" placeholder="${t("Solo en memoria", "In memory only")}">
+ <label class="field" for="key">${t("Clave de API · opcional en local", "API key · optional for local models")}</label><input id="key" type="password" autocomplete="off" placeholder="${t("Clave", "Key")}">
+ <label class="har-option" id="rememberRow" hidden><input type="checkbox" id="remember"> ${t("Recordarla en el Administrador de credenciales de Windows", "Remember it in Windows Credential Manager")}</label>
  <div class="line gap"><button id="apply" class="primary">${t("Aplicar", "Apply")}</button><button id="forget" class="link">${t("Olvidar clave", "Forget key")}</button></div></div>
- <div class="panel"><h2>${t("Control de datos", "Data controls")}</h2><p class="notice">${t("Abrir y revisar archivos funciona sin IA. Solo se envía una consulta cuando la confirmas en el asistente.", "Review files offline. Requests are sent only after confirmation in the assistant.")}</p><h3>Vercel Token Pass</h3><p>${t("Usa una clave limitada a Token Pass si quieres evitar el consumo de créditos adicionales del Gateway.", "Check your Gateway billing settings and use a restricted Token Pass key to limit spending.")}</p><h3>${t("Servicios compatibles", "Compatible services")}</h3><p>${t("La app añade /chat/completions a la URL base. Requiere HTTPS fuera de tu equipo. Verifica siempre quién gestiona el destino.", "The app adds /chat/completions to the base URL. Remote services require HTTPS. Check who operates your destination.")}</p><p>${t("Al cambiar de proveedor o dirección, vuelve a introducir la clave. No se guarda al salir.", "Enter your key again after changing the provider or address. The app forgets it on exit.")}</p></div></div>`;
+ <div class="panel"><h2>${t("Control de datos", "Data controls")}</h2><p class="notice">${t("Abrir y revisar archivos funciona sin IA. Solo se envía una consulta cuando la confirmas en el asistente.", "Review files offline. Requests are sent only after confirmation in the assistant.")}</p><h3>Vercel Token Pass</h3><p>${t("Usa una clave limitada a Token Pass si quieres evitar el consumo de créditos adicionales del Gateway.", "Check your Gateway billing settings and use a restricted Token Pass key to limit spending.")}</p><h3>${t("Servicios compatibles", "Compatible services")}</h3><p>${t("La app añade /chat/completions a la URL base. Requiere HTTPS fuera de tu equipo. Verifica siempre quién gestiona el destino.", "The app adds /chat/completions to the base URL. Remote services require HTTPS. Check who operates your destination.")}</p><p>${t("Al cambiar de proveedor o dirección, vuelve a introducir la clave. Se olvida al salir, salvo que pidas recordarla.", "Enter your key again after changing the provider or address. The app forgets it on exit unless you ask it to remember.")}</p></div></div>`;
   const voice = document.createElement("div");
   voice.className = "panel gap";
   page.append(voice);
@@ -512,7 +513,14 @@ function settings() {
   fill(cfg.Kind);
   $("#kind").onchange = (e) => fill(e.target.value);
   $("#base").oninput = () => ($("#key").value = "");
+  run(async () => {
+    const can = await api().CanRememberKey();
+    if (!$("#rememberRow")) return;
+    $("#rememberRow").hidden = !can;
+    $("#remember").checked = can && !!(await api().LoadKey()).Key;
+  })();
   $("#forget").onclick = () => {
+    run(() => api().ForgetKey())();
     cfg.Key = "";
     $("#key").value = "";
     toast(t("Clave eliminada de la sesión.", "Key removed from session."));
@@ -533,6 +541,12 @@ function settings() {
       Model: model,
       Key: $("#key").value.trim(),
     };
+    if (!$("#rememberRow").hidden)
+      run(() =>
+        $("#remember").checked && cfg.Key
+          ? api().SaveKey({ ...cfg })
+          : api().ForgetKey(),
+      )();
     toast(
       t(
         "Configuración aplicada a esta sesión.",
@@ -540,7 +554,9 @@ function settings() {
       ),
     );
     if (returnToPlan) return render("plan");
-    render(cur ? (returnToWorkflow ? "workflow" : "ai") : "home");
+    render(
+      cur && returnToWorkflow ? "workflow" : cur && returnToAI ? "ai" : "home",
+    );
   };
 }
 function providerLimit() {
@@ -577,14 +593,20 @@ async function ai() {
  )}</select>
  <h3>${t("Texto que se enviará", "Text to be sent")}</h3><div class="info">${esc(preview)}</div><p class="small">${t("Destino", "Destination")}</p><div class="info mono">${esc(cfg.Base)}/chat/completions</div>${providerLimit()}<button class="primary" id="send" ${project.sending ? 'disabled aria-busy="true"' : ""}>${project.sending ? t("Esperando respuesta…", "Waiting for response…") : needs ? t("Configurar clave", "Set up key") : t("Confirmar y enviar", "Confirm and send")}</button><p class="small">${t("El proveedor puede consumir saldo. No se adjuntan rutas, archivos ni fragmentos.", "Your provider may charge you. No paths, files or snippets are attached.")}</p></div>
  <div class="panel"><h2>${project.answer ? t("Última respuesta", "Last response") : t("Respuesta", "Response")}</h2>${project.answer ? `<p class="small">${esc(project.origin)}</p><div class="answer">${esc(project.answer)}</div>` : `<p>${t("La IA puede explicar las señales y sugerir medidas de protección. No tiene acceso a tu equipo ni puede ejecutar acciones.", "AI can explain signals and suggest safeguards. The assistant has no tools to access your computer or perform actions.")}</p>`}<div class="border small">${t("Comprueba las recomendaciones antes de aplicarlas.", "Verify suggestions before applying them.")}</div></div></div>`;
-  $("#configure").onclick = () => render("settings");
+  $("#configure").onclick = () => {
+    returnToAI = true;
+    render("settings");
+  };
   $("#mode").disabled = !!project.sending;
   $("#mode").onchange = (e) => {
     project.mode = +e.target.value;
     render("ai");
   };
   $("#send").onclick = run(async () => {
-    if (needs) return render("settings");
+    if (needs) {
+      returnToAI = true;
+      return render("settings");
+    }
     if (project.sending) return;
     project.sending = true;
     $("#send").disabled = true;
@@ -652,7 +674,10 @@ async function boot() {
       } catch {}
       $("#lang").value = ["es", "en"].includes(saved) ? saved : "auto";
       setLanguage();
+      const remembered = await api().LoadKey();
+      if (remembered?.Key) cfg = remembered;
       firstRunTour();
+      if (await api().VoiceRequested()) run(voiceWelcome)();
       $("#lang").onchange = () => {
         try {
           localStorage.setItem("language", $("#lang").value);
@@ -810,6 +835,18 @@ function errorMessage(e) {
         "Could not remember where the code came from.",
       "Este proyecto todavía no recuerda ningún código.":
         "This project does not remember any code yet.",
+      "No se puede deshacer porque el archivo cambió después. Deshaz primero los cambios más nuevos.":
+        "Cannot undo because the file changed afterwards. Undo the newer changes first.",
+      "Ese cambio ya no está disponible.":
+        "That change is no longer available.",
+      "El archivo cambió desde la propuesta. Vuelve a cargar el código e investiga otra vez.":
+        "The file changed since the proposal. Load the code again and investigate.",
+      "No se pudo escribir el archivo. Comprueba los permisos y que no esté abierto en otro programa.":
+        "Could not write the file. Check permissions and that no program has it open.",
+      "No se pudo usar el almacén de credenciales del sistema.":
+        "Could not use the system credential store.",
+      "Para que proponga cambios, carga una carpeta o un archivo local.":
+        "To let it propose changes, load a local folder or file.",
       "La sesión está llena. Quita algún resultado antes de guardar más.":
         "The session is full. Remove a result before saving more.",
       "Usa un nombre nuevo en una carpeta con permiso de escritura.":

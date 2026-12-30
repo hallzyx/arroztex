@@ -6,6 +6,8 @@ url = (pathlib.Path(__file__).resolve().parents[1] / "ui/index.html").as_uri()
 mock = """
 window.go={main:{App:{
  ReadPlan: async()=>({Generation:1,Steps:["Priorizar","Corregir","Verificar"].map(Title=>({Title,Goal:"Review",Items:["Example"]})),Status:["ready","ready","ready"],Used:0,Limit:3}),
+ LoadKey:async()=>({}), CanRememberKey:async()=>true, VoiceRequested:async()=>false,
+ Edits:async()=>[{ID:1,Path:"a-long/path/to/some/configuration-file.example.yaml",Start:3,End:4,Old:"  volumes: - /var/run/docker.sock:/var/run/docker.sock",New:"",Reason:"Remove host access",Status:"proposed",Caution:"run"}],
  Language:async()=>"es", English:async()=>({}),
  DisplayPacks:async()=>({}), Workspaces:async()=>[{ID:1,Name:"Atlas",Reviews:0}],
  History:async()=>[],

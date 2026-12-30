@@ -13,6 +13,11 @@ let planSpace = 0,
   planSending = 0,
   agentTask = "",
   fromSession = false,
+  canRemember = false,
+  currentSession = null,
+  canWrite = true,
+  openChanges = 0,
+  lastCheck = null,
   returnToPlan = false;
 
 const lanes = () => [
@@ -81,15 +86,22 @@ async function planView() {
       ? ["#sTitle", "#sGoal", "#sScope"].map((id) => $(id).value)
       : null;
   const manual = session.Mode === "manual";
+  currentSession = session;
   const source = await api().ProjectSource(planSpace);
+  const changes = linked() ? (await api().Edits(cur.Key)) || [] : [];
+  canRemember = await api().CanRememberKey();
+  canWrite = !["github", "demo"].includes(source?.Kind);
+  openChanges = changes.filter((c) => c.Status === "proposed").length;
   if (view !== "plan" || epoch !== planEpoch) return;
   const results = session.Results || [];
-  const waiting = results.filter((r) => r.Status === "pending").length;
+  const waiting =
+    results.filter((r) => r.Status === "pending").length +
+    changes.filter((c) => c.Status === "proposed").length;
   const trail = [
     ["s1", t("Objetivo", "Goal"), session.Goal ? "✓" : ""],
     ["s2", t("Plan", "Plan"), session.Tasks.length || ""],
     ["s3", t("Investigar", "Investigate"), results.length ? "✓" : ""],
-    ["s4", t("Resultados", "Results"), waiting || ""],
+    ["s4", t("Revisar", "Review"), waiting || ""],
   ];
 
   page.innerHTML = `<button class="link" id="backProject">← ${esc(space.Name)}</button>
@@ -98,8 +110,8 @@ async function planView() {
  <div class="trail" role="group" aria-label="${t("Pasos de la sesión", "Session steps")}">${trail.map(([id, name, mark], i) => `<button data-jump="${id}">${i + 1}. ${name}${mark ? ` <b>${mark}</b>` : ""}</button>`).join("")}</div>
  <section class="panel" id="s1"><h2>${t("1. Objetivo y alcance", "1. Goal and scope")}</h2>${sessionForm(session)}</section>
  <section id="s2"><h2 class="gap">${t("2. Plan de tareas", "2. Task plan")}</h2>${manual ? "" : `<div class="panel" id="agentPlan">${agentPanel()}</div>`}${board(session)}</section>
- <section class="panel gap" id="s3"><h2>${t("3. Investiga", "3. Investigate")}</h2>${manual ? `<p>${t("Modo manual: el agente está apagado. Revisa los hallazgos y mueve tus tareas.", "Manual mode: the agent is off. Review the findings and move your tasks.")}</p>` : `<div id="agentRead">${readPanel()}</div>`}${helpers(manual)}</section>
- <section class="panel gap" id="s4"><h2>${t("4. Resultados", "4. Results")}</h2>${resultsPanel(results)}</section>`;
+ <section class="panel gap" id="s3"><h2>${t("3. Investiga", "3. Investigate")}</h2>${manual ? `<p>${t("Modo manual: el agente está apagado. Revisa los hallazgos y mueve tus tareas.", "Manual mode: the agent is off. Review the findings and move your tasks.")}</p>` : `<div id="agentRead">${readPanel()}</div>`}${helpers()}</section>
+ <section class="panel gap" id="s4"><h2>${t("4. Revisa y decide", "4. Review and decide")}</h2>${editsPanel(changes, session)}<h3>${t("Respuestas del agente", "Agent answers")}</h3>${resultsPanel(results)}</section>`;
   $("#crumb").textContent =
     `ArrozTex   /   ${space.Name}   /   ${session.Title}`;
   $("#backProject").onclick = backToProject;
@@ -112,6 +124,7 @@ async function planView() {
   bindSession(session);
   bindCode(session, source);
   bindResults(session);
+  bindEdits(changes);
   all("#sGoal, #sScope").forEach(attachMic);
 }
 
@@ -148,9 +161,9 @@ function codeStrip(source) {
   return `<div class="next code"><span>${text}${memory}</span><span class="tools">${buttons}</span></div>`;
 }
 
-function helpers(manual) {
+function helpers() {
   if (!linked()) return "";
-  return `<div class="border"><h3>${t("Otras ayudas con este código", "Other help with this code")}</h3><div class="tools">${manual ? "" : `<button data-helper="ai">${t("Resumen con IA", "AI summary")}</button>`}<button data-helper="workflow">${t("Guía de corrección", "Fix guide")}</button><button data-helper="list">${t("Ver hallazgos", "See findings")}</button></div></div>`;
+  return `<div class="border"><h3>${t("Otras ayudas con este código", "Other help with this code")}</h3><div class="tools"><button data-helper="workflow">${t("Guía sin IA", "Guide without AI")}</button><button data-helper="list">${t("Ver hallazgos", "See findings")}</button></div></div>`;
 }
 
 function resultsPanel(results) {
@@ -166,11 +179,112 @@ function resultsPanel(results) {
    .map(
      (r, i) =>
        `<article class="result ${r.Status}"><h3>${esc(r.Task)}</h3><small>${esc(r.When)}</small><div class="info">${esc(r.Answer)}</div>
- ${r.Refs?.length ? `<p class="small">${t("Archivos y líneas", "Files and lines")}: <span class="mono">${r.Refs.map(esc).join(" · ")}</span></p>` : ""}
+ ${r.Refs?.length ? `<p class="small">${t("Archivos y líneas", "Files and lines")}: <span class="mono">${r.Refs.map(esc).join(" · ")}</span></p>` : ""}${findingChips(r.Refs)}
  <div class="line"><select data-verdict="${i}" aria-label="${t("Veredicto", "Verdict")}">${opts(states, r.Status)}</select><button class="link" data-drop-result="${i}">${t("Quitar", "Remove")}</button></div></article>`,
    )
    .join("")}
  <div class="tools"><button class="primary" id="exportSession">${t("Exportar informe de la sesión", "Export session report")}</button><label class="har-option"><input type="checkbox" id="withNames"> ${t("Incluir nombres de archivo", "Include file names")}</label></div>`;
+}
+
+/* Signals of the open code that an answer points at. */
+function findingChips(refs) {
+  if (!linked() || !refs?.length) return "";
+  const chips = cur.Review.Findings.map((f, i) => [f, i])
+    .filter(([f]) =>
+      refs.some((r) => r === f.File || r.startsWith(f.File + ":")),
+    )
+    .slice(0, 8)
+    .map(
+      ([f, i]) =>
+        `<button data-finding="${i}">${esc(copyFor(f).Title)} · ${esc(f.File)}</button>`,
+    );
+  return chips.length
+    ? `<div class="chips"><span class="small">${t("Hallazgos relacionados", "Related findings")}</span>${chips.join("")}</div>`
+    : "";
+}
+
+const diff = (text, sign) =>
+  text === ""
+    ? ""
+    : text
+        .split("\n")
+        .map((line) => esc(sign + " " + line))
+        .join("\n");
+
+/* Proposed changes. Nothing is written until the person presses Apply. */
+function editsPanel(changes, session) {
+  const head = `<h3>${t("Cambios en tus archivos", "Changes to your files")}</h3>`;
+  const check = lastCheck?.session === session.ID ? lastCheck : null;
+  const summary = check
+    ? `<p class="notice">${t("Comprobado. Señales antes", "Checked. Signals before")}: ${check.before}. ${t("Ahora", "Now")}: ${check.after}. <button class="link" id="seeCompare">${t("Ver comparación", "See comparison")}</button></p>`
+    : "";
+  if (!changes.length)
+    return `${head}${summary}<p class="muted">${t("Si permites cambios en el paso 3, aquí verás el antes y el después de cada uno antes de aplicarlo.", "If you allow changes in step 3, each one appears here with before and after lines, before it is applied.")}</p>`;
+  const state = {
+    proposed: t("Propuesto", "Proposed"),
+    applied: t("Aplicado", "Applied"),
+    rejected: t("Rechazado", "Rejected"),
+    undone: t("Deshecho", "Undone"),
+  };
+  return `${head}${summary}${changes
+    .map(
+      (
+        c,
+      ) => `<article class="edit ${c.Status}"><div class="line"><b class="mono">${esc(c.Path)} · ${t("líneas", "lines")} ${c.Start}–${c.End}</b><span class="pill">${state[c.Status]}</span></div>
+ <p>${esc(c.Reason)}</p>${c.Caution ? `<p class="caution">${t("Atención: este archivo puede ejecutar cosas al instalar, compilar o desplegar. Léelo con cuidado.", "Careful: this file can run things on install, build or deploy. Read it closely.")}</p>` : ""}
+ <pre class="before">${diff(c.Old, "-")}</pre><pre class="after">${diff(c.New, "+") || t("(se elimina)", "(removed)")}</pre>
+ <div class="tools">${c.Status === "proposed" || c.Status === "undone" ? `<button class="primary" data-apply="${c.ID}">${t("Aplicar cambio", "Apply change")}</button><button data-reject="${c.ID}">${t("Rechazar", "Reject")}</button>` : ""}${c.Status === "applied" ? `<button data-undo="${c.ID}">${t("Deshacer", "Undo")}</button>` : ""}</div></article>`,
+    )
+    .join("")}
+ ${changes.some((c) => c.Status === "applied") ? `<button class="primary" id="recheck">${t("Volver a cargar y comprobar", "Load again and check")}</button>` : ""}
+ <p class="small">${t("Antes de escribir se guarda una copia del original en los datos de ArrozTex.", "A copy of the original is kept in ArrozTex's data before writing.")}</p>`;
+}
+
+function bindEdits() {
+  const act = (attr, call) =>
+    all(`[data-${attr}]`).forEach(
+      (b) =>
+        (b.onclick = run(async () => {
+          b.disabled = true;
+          try {
+            await call(+b.dataset[attr]);
+          } finally {
+            if (view === "plan") await planView();
+          }
+        })),
+    );
+  act("apply", (id) => api().ApplyEdit(id));
+  act("reject", (id) => api().RejectEdit(id));
+  act("undo", (id) => api().UndoEdit(id));
+  all("[data-finding]").forEach(
+    (b) =>
+      (b.onclick = () => {
+        fromSession = true;
+        goList(+b.dataset.finding);
+      }),
+  );
+  const see = $("#seeCompare");
+  if (see) see.onclick = () => render("fix");
+  const again = $("#recheck");
+  if (again)
+    again.onclick = run(async () => {
+      again.disabled = true;
+      const space = planSpace,
+        id = planSession,
+        before = cur.Key,
+        count = cur.Review.Findings.length;
+      const p = await api().ReloadSource(space, lang);
+      if (!p?.Key) return;
+      add(p, before, false);
+      await linkCode(p, space);
+      sidebar();
+      lastCheck = {
+        session: id,
+        before: count,
+        after: p.Review.Findings.length,
+      };
+      if (view === "plan") await planView();
+    });
 }
 
 function bindCode(session, source) {
@@ -302,8 +416,8 @@ function modeChoice(current) {
       "auto",
       t("Autónomo", "Autonomous"),
       t(
-        "Apruebas el inicio y el agente sigue solo, con lectura y hasta 8 consultas.",
-        "You approve the start and the agent goes on alone, read-only, up to 8 requests.",
+        "Lee y consulta solo, hasta 8 veces. Los cambios siempre los apruebas tú.",
+        "It reads and asks on its own, up to 8 times. You always approve changes.",
       ),
     ],
   ];
@@ -545,11 +659,19 @@ function bindAgent(session, draft) {
 const needsKey = () => !cfg.Key && ["vercel", "openai"].includes(cfg.Kind);
 
 const toolNames = () => ({
+  propose_edit: t("Proponer cambio", "Propose change"),
+  add_task: t("Sugerir tarea", "Suggest task"),
   list_files: t("Listar archivos", "List files"),
   search: t("Buscar texto", "Search text"),
   read_file: t("Leer archivo", "Read file"),
   list_signals: t("Ver señales", "List signals"),
 });
+
+function keyForm() {
+  return `<form id="keyForm" class="keyform"><label class="field" for="sKey">${t("Falta tu clave de API del proveedor. Se pega una vez.", "Your provider API key is missing. Paste it once.")}</label>
+ <div class="work-form"><input id="sKey" type="password" required autocomplete="off"><button>${t("Usar clave", "Use key")}</button></div>
+ ${canRemember ? `<label class="har-option"><input type="checkbox" id="rememberKey" checked> ${t("Recordarla en el Administrador de credenciales de Windows", "Remember it in Windows Credential Manager")}</label>` : `<p class="small">${t("En este sistema se guarda solo hasta cerrar la app.", "On this system it is kept only until you close the app.")}</p>`}</form>`;
+}
 
 function readPanel() {
   const head = "";
@@ -561,11 +683,37 @@ function readPanel() {
     return `${head}<h3>${t("Primer mensaje", "First message")}</h3>${agentPreview.task ? `<p class="small">${t("Tarea", "Task")}: <b>${esc(agentPreview.task)}</b></p>` : ""}<div class="info">${esc(agentPreview.text)}</div>
  <p class="small">${t("Destino", "Destination")}: <span class="mono">${esc(cfg.Base)}</span> · ${esc(cfg.Model)}. ${t("Hasta 8 consultas al modelo. La respuesta se guarda en esta sesión.", "Up to 8 model requests. The answer is kept in this session.")}</p>${providerLimit()}
  ${agentPreview.auto ? `<p class="notice">${t("Modo autónomo: los resultados se envían sin que los revises antes. La ocultación de secretos puede fallar. Úsalo con material que puedas compartir con el proveedor.", "Autonomous mode: results are sent without your review. Secret hiding can miss things. Use it with material you may share with the provider.")}</p>` : ""}
- <div class="tools"><button class="primary" id="startAgent">${agentPreview.auto ? t("Iniciar en autónomo", "Start autonomously") : t("Iniciar investigación", "Start investigation")}</button><button id="closeAgent">${t("No iniciar", "Do not start")}</button></div>`;
+ ${needsKey() ? keyForm() : ""}<div class="tools"><button class="primary" id="startAgent" ${needsKey() ? "disabled" : ""}>${agentPreview.auto ? t("Iniciar en autónomo", "Start autonomously") : t("Iniciar investigación", "Start investigation")}</button><button id="closeAgent">${t("No iniciar", "Do not start")}</button></div>`;
   if (!linked())
     return `<p class="notice">${t("Para que el agente investigue, carga el código con los botones de arriba.", "To let the agent investigate, load the code with the buttons above.")}</p>`;
-  return `<p>${t("El agente puede listar, buscar y leer el texto del código. No puede escribir ni ejecutar nada. Investiga el objetivo completo aquí, o una tarea desde su tarjeta.", "The agent can list, search and read the code text. It cannot write or run anything. Investigate the whole goal here, or one task from its card.")}</p>
+  const session = currentSession;
+  return `<p>${t("El agente lee el código y responde. Investiga el objetivo completo aquí, o una tarea desde su tarjeta. No ejecuta nada.", "The agent reads the code and answers. Investigate the whole goal here, or one task from its card. It runs nothing.")}</p>
+ <label class="har-option"><input type="checkbox" id="canEdit" ${session?.CanEdit && canWrite ? "checked" : ""} ${canWrite ? "" : "disabled"}> ${t("Permitir que proponga cambios en los archivos. Nada se escribe sin que lo apruebes.", "Let it propose file changes. Nothing is written without your approval.")}</label>
+ ${canWrite ? "" : `<p class="small">${t("Para cambiar archivos, carga una carpeta de tu equipo. GitHub y la demo son solo lectura.", "To change files, load a folder from your computer. GitHub and the demo are read-only.")}</p>`}
  <button class="primary" id="previewAgent">${t("Preparar investigación", "Prepare investigation")}</button>`;
+}
+
+function suggestions(v) {
+  const have = new Set(currentSession?.Tasks.map((x) => x.Title));
+  const left = (v.Tasks || []).filter((title) => !have.has(title));
+  return left.length
+    ? `<h3>${t("Tareas que sugiere", "Suggested tasks")}</h3>${left.map((title) => `<div class="line"><span>${esc(title)}</span><button data-suggest="${esc(title)}">${t("Añadir al plan", "Add to plan")}</button></div>`).join("")}`
+    : "";
+}
+
+function followForm(v) {
+  if (v.Used >= 24) return "";
+  return `<form id="followForm"><label class="field" for="followText">${t("Repregunta o pide más", "Ask a follow-up")}</label>
+ <textarea id="followText" rows="2" maxlength="600" required></textarea>
+ <div class="chips">${[
+   t("¿Qué corrijo primero y por qué?", "What should I fix first, and why?"),
+   t("Explícamelo más simple", "Explain it more simply"),
+   ...(v.CanEdit ? [t("Propón la corrección", "Propose the fix")] : []),
+ ]
+   .map((q) => `<button type="button" data-ask="${esc(q)}">${esc(q)}</button>`)
+   .join(
+     "",
+   )}</div><button class="primary">${t("Enviar", "Send")}</button></form>`;
 }
 
 function agentSteps(v) {
@@ -576,7 +724,7 @@ function agentSteps(v) {
   ).join("");
   const count = `<p class="small">${t("Consultas al modelo", "Model requests")}: ${v.Used}/${v.Limit} · ${esc(v.Model)}</p>`;
   if (v.Status === "done")
-    return `${count}${steps}<p class="notice">${t("Respuesta lista y guardada en el paso 4. Todavía sin verificar.", "Answer ready and saved in step 4. Not verified yet.")}</p><div class="tools"><button id="endAgent">${t("Nueva investigación", "New investigation")}</button></div>`;
+    return `${count}${steps}<p class="notice">${t("Respuesta lista y guardada en el paso 4. Todavía sin verificar.", "Answer ready and saved in step 4. Not verified yet.")}</p>${openChanges ? `<div class="tools"><button class="primary" id="goChanges">${t("Revisar cambios propuestos", "Review proposed changes")} (${openChanges})</button></div>` : ""}${suggestions(v)}${followForm(v)}<div class="tools"><button id="endAgent">${t("Nueva investigación", "New investigation")}</button></div>`;
   return `${count}${steps}${pending ? `<p>${t("Revisa lo que está sin enviar. La ocultación de secretos puede fallar.", "Check what has not been sent. Secret hiding can miss things.")}</p>` : ""}
  <div class="tools"><button class="primary" id="continueAgent">${pending ? t("Enviar resultados y continuar", "Send results and continue") : t("Reintentar", "Retry")}</button><button id="endAgent">${t("Terminar sin enviar", "End without sending")}</button></div>`;
 }
@@ -589,8 +737,10 @@ async function prepare(session, draft, task) {
     .filter(Boolean)
     .join("\n")
     .slice(0, 600);
-  const text = await api().PreviewAgent(review, goal, requested);
+  const canEdit = !!input.CanEdit && canWrite;
+  const text = await api().PreviewAgent(review, goal, requested, canEdit);
   agentPreview = {
+    canEdit,
     session: session.ID,
     review,
     goal,
@@ -627,7 +777,65 @@ function bindRead(session, draft) {
       if (agentState?.view.Status === "done") $("#s4")?.scrollIntoView?.(true);
     }
   };
+  // Autonomous: keep going until the answer, a stop or leaving the screen.
+  const follow = async () => {
+    while (
+      autoRun === session.ID &&
+      agentState?.session === session.ID &&
+      agentState.view.Status === "review"
+    ) {
+      const id = agentState.view.ID;
+      agentState.view.Calls.forEach((c) => (c.Sent = true));
+      await step(() => api().ContinueAgent(id, { ...cfg }));
+    }
+  };
   on("#previewAgent", () => prepare(session, draft, ""));
+  if ($("#canEdit"))
+    $("#canEdit").onchange = run(async () => {
+      session.CanEdit = $("#canEdit").checked;
+      await api().SaveSession({ ...draft(), CanEdit: session.CanEdit });
+    });
+  if ($("#keyForm"))
+    $("#keyForm").onsubmit = (e) => {
+      e.preventDefault();
+      run(async () => {
+        cfg = { ...cfg, Key: $("#sKey").value.trim() };
+        if ($("#rememberKey")?.checked) await api().SaveKey({ ...cfg });
+        await planView();
+      })();
+    };
+  if ($("#followForm")) {
+    attachMic($("#followText"));
+    const send = (question) =>
+      run(async () => {
+        if (agentBusy || !question.trim()) return;
+        const id = agentState.view.ID;
+        agentTask = "";
+        await step(() => api().FollowUp(id, question, { ...cfg }));
+        await follow();
+      })();
+    $("#followForm").onsubmit = (e) => {
+      e.preventDefault();
+      send($("#followText").value);
+    };
+    all("[data-ask]").forEach((b) => (b.onclick = () => send(b.dataset.ask)));
+  }
+  on("#goChanges", () => $("#s4").scrollIntoView({ block: "start" }));
+  all("[data-suggest]").forEach(
+    (b) =>
+      (b.onclick = run(async () => {
+        const input = draft();
+        if (input.Tasks.length >= 20) return;
+        await api().SaveSession({
+          ...input,
+          Tasks: [
+            ...input.Tasks,
+            { Title: b.dataset.suggest, Status: "todo", Source: "agent" },
+          ],
+        });
+        await planView();
+      })),
+  );
   on("#closeAgent", async () => {
     agentPreview = null;
     await redraw();
@@ -650,18 +858,9 @@ function bindRead(session, draft) {
       });
     }
     await step(() =>
-      api().StartAgent(p.review, p.goal, { ...cfg }, p.text, p.lang),
+      api().StartAgent(p.review, p.goal, { ...cfg }, p.text, p.lang, p.canEdit),
     );
-    // Autonomous: keep going until the answer, a stop or leaving the screen.
-    while (
-      autoRun === session.ID &&
-      agentState?.session === session.ID &&
-      agentState.view.Status === "review"
-    ) {
-      const id = agentState.view.ID;
-      agentState.view.Calls.forEach((c) => (c.Sent = true));
-      await step(() => api().ContinueAgent(id, { ...cfg }));
-    }
+    await follow();
   });
   on("#continueAgent", async () => {
     if (needsKey()) {

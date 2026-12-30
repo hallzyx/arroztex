@@ -151,8 +151,8 @@ const tourSteps = () => [
   [
     t("3. Crea una sesión", "3. Create a session"),
     t(
-      "La sesión tiene cuatro pasos: objetivo, plan, investigar y resultados. Nada se envía a un modelo sin que lo apruebes.",
-      "A session has four steps: goal, plan, investigate and results. Nothing is sent to a model without your approval.",
+      "La sesión tiene cuatro pasos: objetivo, plan, investigar y revisar. El agente puede proponer cambios; nada se envía ni se escribe sin que lo apruebes.",
+      "A session has four steps: goal, plan, investigate and review. The agent can propose changes; nothing is sent or written without your approval.",
     ),
     "work",
   ],

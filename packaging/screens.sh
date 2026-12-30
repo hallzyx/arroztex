@@ -24,7 +24,7 @@ shot() {
   kill -0 "$pid"
   xdotool mousemove 1400 990
   sleep 1
-  import -silent -window root -crop 1360x970+0+0 +repage "screens/ArrozTex-1.3.0-$1.png"
+  import -silent -window root -crop 1360x970+0+0 +repage "screens/ArrozTex-1.4.0-$1.png"
 }
 nav() {
   # Clear focus in the title strip, then use the application's keyboard navigation.

@@ -5,6 +5,7 @@ go 1.27.5
 require (
 	github.com/ncruces/go-sqlite3 v0.39.1
 	github.com/wailsapp/wails/v2 v2.17.7
+	golang.org/x/sys v0.51.0
 )
 
 require (
@@ -36,6 +37,5 @@ require (
 	github.com/wailsapp/go-webview2 v1.0.22 // indirect
 	golang.org/x/crypto v0.62.0 // indirect
 	golang.org/x/net v0.65.0 // indirect
-	golang.org/x/sys v0.51.0 // indirect
 	golang.org/x/text v0.45.0 // indirect
 )

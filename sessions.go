@@ -46,7 +46,9 @@ type Session struct {
 	ID, Workspace               int
 	Title, Goal, Scope, Updated string
 	// Mode sets how much the agent may do: "manual", "assist" or "auto".
-	Mode    string
+	Mode string
+	// CanEdit lets the agent propose file changes; each one still needs approval.
+	CanEdit bool
 	Tasks   []Task
 	Results []Result
 }

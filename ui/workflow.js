@@ -2,6 +2,7 @@
 let workflowEpoch = 0;
 let workflowTicket;
 let returnToWorkflow = false;
+let returnToAI = false;
 
 function leaveWorkflow() {
   workflowEpoch++;

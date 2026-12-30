@@ -21,7 +21,10 @@ let stopped = 0,
   released = 0;
 const heard = [],
   linkedCode = [],
-  exported = [];
+  exported = [],
+  followed = [],
+  permissions = [],
+  edits = [];
 const speech = {
   Engine: true,
   Source: "",
@@ -50,6 +53,19 @@ const step = (n) => ({
 w.go = {
   main: {
     App: {
+      LoadKey: async () => ({}),
+      CanRememberKey: async () => false,
+      SaveKey: async () => {},
+      ForgetKey: async () => {},
+      VoiceRequested: async () => false,
+      Edits: async () => copy(edits),
+      ApplyEdit: async () => (edits[0].Status = "applied"),
+      UndoEdit: async () => (edits[0].Status = "undone"),
+      RejectEdit: async () => (edits[0].Status = "rejected"),
+      FollowUp: async (id, question) => (
+        followed.push(question),
+        { ...copy(step(2)), Used: 3, CanEdit: true, Tasks: ["<img> Rotar"] }
+      ),
       Language: async () => "es",
       English: async () => ({}),
       DisplayPacks: async () => ({}),
@@ -57,10 +73,10 @@ w.go = {
       SaveWorkspace: async (_, Name) => (spaces.push({ ID: 1, Name }), 1),
       History: async () => [],
       ProjectSource: async () =>
-        linkedCode.length ? { Kind: "demo", Name: "Atlas" } : {},
+        linkedCode.length ? { Kind: "folder", Name: "Atlas" } : {},
       RememberSource: async (review, workspace) => (
         linkedCode.push([review, workspace]),
-        { Kind: "demo", Name: "Atlas" }
+        { Kind: "folder", Name: "Atlas" }
       ),
       ReloadSource: async () => ({
         Key: 2,
@@ -91,8 +107,8 @@ w.go = {
         Review: { Name: "Atlas", Demo: true, Files: 1, Findings: [] },
       }),
       Stats: async () => ({}),
-      PreviewAgent: async (review, goal) => "AGENT " + goal,
-      StartAgent: async () => copy(step(1)),
+      PreviewAgent: async (review, goal, lang, canEdit) => "AGENT " + goal,
+      StartAgent: async (...args) => (permissions.push(args[5]), copy(step(1))),
       ContinueAgent: async () => (continued++, copy(step(2))),
       StopAgent: async () => (stopped++, true),
     },
@@ -212,10 +228,49 @@ const submit = async (form) => {
   click("#exportSession");
   await wait();
   assert.equal(exported[0][2], false, "file names are opt-in");
+  assert.equal(permissions[0], false, "editing is off until allowed");
+  // Follow up in the same investigation and take a suggested task.
+  $("#followText").value = "¿Y ahora?";
+  await submit("#followForm");
+  await wait();
+  assert.deepEqual(followed, ["¿Y ahora?"]);
+  assert.equal($("#s3 img"), null);
+  const tasks = sessions[0].Tasks.length;
+  click("[data-suggest]");
+  await wait();
+  assert.equal(sessions[0].Tasks.length, tasks + 1);
+  assert.equal(sessions[0].Tasks.at(-1).Source, "agent");
+  // A proposed change is shown as text and waits for Apply.
+  edits.push({
+    ID: 1,
+    Path: "src/key.js",
+    Start: 3,
+    End: 3,
+    Old: "<img src=x> old",
+    New: "const key = process.env.KEY;",
+    Reason: "<img src=x>",
+    Status: "proposed",
+    Caution: "",
+  });
+  await goSession();
+  assert.equal($("#s4 img"), null);
+  assert.ok($(".edit .before").textContent.includes("- <img"));
+  assert.equal(edits[0].Status, "proposed");
+  click("[data-apply]");
+  await wait();
+  assert.equal(edits[0].Status, "applied");
+  assert.ok($("#recheck"));
+  click("[data-undo]");
+  await wait();
+  assert.equal(edits[0].Status, "undone");
   click("#endAgent");
   await wait();
   assert.equal(stopped, 1);
   assert.ok($("#previewAgent"));
+  $("#canEdit").checked = true;
+  $("#canEdit").dispatchEvent(new w.Event("change"));
+  await wait();
+  assert.equal(sessions[0].CanEdit, true);
   // One task from the board goes to review, never straight to done.
   $("#newTask input").value = "Revisar claves";
   await submit("#newTask");
@@ -225,6 +280,7 @@ const submit = async (form) => {
   click("#startAgent");
   await wait();
   assert.equal(sessions[0].Tasks.at(-1).Status, "doing");
+  assert.equal(permissions.at(-1), true);
   click("#continueAgent");
   await wait();
   assert.equal(sessions[0].Tasks.at(-1).Status, "review");
@@ -292,11 +348,11 @@ const submit = async (form) => {
   };
   click(".voice .mic");
   await wait();
-  assert.equal($("#getModel").disabled, true, "download is opt-in");
-  $("#wantModel").click();
-  click("#getModel");
+  assert.ok($(".voiceOffer"), "offered where it is needed");
+  assert.equal(speech.Source, "", "nothing downloads by itself");
+  click("#getVoice");
   await wait();
-  assert.ok($("#removeModel"));
+  assert.equal(speech.Source, "app");
   await goSession();
   await wait();
   click(".voice .mic");

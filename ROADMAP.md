@@ -138,7 +138,8 @@ Start with the [maintainer handoff](HANDOFF.md). Versions after the latest compl
 - [x] 12.8 Write a goal and scope, ask the model for tasks after previewing the exact message and keep only the accepted ones on a four-column board.
 - [x] 12.8b Read-only agent tools over a masked in-memory copy, with each result shown before it is sent.
 - [x] 12.9 Optional local voice dictation on Windows: reuse the Hex model or download it on request.
-- [ ] 12.9b Offer the model download from the installer and support dictation on Linux.
+- [x] 12.9b Offer the model download from the installer and where dictation is used.
+- [ ] 12.9c Support dictation on Linux.
 - [x] 12.10 Manual, collaborative and autonomous modes per session over one read-only engine.
 - [x] 12.11 Ship Nieves Sans and Nieves Mono with their license.
 - [ ] 12.12 Walk through the three user profiles on a real installation and record friction.
@@ -153,3 +154,13 @@ Start with the [maintainer handoff](HANDOFF.md). Versions after the latest compl
 - [x] 13.4 Export a session report.
 - [x] 13.5 Keep the open code with its project and merge the three AI screens into the session.
 - [ ] 13.6 Test with the three user profiles on a real installation and record friction.
+
+## 1.4.0 · Approved changes and one conversation
+
+- [x] 14.1 Propose file changes, apply each only with approval, keep a backup, undo.
+- [x] 14.2 Follow up in the same investigation and suggest tasks.
+- [x] 14.3 Link answers to findings and check again after a change.
+- [x] 14.4 Remember the key in Windows Credential Manager, only on request.
+- [x] 14.5 Offer the voice model from the microphone button and from the installer.
+- [ ] 14.6 Owner installs on Windows and records friction, including editing and the microphone.
+- [ ] 14.7 Sign the installers.

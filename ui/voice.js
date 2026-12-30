@@ -93,17 +93,64 @@ function stopRecording() {
   return r;
 }
 
+const micIcon = `<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M12 3a3 3 0 0 0-3 3v6a3 3 0 0 0 6 0V6a3 3 0 0 0-3-3zM5 11a7 7 0 0 0 14 0M12 18v3"/></svg>`;
+
+/* The model is downloaded only when the person accepts, where they need it. */
+function offerVoice(anchor, info) {
+  $(".voiceOffer")?.remove();
+  const box = document.createElement("div");
+  box.className = "voiceOffer";
+  box.innerHTML = `<p>${t("Para usar la voz hace falta el modelo local", "Voice needs the local model")} (${megabytes(info.Size)} MB · ${esc(info.ModelName)} · ${esc(info.ModelLicense)}). ${t("Se descarga una vez desde", "Downloaded once from")} ${esc(info.DownloadOwner)}. ${t("Tu audio no sale del equipo.", "Your audio stays on this device.")}</p>
+ <div class="tools"><button type="button" class="primary" id="getVoice">${t("Descargar modelo", "Download model")}</button><button type="button" id="noVoice">${t("Ahora no", "Not now")}</button></div><p class="small" role="status"></p>`;
+  anchor.after(box);
+  const status = box.querySelector("p.small"),
+    get = box.querySelector("#getVoice"),
+    no = box.querySelector("#noVoice");
+  let loading = false;
+  no.onclick = run(async () => {
+    if (loading) await api().CancelDownload();
+    box.remove();
+  });
+  get.onclick = run(async () => {
+    loading = true;
+    get.disabled = true;
+    no.textContent = t("Cancelar", "Cancel");
+    status.textContent = t("Conectando…", "Connecting…");
+    modelBytes = (n) =>
+      (status.textContent = `${t("Descargando", "Downloading")} ${megabytes(n)} / ${megabytes(info.Size)} MB`);
+    try {
+      await api().DownloadModel();
+      box.innerHTML = `<p class="ok">${t("Modelo listo. Pulsa Hablar para dictar.", "Model ready. Press Speak to dictate.")}</p>`;
+    } catch (e) {
+      get.disabled = false;
+      no.textContent = t("Ahora no", "Not now");
+      throw e;
+    } finally {
+      loading = false;
+      modelBytes = null;
+    }
+  });
+}
+
+/* Asked for in the installer: offer it once, on the first screen. */
+async function voiceWelcome() {
+  const info = await api().Speech();
+  await api().ClearVoiceRequest();
+  if (info.Engine && !info.Source) offerVoice($("header"), info);
+}
+
 /* Adds a dictation control under a text area. */
 function attachMic(area) {
   const row = document.createElement("div");
   row.className = "voice";
-  row.innerHTML = `<button type="button" class="mic">${t("Dictar", "Dictate")}</button><button type="button" class="link" hidden>${t("Descartar", "Discard")}</button><small role="status">${t("Voz local · el audio no sale de tu equipo", "Local voice · audio stays on your device")}</small>`;
+  row.innerHTML = `<button type="button" class="mic">${micIcon}<span>${t("Hablar", "Speak")}</span></button><button type="button" class="link" hidden>${t("Descartar", "Discard")}</button><small role="status">${t("Voz local · el audio no sale de tu equipo", "Local voice · audio stays on your device")}</small>`;
   area.after(row);
   const [main, discard] = row.querySelectorAll("button"),
     status = row.querySelector("small"),
     idle = status.textContent;
+  const label = main.querySelector("span");
   const reset = () => {
-    main.textContent = t("Dictar", "Dictate");
+    label.textContent = t("Hablar", "Speak");
     discard.hidden = true;
     status.textContent = idle;
   };
@@ -141,10 +188,7 @@ function attachMic(area) {
           "Dictation is not available in this installation. It currently works on Windows.",
         ),
       );
-    if (!info.Source) {
-      returnToPlan = true;
-      return render("settings");
-    }
+    if (!info.Source) return offerVoice(row, info);
     let mic;
     try {
       mic = await openMic();
@@ -158,7 +202,7 @@ function attachMic(area) {
     }
     const started = Date.now();
     recording = { row, mic, reset };
-    main.textContent = t("Detener y transcribir", "Stop and transcribe");
+    label.textContent = t("Detener y transcribir", "Stop and transcribe");
     discard.hidden = false;
     const tick = () => {
       // Leaving the screen discards the recording and releases the microphone.

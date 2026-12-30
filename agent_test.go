@@ -63,14 +63,14 @@ func TestAgentShowsResultsBeforeSending(t *testing.T) {
 		}
 		return agentReply(`{"role":"assistant","content":"Observado en config."}`), nil
 	})
-	preview, e := a.PreviewAgent(review, "Find secrets", "en")
+	preview, e := a.PreviewAgent(review, "Find secrets", "en", false)
 	if e != nil {
 		t.Fatal(e)
 	}
-	if _, e = a.StartAgent(review, "Other goal", mockProvider, preview, "en"); e == nil || len(bodies) != 0 {
+	if _, e = a.StartAgent(review, "Other goal", mockProvider, preview, "en", false); e == nil || len(bodies) != 0 {
 		t.Fatal("stale preview sent")
 	}
-	v, e := a.StartAgent(review, "Find secrets", mockProvider, preview, "en")
+	v, e := a.StartAgent(review, "Find secrets", mockProvider, preview, "en", false)
 	if e != nil || v.Status != "review" || len(v.Calls) != 1 || v.Calls[0].Sent {
 		t.Fatal(v, e)
 	}
@@ -117,8 +117,8 @@ func TestAgentStopsAtTheRequestLimit(t *testing.T) {
 		}
 		return agentReply(`{"tool_calls":[{"id":"c","function":{"name":"list_files","arguments":"{}"}}]}`), nil
 	})
-	preview, _ := a.PreviewAgent(review, "g", "en")
-	v, e := a.StartAgent(review, "g", mockProvider, preview, "en")
+	preview, _ := a.PreviewAgent(review, "g", "en", false)
+	v, e := a.StartAgent(review, "g", mockProvider, preview, "en", false)
 	for e == nil && v.Status == "review" {
 		v, e = a.ContinueAgent(v.ID, mockProvider)
 	}
@@ -134,8 +134,8 @@ func TestAgentEndsWithItsReview(t *testing.T) {
 	a.transport = transport(func(*http.Request) (*http.Response, error) {
 		return agentReply(`{"tool_calls":[{"id":"c","function":{"name":"list_signals","arguments":""}}]}`), nil
 	})
-	preview, _ := a.PreviewAgent(review, "g", "en")
-	v, e := a.StartAgent(review, "g", mockProvider, preview, "en")
+	preview, _ := a.PreviewAgent(review, "g", "en", false)
+	v, e := a.StartAgent(review, "g", mockProvider, preview, "en", false)
 	if e != nil {
 		t.Fatal(e)
 	}
@@ -143,7 +143,7 @@ func TestAgentEndsWithItsReview(t *testing.T) {
 	if _, e = a.ContinueAgent(v.ID, mockProvider); e == nil {
 		t.Fatal("closed review still readable")
 	}
-	if _, e = a.PreviewAgent(a.DemoHAR().Key, "g", "en"); e != errNoSource {
+	if _, e = a.PreviewAgent(a.DemoHAR().Key, "g", "en", false); e != errNoSource {
 		t.Fatal("HAR readable", e)
 	}
 }
@@ -162,11 +162,11 @@ func TestLiveAgent(t *testing.T) {
 		{"es", "¿Hay instrucciones sospechosas o automatizaciones al instalar?"},
 		{"en", "What should be fixed before running these containers?"},
 	} {
-		preview, e := a.PreviewAgent(review, c.goal, c.lang)
+		preview, e := a.PreviewAgent(review, c.goal, c.lang, false)
 		if e != nil {
 			t.Fatal(e)
 		}
-		v, e := a.StartAgent(review, c.goal, provider, preview, c.lang)
+		v, e := a.StartAgent(review, c.goal, provider, preview, c.lang, false)
 		for e == nil && v.Status == "review" {
 			v, e = a.ContinueAgent(v.ID, provider)
 		}
