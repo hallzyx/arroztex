@@ -427,6 +427,10 @@ function settings() {
     render(cur ? (returnToWorkflow ? "workflow" : "ai") : "home");
   };
 }
+function providerLimit() {
+  if (cfg.Kind !== "vercel") return "";
+  return `<p class="small">${t("Se solicitan hasta 1024 tokens de respuesta. Revisa el presupuesto en Vercel antes de enviar.", "Requests up to 1024 output tokens. Check your Vercel budget before sending.")}</p>`;
+}
 async function ai() {
   const project = cur,
     requested = lang;
@@ -455,7 +459,7 @@ async function ai() {
    ],
    project.mode,
  )}</select>
- <h3>${t("Texto que se enviará", "Text to be sent")}</h3><div class="info">${esc(preview)}</div><p class="small">${t("Destino", "Destination")}</p><div class="info mono">${esc(cfg.Base)}/chat/completions</div><button class="primary" id="send" ${project.sending ? "disabled" : ""}>${project.sending ? t("Esperando respuesta…", "Waiting for response…") : needs ? t("Configurar clave", "Set up key") : t("Confirmar y enviar", "Confirm and send")}</button><p class="small">${t("El proveedor puede consumir saldo. No se adjuntan rutas, archivos ni fragmentos.", "Your provider may charge you. No paths, files or snippets are attached.")}</p></div>
+ <h3>${t("Texto que se enviará", "Text to be sent")}</h3><div class="info">${esc(preview)}</div><p class="small">${t("Destino", "Destination")}</p><div class="info mono">${esc(cfg.Base)}/chat/completions</div>${providerLimit()}<button class="primary" id="send" ${project.sending ? "disabled" : ""}>${project.sending ? t("Esperando respuesta…", "Waiting for response…") : needs ? t("Configurar clave", "Set up key") : t("Confirmar y enviar", "Confirm and send")}</button><p class="small">${t("El proveedor puede consumir saldo. No se adjuntan rutas, archivos ni fragmentos.", "Your provider may charge you. No paths, files or snippets are attached.")}</p></div>
  <div class="panel"><h2>${project.answer ? t("Última respuesta", "Last response") : t("Respuesta", "Response")}</h2>${project.answer ? `<p class="small">${esc(project.origin)}</p><div class="answer">${esc(project.answer)}</div>` : `<p>${t("La IA puede explicar las señales y sugerir medidas de protección. No tiene acceso a tu equipo ni puede ejecutar acciones.", "AI can explain signals and suggest safeguards. The assistant has no tools to access your computer or perform actions.")}</p>`}<div class="border small">${t("Comprueba las recomendaciones antes de aplicarlas.", "Verify suggestions before applying them.")}</div></div></div>`;
   $("#configure").onclick = () => render("settings");
   $("#mode").disabled = !!project.sending;

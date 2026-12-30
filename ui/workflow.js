@@ -177,7 +177,7 @@ async function workflow(restart = false, focusStage = false) {
     workflowTicket = preview;
     reset.replaceChildren();
     box.innerHTML = `<h3>${t("Modelo y destino", "Model and destination")}</h3><div class="info mono">${esc(preview.Model)}<br>${esc(preview.Destination)}</div><h3>${t("Texto exacto", "Exact message")}</h3>
- <div class="info" id="stageText"></div><div class="tools"><button class="primary" id="sendStage">${t("Confirmar y enviar", "Confirm and send")}</button>
+ <div class="info" id="stageText"></div>${providerLimit()}<div class="tools"><button class="primary" id="sendStage">${t("Confirmar y enviar", "Confirm and send")}</button>
  <button id="cancelStage">${t("Cancelar", "Cancel")}</button></div>`;
     $("#stageText").textContent = preview.Text;
     $("#sendStage").focus();

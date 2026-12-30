@@ -22,8 +22,9 @@ type Message struct {
 	Content string `json:"content"`
 }
 type requestBody struct {
-	Model    string    `json:"model"`
-	Messages []Message `json:"messages"`
+	Model     string    `json:"model"`
+	Messages  []Message `json:"messages"`
+	MaxTokens int       `json:"max_tokens,omitempty"`
 }
 
 func endpoint(p Provider) (string, error) {
@@ -112,7 +113,11 @@ func consult(ctx context.Context, p Provider, s string, transport http.RoundTrip
 	if e != nil {
 		return "", e
 	}
-	data, _ := json.Marshal(requestBody{p.Model, []Message{{"user", s}}})
+	body := requestBody{Model: p.Model, Messages: []Message{{"user", s}}}
+	if p.Kind == "vercel" {
+		body.MaxTokens = 1024
+	}
+	data, _ := json.Marshal(body)
 	req, e := http.NewRequestWithContext(ctx, "POST", target, bytes.NewReader(data))
 	if e != nil {
 		return "", errors.New("Dirección inválida.")

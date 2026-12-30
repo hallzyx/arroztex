@@ -202,6 +202,8 @@ flowchart TD
 
 ## AI providers
 
+The Vercel preset requests up to 1,024 output tokens for each confirmed message. This is a request parameter. Input and other charges depend on your account and model. Set a provider-side budget before testing. If the model rejects this parameter, the app does not retry without it. Other presets keep their existing request format.
+
 In **AI provider**, select the service, check its destination, enter the model ID and apply the settings. Open **AI assistant**, review the exact message and press **Confirm and send** only if you agree to the provider's processing and possible charges.
 
 | Preset | Base URL | Model |

@@ -220,3 +220,24 @@ func TestConcurrentApprovalIsSingleUse(t *testing.T) {
 		t.Fatal(first, second, len(sent))
 	}
 }
+
+func TestVercelConfirmationAndLimit(t *testing.T) {
+	a, in, plan := planFixture(t)
+	p := Provider{"vercel", "https://ignored.invalid", "demo-model", "example-key"}
+	v, e := a.PreviewStage(in, plan.Generation, p)
+	if e != nil || v.Destination != vercel+"/chat/completions" {
+		t.Fatal(e)
+	}
+	calls := 0
+	_, e = a.sendStage(v, p, transport(func(req *http.Request) (*http.Response, error) {
+		calls++
+		var body requestBody
+		if req.URL.String() != v.Destination || req.Header.Get("Authorization") != "Bearer "+p.Key || json.NewDecoder(req.Body).Decode(&body) != nil || body.Model != v.Model || body.MaxTokens != 1024 || len(body.Messages) != 1 || body.Messages[0].Content != v.Text || strings.Contains(v.Text, p.Key) {
+			t.Fatal("request differs from preview")
+		}
+		return response(400, ""), nil
+	}))
+	if e == nil || calls != 1 {
+		t.Fatal("unexpected fallback or retry")
+	}
+}
