@@ -92,19 +92,21 @@ Start with the [maintainer handoff](HANDOFF.md). Versions after the latest compl
 
 **Exit test** · Document the test matrix, known issues and reproducible builds. Resolve reproducible data-loss defects before the release candidate.
 
-## 1.0.0 · Stable release
+## 1.0.0 · Candidate under review
 
-[Issue #6](https://github.com/hallzyx/arroztex/issues/6) · Start **10.1** with compatibility contracts and synthetic rollback tests.
+[Issue #6](https://github.com/hallzyx/arroztex/issues/6) · [Candidate evidence](docs/1.0.md) · [Acceptance procedure](docs/acceptance.md)
 
-- [ ] 10.1 Freeze data contracts and test upgrades and rollback from 0.9.0.
-- [ ] 10.2 Publish onboarding, troubleshooting, privacy, retention and support documentation.
-- [ ] 10.3 Test clean installation and upgrade directly on Windows 10, Windows 11 and a Linux desktop.
-- [ ] 10.4 Verify a consented, cost-bounded provider request with synthetic data.
-- [ ] 10.5 Verify issuer identity, trusted signatures, timestamps and real Windows publisher behavior.
-- [ ] 10.6 Obtain release-owner review, publish verified artifacts and recheck downloads.
+- [x] 10.1 Verify data contracts, six sets of historical fixtures, refusal of future versions and rollback on a closed 0.9 copy.
+- [x] 10.2 Publish the first review, bilingual troubleshooting, retention and support policy. Test save, reopen, compare, export and deletion.
+- [ ] 10.3 Run the client matrix on Windows 10 first, then Windows 11 and an interactive Linux desktop. Check language, scaling, installation, upgrades, rollback and removal. Record exact package digests.
+- [ ] 10.4 Confirm one owner-authorized Vercel Token Pass request on a synthetic review with bounded spending. The offline test covers the preview, requested token limit and no automatic retries.
+- [ ] 10.5 Confirm issuer-approved identity and dependency review. Verify trusted signatures, timestamps and actual Windows prompts for an approved build.
+- [ ] 10.6 Obtain owner review after 10.3–10.5. Publish signed packages and provenance, then redownload, verify and exercise the first review.
 
-1. Freeze data contracts and migration policy. Publish user documentation, troubleshooting, security reporting and maintenance policy.
-2. Verify upgrade and rollback from the release candidate. Test a real, authorized provider with synthetic data and a bounded budget.
-3. Verify publisher identity with the owner's signing provider, timestamps, checksums and release provenance. Publish artifacts and release notes after owner review.
+**Exit test** · Verify a full offline review on client systems using published instructions. Resolve reproducible data loss or unintended disclosure before moving to stable. Record evidence for every external check. A version number alone is insufficient.
 
-**Exit test** · A new user can install, review, save, reopen, verify, export and delete a project using only published instructions. Document remaining limitations and support channels.
+## After 1.0 · Proposed maintenance
+
+1. Triage client feedback by OS, language and display scale. Reproduce reported failures with invented data. Add a regression test before any 1.0.x fix.
+2. Keep the pinned rollback reader and the 0.4–0.9 fixtures. Add the approved 1.0 build as a fixture before changing the data contract. Document migration and recovery first.
+3. For each patch, rerun the package checks against the prior stable installer and sign the exact approved builds. Keep any Blood prototype separate from the Go release.

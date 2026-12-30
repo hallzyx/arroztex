@@ -10,7 +10,11 @@ Built in Go with Wails. The desktop app runs with embedded SQLite and without Do
 
 [Display packs](#display-packs) · [Inventories](#explore-an-inventory) · [Guided review](#guided-review) · [Projects](#projects-and-history) · [Import findings](#import-existing-findings) · [Try the demo](#try-the-demo) · [Redact text](#redact-text-and-json) · [Redact HAR](#redact-a-har-capture) · [Data flow](#data-flow) · [AI providers](#ai-providers) · [Build](#build) · [Signing](#windows-signing) · [Roadmap](#roadmap)
 
-[First offline review](docs/start.md) · [Support and security](SECURITY.md)
+[1.0.0 release notes](docs/1.0.md) · [First offline review](docs/start.md) · [Support and security](SECURITY.md)
+
+[![ArrozTex 1.0.0 running the Atlas demo in Spanish](docs/screens/Resumen.png)](docs/1.0.md#desktop-gallery)
+
+[Explore seven desktop screenshots](docs/1.0.md#desktop-gallery) · Ubuntu 24.04 · Synthetic data
 
 ## Release candidate
 
@@ -276,7 +280,7 @@ Windows displays the identity established by the certificate issuer. Changing co
 
 **1.0.0** is a release candidate. The remaining 1.0 checks include Windows 10 and 11, production signing and an authorized provider test.
 
-Read the [maintainer handoff](HANDOFF.md), [roadmap through 1.0](ROADMAP.md) and [0.9 acceptance checks](https://github.com/hallzyx/arroztex/issues/5) before starting a new milestone.
+Read the [maintainer handoff](HANDOFF.md), [roadmap through 1.0](ROADMAP.md) and [1.0 acceptance checks](https://github.com/hallzyx/arroztex/issues/6) before starting a new milestone.
 
 ## Contributing
 

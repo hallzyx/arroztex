@@ -1,25 +1,18 @@
 # ArrozTex maintainer handoff
 
-**Current checkpoint** · 0.9.0 release candidate. Begin **10.1** in [issue #6](https://github.com/hallzyx/arroztex/issues/6). Read the [test matrix](docs/0.9.md), [native checks](docs/native-0.9.md), [signing policy](docs/code-signing.md) and [roadmap](ROADMAP.md).
-
-## Last completed milestones
+**Current checkpoint** · 1.0.0 candidate on main, stable approval pending. Resume **10.3** in [issue #6](https://github.com/hallzyx/arroztex/issues/6) with [the client matrix](docs/acceptance.md). Read [the candidate results](docs/1.0.md), [roadmap](ROADMAP.md) and [publisher policy](docs/code-signing.md).
 
 | Commit | Change |
 | --- | --- |
-| `70f5490` | Previous 0.8 release and baseline for upgrade tests |
-| `f6572d9` | Five synthetic benchmarks and hosted measurements |
-| `406e963` | Historical fixtures, interrupted writes, cold recovery and retry UI |
-| `bf34b95` | Keyboard navigation, scaled layouts, provider privacy and module notices |
-| `822e25e` | 0.9.0 build inputs and native upgrade tests |
-| `7a127a4` | Verified Windows Server and Linux results and package hashes |
+| `822e25e` | Pinned 0.9 build used for upgrade and rollback |
+| `b7f311c` | Forward-format guards and backward compatibility tests |
+| `1bc71c0` | Onboarding, bilingual help, support and first-review regression test |
+| `fc3d5b0` | Vercel request limit and offline provider test |
+| `d0e4dd0` | 1.0.0 package inputs and native screenshot automation |
 
-Find the documentation checkpoint with `git log -1 --format=%H --grep='^chore(release): finalize ArrozTex 0.9.0' origin/main`. Verify the five milestones against [issue #5](https://github.com/hallzyx/arroztex/issues/5). Later documentation changes do not alter the candidate binaries.
+**First unfinished task** · Start with a disposable Windows 10 x64 account. Record OS build, WebView2, language and scaling. Use the approved test package and [first review](docs/start.md). Do not override a block. Record it and continue independent checks. Repeat in Windows 11 and an interactive Linux session. Keep results separate from hosted CI. If the CI artifacts have expired, rebuild from the exact build SHA in the candidate notes. Record fresh digests and repeat native tests before using new packages.
 
-**Start 10.1 here** · Add a versioned compatibility table for accepted review files, inventory, display packs and SQLite. Pin the 0.9 candidate to its full build SHA in `tools/check-history.sh`. Extend `TestReleaseDatabases` to read 0.9-generated data and verify pack state. Add rollback tests on copies and verify unsupported future versions cannot change the original files. Keep prior 0.4–0.8 fixtures and explicitly document any irreversible migrations. Use separate temporary profiles. No real user data or provider keys are required.
-
-**Candidate boundaries** · Project databases, snapshots and display packs still use version 1. Restore only closed, trusted copies. Keep manual evidence out of prompts and exports. The workflow installs 0.8.0 from a pinned checkout, upgrades, checks both database hashes and removes the candidate on disposable users. Preserve native data-retention checks when changing the baseline. The hosted browser exercises a mock bridge. Before claiming support, collect direct Windows 10 and 11 evidence.
-
-**Signing** · ArrozTek is the author in metadata. No production identity has been verified. The local Windows script supports an existing code-signing key. The GitHub workflow has no signing credentials. Never request private keys or passwords in chat. SignPath Foundation eligibility is unconfirmed. See the issue for actual provider and release-owner gates.
+**External dependencies** · Keep 10.4 open until an owner-authorized synthetic request with a provider budget. Keep 10.5 open until the issuer approves the publisher and all three Windows signatures verify. Never request secrets in chat or commit credentials. ArrozTek is the product author. For 10.6 wait for owner approval of the precise release before tagging or distributing stable packages.
 
 ## Resume without chat history
 
