@@ -2,7 +2,7 @@
 
 # ArrozTex
 
-**1.0.0** · Windows 10/11 x64 and Linux amd64 · English and Spanish · [MIT](LICENSE) · By **ArrozTek**
+**1.1.0** · Windows 10/11 x64 and Linux amd64 · English and Spanish · [MIT](LICENSE) · By **ArrozTek**
 
 ArrozTex helps you review a project or browser capture before sharing it. Open a local copy, follow a signal to its source, and compare your revised copy with the original. An optional AI assistant can turn the results into a prioritized checklist.
 
@@ -18,12 +18,22 @@ Built in Go with Wails. The desktop app runs with embedded SQLite and without Do
 
 ## Release candidate
 
-The 1.0.0 candidate checks data compatibility through 0.9, includes bilingual troubleshooting and previews the requested Vercel output limit. Back up private data before upgrading.
+The 1.1.0 candidate introduces a graphite and cyan workspace, folder and public GitHub imports and a supervised Kanban board. Back up private data before upgrading.
 
 - [Performance measurements](docs/performance.md) for five synthetic workloads
 - [Backup and recovery](docs/recovery.md) with compatibility checks from 0.4 through 0.9
 - [Code signing policy and application guide](docs/code-signing.md)
 - [Native installer checks](#native-installation-checks) and [layout runs](https://github.com/hallzyx/arroztex/actions/workflows/layout.yml)
+
+## Start a project review
+
+Choose **New review** at any time. Each import adds a session review. Select its name in the sidebar to switch. Use **Projects → Create → Save current review** for history. Unsaved sessions expire on exit. Atlas is optional.
+
+- **Open folder** reads a selected local directory, including uncommitted edits and files ignored by Git. For private repositories use a local clone. Links, nested archives and common metadata or dependency directories such as .git and node_modules are skipped. Each omitted directory counts once. The reader stops above 8,000 entries and skips subtrees beyond 32 levels. Text limits are 3 MiB per file and 32 MiB total.
+- **Import from GitHub** accepts a public URL like https://github.com/hallzyx/arroztex with optional .git suffix. Confirm to fetch the default branch via GitHub's API and codeload, without credentials. Download limit 64 MiB and 60 seconds. No clone, execution, history or synchronization. Network errors or API limits can be avoided by choosing a local folder.
+- **Open file** keeps ZIP, text and HAR support. For another revision of the same folder or GitHub source, select **Compare with** before importing the same name and source type. Check you selected the same project. Names alone do not guarantee identity.
+
+**Open plan** shows three tasks on a four-column Kanban. Open a card to see local guidance. The selected work or an active request appears in progress. AI replies await review. Failed and canceled requests are labeled. Only your manual check marks a stage reviewed. This tracks a review, not a code fix. Responses are temporary. No autonomous commands or patching.
 
 ## Display packs
 
@@ -47,12 +57,12 @@ Inputs are limited to 4 MiB, 2,000 components and 10,000 relationship entries. T
 
 ## Try the demo
 
-1. Launch **Atlas Lab**. The included 12 synthetic files trigger seven signals. Open **Privacy** on the map and mark a signal reviewed.
+1. Choose **Try Atlas** on the start screen. The included 12 synthetic files trigger seven signals. Open **Privacy** on the map and mark a signal reviewed.
 2. Select **Remediation → Try second version**. Expect one new signal, three persistent signals and four that disappeared. Filter by status and open a row to inspect its original or current location.
 3. Choose **Ask AI for a plan** to preview the request locally. You can stop here without providing a key.
 4. Use **Export report** to save a Markdown summary under a new filename. Review the metadata before sharing.
 
-For your own material, choose **Open file**. Review a ZIP, UTF-8 text file or HAR capture. Apply changes in a trusted editor to a separate copy. Choose **Remediation → Open revised copy** and keep the same internal paths or standalone filename. Use separate folders for standalone copies.
+For your own material, choose **New review → Open file**. Review a ZIP, UTF-8 text file or HAR capture. Apply changes in a trusted editor to a separate copy. Choose **Remediation → Open revised copy** and keep the same internal paths or standalone filename. Use separate folders for standalone copies.
 
 | Result | How to interpret it |
 | --- | --- |
@@ -138,7 +148,7 @@ Even a sequence of methods and status codes can reveal activity. Check what you 
 
 Close ArrozTex before upgrading. Windows setup offers English and Spanish. The application uses the Windows UI language or Linux message locale. Other languages fall back to English. The header selector remembers your preference separately from the installer.
 
-**Builds labeled `unsigned` have no verified Windows publisher.** Check provenance and hashes before installation. Keep platform protections enabled. On Debian-compatible systems, install a trusted build from its download folder with `sudo apt install ./ArrozTex-1.0.0-Linux-amd64.deb`.
+**Builds labeled `unsigned` have no verified Windows publisher.** Check provenance and hashes before installation. Keep platform protections enabled. On Debian-compatible systems, install a trusted build from its download folder with `sudo apt install ./ArrozTex-1.1.0-Linux-amd64.deb`.
 
 ## Data flow
 
@@ -266,19 +276,19 @@ The thumbprint selects the certificate. SignTool uses SHA-256 for file signature
 
 ### Native installation checks
 
-The [native workflow](.github/workflows/native.yml) builds unsigned development packages for Windows Server 2022 and Ubuntu 24.04 on packaging changes. Inspect [job results](https://github.com/hallzyx/arroztex/actions/workflows/native.yml) for the exact commit. It checks installation, a second installation, native window startup and removal. CI builds the previous 0.9.0 release from a pinned commit and upgrades it in place. It checks that project and display pack databases remain byte-identical across the upgrade and removal. Windows 10 and 11 still need their own test matrix.
+The [native workflow](.github/workflows/native.yml) builds unsigned development packages for Windows Server 2022 and Ubuntu 24.04 on packaging changes. Inspect [job results](https://github.com/hallzyx/arroztex/actions/workflows/native.yml) for the exact commit. It checks installation, a second installation, native window startup and removal. CI builds the previous 1.0.0 release from a pinned commit and upgrades it in place. It checks that project and display pack databases remain byte-identical across the upgrade and removal. Windows 10 and 11 still need their own test matrix.
 
 For a signed build, run the following on a **disposable Windows profile** containing the build outputs. The test installs the app twice, checks publisher identity and timestamps on the installer, installed app and uninstaller, checks registration, opens and closes the app, then uninstalls it. The script refuses to touch an existing installation.
 
 ```powershell
-.\packaging\test-windows.ps1 -Installer .\dist\ArrozTex-1.0.0-Windows-x64.exe -Thumbprint 'REPLACE_WITH_YOUR_CERTIFICATE_THUMBPRINT'
+.\packaging\test-windows.ps1 -Installer .\dist\ArrozTex-1.1.0-Windows-x64.exe -Thumbprint 'REPLACE_WITH_YOUR_CERTIFICATE_THUMBPRINT'
 ```
 
 Windows displays the identity established by the certificate issuer. Changing company metadata cannot establish publisher trust. A trusted signature alone does not guarantee the absence of [SmartScreen warnings](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation). Keep system protections enabled.
 
 ## Roadmap
 
-**1.0.0** is a release candidate. The remaining 1.0 checks include Windows 10 and 11, production signing and an authorized provider test.
+**1.1.0** is a release candidate. The remaining 1.0 checks include Windows 10 and 11, production signing and an authorized provider test.
 
 Read the [maintainer handoff](HANDOFF.md), [roadmap through 1.0](ROADMAP.md) and [1.0 acceptance checks](https://github.com/hallzyx/arroztex/issues/6) before starting a new milestone.
 

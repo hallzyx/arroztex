@@ -45,7 +45,7 @@ with sync_playwright() as pw:
                 page.locator(f"[data-nav={name}]").click()
                 page.wait_for_selector("#page h1")
                 if name=="workflow":
-                    page.locator("#checkedStage").click()
+                    page.locator("#checkedStage").check()
                     page.wait_for_selector('[data-lane="3"] [data-step="0"]')
                 overflow = page.evaluate("""() => {
                   const root = document.documentElement

@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-// Compiled only in the isolated 0.9 checkout on disposable CI machines.
+// Compiled only in the isolated 1.0 checkout on disposable CI machines.
 func TestSeedUpgrade(t *testing.T) {
 	dir := os.Getenv("ARROZTEX_FIXTURE_DIR")
 	if os.Getenv("GITHUB_ACTIONS") != "true" || dir == "" {
