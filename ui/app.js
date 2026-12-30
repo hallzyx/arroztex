@@ -472,6 +472,10 @@ function settings() {
  <label class="field" for="key">${t("Clave de API · opcional en local", "API key · optional for local models")}</label><input id="key" type="password" autocomplete="off" placeholder="${t("Solo en memoria", "In memory only")}">
  <div class="line gap"><button id="apply" class="primary">${t("Aplicar", "Apply")}</button><button id="forget" class="link">${t("Olvidar clave", "Forget key")}</button></div></div>
  <div class="panel"><h2>${t("Control de datos", "Data controls")}</h2><p class="notice">${t("Abrir y revisar archivos funciona sin IA. Solo se envía una consulta cuando la confirmas en el asistente.", "Review files offline. Requests are sent only after confirmation in the assistant.")}</p><h3>Vercel Token Pass</h3><p>${t("Usa una clave limitada a Token Pass si quieres evitar el consumo de créditos adicionales del Gateway.", "Check your Gateway billing settings and use a restricted Token Pass key to limit spending.")}</p><h3>${t("Servicios compatibles", "Compatible services")}</h3><p>${t("La app añade /chat/completions a la URL base. Requiere HTTPS fuera de tu equipo. Verifica siempre quién gestiona el destino.", "The app adds /chat/completions to the base URL. Remote services require HTTPS. Check who operates your destination.")}</p><p>${t("Al cambiar de proveedor o dirección, vuelve a introducir la clave. No se guarda al salir.", "Enter your key again after changing the provider or address. The app forgets it on exit.")}</p></div></div>`;
+  const voice = document.createElement("div");
+  voice.className = "panel gap";
+  page.append(voice);
+  run(() => voiceSettings(voice))();
   function fill(k) {
     let saved = k === cfg.Kind;
     $("#base").value = saved ? cfg.Base : presets[k][1];
@@ -700,6 +704,19 @@ function errorMessage(e) {
   return (
     {
       "Importación cancelada.": "Import canceled.",
+      "Esta compilación no incluye el motor de voz.":
+        "This build does not include the voice engine.",
+      "Falta el modelo de voz. Descárgalo en Configuración.":
+        "The voice model is missing. Download it in Settings.",
+      "No se pudo leer el audio. Graba hasta dos minutos.":
+        "Cannot read the audio. Record up to two minutes.",
+      "No se detectó voz. Comprueba el micrófono y vuelve a grabar.":
+        "No speech detected. Check the microphone and record again.",
+      "No se pudo transcribir el audio.": "Could not transcribe the audio.",
+      "No se pudo descargar el modelo de voz. Comprueba la conexión y el espacio libre.":
+        "Could not download the voice model. Check the connection and free space.",
+      "No se pudo eliminar el modelo de voz.":
+        "Could not remove the voice model.",
       "Escribe el objetivo de la sesión antes de pedir un plan.":
         "Write the session goal before asking for a plan.",
       "Revisa la sesión: título obligatorio, textos cortos y hasta 20 tareas.":

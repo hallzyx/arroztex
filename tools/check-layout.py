@@ -9,6 +9,7 @@ window.go={main:{App:{
  Language:async()=>"es", English:async()=>({}),
  DisplayPacks:async()=>({}), Workspaces:async()=>[{ID:1,Name:"Atlas",Reviews:0}],
  History:async()=>[],
+ Speech:async()=>({Engine:false,Source:"",Size:527797280,ModelName:"Cohere Transcribe 2 Nano",ModelLicense:"Apache 2.0",DownloadOwner:"handy-computer · Hugging Face"}),
  Sessions:async()=>[{ID:1,Workspace:1,Title:"Synthetic session",Goal:"Review",Scope:"Sample",Tasks:[{Title:"Check the synthetic configuration for exposed values",Status:"todo",Source:"agent"},{Title:"Verify",Status:"done",Source:"user"}]}],
  Activity:async()=>[{ID:1,Kind:"demo",Status:"done",Review:1,Count:1,Skipped:0,Millis:40,Started:"2026-01-01T10:00:00Z"}],
  Demo:async()=>({Key:1, Review:{Demo:true,Name:"Atlas",Files:1,Findings:[

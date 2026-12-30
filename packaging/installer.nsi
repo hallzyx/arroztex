@@ -58,6 +58,7 @@ Section
  SetShellVarContext current
  SetOutPath "$INSTDIR"
  File "..\dist\ArrozTex.exe"
+ File /nonfatal "..\dist\transcribe-cli.exe"
  File "..\AVISOS.txt"
  File "..\README.md"
  File "..\LICENSE"
@@ -73,6 +74,7 @@ Section "Uninstall"
  SetShellVarContext current
  Delete "$SMPROGRAMS\ArrozTex.lnk"
  Delete "$INSTDIR\ArrozTex.exe"
+ Delete "$INSTDIR\transcribe-cli.exe"
  Delete "$INSTDIR\AVISOS.txt"
  Delete "$INSTDIR\README.md"
  Delete "$INSTDIR\LICENSE"

@@ -10,7 +10,7 @@ permissions:
 jobs:
   windows:
     runs-on: windows-2022
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -44,7 +44,7 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw 'Fixture generation failed.' }
           } finally { Pop-Location }
           $old = Get-Item previous\dist\*-Windows-x64-unsigned.exe
-          .\packaging\windows.ps1
+          .\packaging\windows.ps1 -Voice
           $file = Get-Item dist\*-Windows-x64-unsigned.exe
           $rejected = $false
           try {
@@ -57,6 +57,19 @@ jobs:
           Write-Host 'Signed-only policy rejected unsigned package before installation.'
           .\packaging\test-windows.ps1 -Installer $file.FullName -AllowUnsignedTest -UpgradeFrom $old.FullName
           Write-Host "Tested SHA256 $((Get-FileHash $file.FullName).Hash)"
+      - name: Transcribe a real recording with the built voice engine
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          $model = Join-Path $env:RUNNER_TEMP 'model.gguf'
+          curl.exe -sSfL -o $model https://huggingface.co/handy-computer/cohere-transcribe-2.0-nano-gguf/resolve/e964315c3683c5c767418452ccce0819f455ac11/cohere-transcribe-2.0-nano-Q8_0.gguf
+          if ((Get-FileHash $model).Hash -ne '2AFB16BCE03E75F2C25AEFC3DBC0EABA8734A98A6DDB3BBA50147D6B6FCBCD89') { throw 'Model checksum mismatch.' }
+          [Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+          $out = .\dist\transcribe-cli.exe -m $model -l es -q dist\transcribe.cpp\samples\fleurs-es.wav
+          if ($LASTEXITCODE -ne 0) { throw 'Transcription failed.' }
+          $text = $out | Where-Object { $_.StartsWith('text: ') }
+          Write-Host $text
+          if ($text -notmatch 'funeral') { throw 'Unexpected transcript.' }
       - name: Keep the tested Windows-unsigned installer
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:

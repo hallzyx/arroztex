@@ -1,7 +1,8 @@
 [CmdletBinding()]
 param(
     [ValidatePattern('^[0-9a-fA-F]{40}$')]
-    [string] $Thumbprint
+    [string] $Thumbprint,
+    [switch] $Voice
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
@@ -48,6 +49,9 @@ try {
     }
     if ((go env GOOS) -ne 'windows' -or (go env GOARCH) -ne 'amd64') { throw 'Use a Windows x64 Go toolchain.' }
     New-Item -ItemType Directory -Force dist | Out-Null
+    # Without -Voice the package has no engine and dictation stays unavailable.
+    Remove-Item -LiteralPath 'dist\transcribe-cli.exe' -Force -ErrorAction SilentlyContinue
+    if ($Voice) { & (Join-Path $PSScriptRoot 'voice.ps1') }
     Invoke-CheckedTool 'go' @('mod','download')
     Invoke-CheckedTool 'go' @('mod','verify')
     Invoke-CheckedTool 'go' @('run','github.com/tc-hib/go-winres@v0.3.3','make','--arch','amd64','--in','packaging/winres.json','--out','app')
@@ -56,6 +60,7 @@ try {
     $options = @('/INPUTCHARSET','UTF8')
     if ($signing) {
         Set-ReleaseSignature 'dist\ArrozTex.exe'
+        if ($Voice) { Set-ReleaseSignature 'dist\transcribe-cli.exe' }
         $options += "/DSIGNER=$Thumbprint"
     }
     Invoke-CheckedTool 'makensis.exe' ($options + 'packaging\installer.nsi')

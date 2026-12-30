@@ -28,6 +28,8 @@ ArrozTex is an independent desktop privacy review tool by ArrozTek. Prioritize W
 
 The user chooses local copies. The reviewer never executes input, follows embedded links or launches scans. Model calls are opt-in and based on counts and trusted labels. Treat imports, paths, notes, database rows and model output as untrusted. Escape text in the UI. Keep private fields out of reports and AI. Preserve the distinction between reviewed, absent and verified. Product authorship does not establish Windows publisher trust.
 
+**1.2 additions** · The session agent may read a masked copy of the open review, and each result is shown before it is sent. Plan requests add only the typed goal and scope. Dictation starts one fixed, bundled program with a temporary WAV file and no shell. The voice model is downloaded only on request and verified by SHA-256.
+
 ## Orientation and checks
 
 - `main.go` embeds `ui/`. Go methods on `App` become callable through the desktop bridge. Update the relevant mock in `tests/` with every new UI call.

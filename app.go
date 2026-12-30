@@ -33,6 +33,11 @@ type App struct {
 	stopProposal context.CancelFunc
 	transport    http.RoundTripper // nil outside tests
 	agent        *agentRun
+	stopDownload context.CancelFunc
+	stopSpeech   context.CancelFunc
+	checked      verified
+	speechEngine string          // tests only
+	speechTest   *speechArtifact // tests only
 }
 type Project struct {
 	Key    int

@@ -228,6 +228,12 @@ With a review open, a session can start an investigation. The agent may list, se
 
 The app keeps a masked copy of up to 8 MiB of text in memory for this. Lines that look like secrets are hidden and `.env` values are removed when the file is read. HAR captures are excluded. Masking follows patterns and can miss a secret, so read each result before sending it. Project text is untrusted and can try to steer the model: treat the answer as unverified. Reviews reopened from a saved project and imported SARIF reports have no text to read.
 
+## Local dictation
+
+The Windows installer built in GitHub includes the [transcribe.cpp](https://github.com/handy-computer/transcribe.cpp) engine. **Dictate** appears under the session goal and scope. Audio is recorded in the app, written to a temporary file, transcribed on your device and deleted. Recordings stop at two minutes and silence is not transcribed. The text is added to the field for you to edit and nothing is sent by dictating.
+
+The model is Cohere Transcribe 2 Nano (Apache 2.0, about 528 MB). If Hex already downloaded it, ArrozTex verifies and reuses that file. Otherwise tick the download option in **Settings**. Dictation is not available on Linux yet. A local build needs `packaging/windows.ps1 -Voice`, CMake and the Visual Studio C++ tools.
+
 ## AI providers
 
 The Vercel preset requests up to 4,096 output tokens for each confirmed message. Reasoning models spend part of that budget before answering. This is a request parameter. Input and other charges depend on your account and model. Set a provider-side budget before testing. If the model rejects this parameter, the app does not retry without it. Other presets keep their existing request format.

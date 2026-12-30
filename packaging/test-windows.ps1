@@ -71,6 +71,15 @@ foreach ($pass in 1,2) {
     if ((Get-FileHash -LiteralPath $app).Hash -ne (Get-FileHash -LiteralPath (Join-Path $PSScriptRoot '..\dist\ArrozTex.exe')).Hash) {
         throw 'Installed binary differs from the build.'
     }
+    $engine = Join-Path $PSScriptRoot '..\dist\transcribe-cli.exe'
+    if (Test-Path -LiteralPath $engine) {
+        $installed = Join-Path $dir 'transcribe-cli.exe'
+        if ((Get-FileHash -LiteralPath $installed).Hash -ne (Get-FileHash -LiteralPath $engine).Hash) {
+            throw 'Installed voice engine differs from the build.'
+        }
+        & $installed --help | Out-Null
+        if ($LASTEXITCODE -ne 0) { throw 'The installed voice engine does not start.' }
+    }
     Confirm-RetainedData
     Write-Host "Install pass $pass verified for $version"
 }

@@ -85,7 +85,10 @@ async function planView() {
       await planView();
     })();
   };
-  if (session) bindSession(session);
+  if (session) {
+    bindSession(session);
+    all("#sGoal, #sScope").forEach(attachMic);
+  }
 }
 
 function sessionForm(s) {

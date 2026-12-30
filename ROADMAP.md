@@ -137,4 +137,5 @@ Start with the [maintainer handoff](HANDOFF.md). Versions after the latest compl
 - [x] 12.7 Persist sessions per project in a separate `sessions.sqlite3`, leaving the project schema at version 1 for rollback.
 - [x] 12.8 Write a goal and scope, ask the model for tasks after previewing the exact message and keep only the accepted ones on a four-column board.
 - [x] 12.8b Read-only agent tools over a masked in-memory copy, with each result shown before it is sent.
-- [ ] 12.9 Optional local voice dictation.
+- [x] 12.9 Optional local voice dictation on Windows: reuse the Hex model or download it on request.
+- [ ] 12.9b Offer the model download from the installer and support dictation on Linux.

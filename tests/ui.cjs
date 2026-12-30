@@ -136,6 +136,7 @@ w.eval(
   [
     "activity.js",
     "sessions.js",
+    "voice.js",
     "projects.js",
     "workflow.js",
     "redact.js",

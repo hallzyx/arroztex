@@ -76,6 +76,8 @@ function runName(kind) {
       plan: t("Plan propuesto por el agente", "Plan proposed by the agent"),
       agent: t("Consulta del agente", "Agent request"),
       tool: t("Herramienta de lectura", "Read tool"),
+      speech: t("Dictado local", "Local dictation"),
+      model: t("Descarga del modelo de voz", "Voice model download"),
     }[kind] || kind
   );
 }

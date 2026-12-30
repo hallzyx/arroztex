@@ -16,7 +16,17 @@ const copy = (v) => JSON.parse(JSON.stringify(v));
 const spaces = [],
   sessions = [],
   sent = [];
-let stopped = 0;
+let stopped = 0,
+  released = 0;
+const heard = [];
+const speech = {
+  Engine: true,
+  Source: "",
+  Size: 527797280,
+  ModelName: "Model",
+  ModelLicense: "Apache 2.0",
+  DownloadOwner: "host",
+};
 const step = (n) => ({
   ID: 7,
   Status: n === 1 ? "review" : "done",
@@ -53,6 +63,12 @@ w.go = {
         return ["<img src=x> Revisar claves", "Verificar permisos"];
       },
       CancelTasks: async () => true,
+      Speech: async () => ({ ...speech }),
+      Transcribe: async (audio, language) => {
+        heard.push([Buffer.from(audio, "base64"), language]);
+        return "texto dictado";
+      },
+      DownloadModel: async () => (speech.Source = "app"),
       Demo: async () => ({
         Key: 1,
         Review: { Name: "Atlas", Demo: true, Files: 1, Findings: [] },
@@ -151,6 +167,56 @@ const submit = async (form) => {
   await wait();
   assert.equal(stopped, 1);
   assert.ok($("#previewAgent"));
+  // Dictation: without a model the person is taken to Settings to opt in.
+  w.navigator.mediaDevices = {
+    getUserMedia: async () => ({
+      getTracks: () => [{ stop: () => released++ }],
+    }),
+  };
+  const node = { connect() {}, disconnect() {} };
+  w.AudioContext = class {
+    sampleRate = 48000;
+    destination = {};
+    createMediaStreamSource = () => node;
+    createScriptProcessor = () => {
+      const processor = { ...node };
+      setTimeout(() =>
+        processor.onaudioprocess?.({
+          inputBuffer: {
+            getChannelData: () => new Float32Array(4800).fill(0.5),
+          },
+        }),
+      );
+      return processor;
+    };
+    close() {}
+  };
+  click(".voice .mic");
+  await wait();
+  assert.equal($("#getModel").disabled, true, "download is opt-in");
+  $("#wantModel").click();
+  click("#getModel");
+  await wait();
+  assert.ok($("#removeModel"));
+  click("[data-nav=plan]");
+  await wait();
+  click(".voice .mic");
+  await wait();
+  await wait();
+  click(".voice .mic");
+  await wait();
+  assert.equal(released, 1, "microphone released");
+  assert.equal(heard[0][0].toString("ascii", 0, 4), "RIFF");
+  assert.equal(heard[0][0].readUInt32LE(24), 16000);
+  assert.equal(heard[0][0].length, 44 + 2 * 1600);
+  assert.ok($("#sGoal").value.endsWith("texto dictado"));
+  // Leaving the screen releases the microphone.
+  click(".voice .mic");
+  await wait();
+  click("[data-nav=help]");
+  await new Promise((resolve) => setTimeout(resolve, 700));
+  assert.equal(released, 2);
+  assert.equal(heard.length, 1);
   console.log("Sessions UI OK");
 })()
   .catch((e) => {
