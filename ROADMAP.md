@@ -64,7 +64,7 @@ Start with the [maintainer handoff](HANDOFF.md). Versions after the latest compl
 
 [Issue #4](https://github.com/hallzyx/arroztex/issues/4) · Begin **08.1** with an offline decoder and fixtures.
 
-- [ ] 08.1 Document the bounded pack format, versioning, sample and migration rules.
+- [x] 08.1 Document the bounded pack format, versioning, sample and migration rules.
 - [ ] 08.2 Enforce namespace isolation and reject executable or external directives.
 - [ ] 08.3 Preview bilingual labels, provenance, digest and scope without activation.
 - [ ] 08.4 Implement explicit enablement, disable, rollback and removal with restart tests.

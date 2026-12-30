@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "id": "pack.study",
+  "revision": 1,
+  "name": "Atlas Study",
+  "author": "ArrozTek",
+  "labels": {
+    "credentials": {"es": "Credenciales de prueba", "en": "Practice credentials"},
+    "sessions": {"es": "Datos de sesión", "en": "Session data"}
+  },
+  "categories": {
+    "privacy": {"es": "Privacidad del laboratorio", "en": "Lab privacy"}
+  },
+  "mappings": {
+    "S01": {"label": "credentials", "category": "privacy"},
+    "S02": {"label": "sessions", "category": "privacy"}
+  }
+}
