@@ -178,7 +178,7 @@ function startView() {
    <div class="resume"><button class="link" id="resume">${t("Ver proyectos guardados", "Open saved projects")} →</button>${cur ? `<button id="backReview">${t("Volver a", "Back to")} ${esc(display(cur))}</button>` : ""}</div>
    <section class="practice"><div class="caps">${t("PRÁCTICA GUIADA", "GUIDED PRACTICE")}</div><h2>${t("Laboratorio Atlas", "Atlas Lab")}</h2>
    <p>${t("Practica con 12 archivos ficticios. Abre una señal para entender qué se detectó y sigue el plan para comprobar la corrección.", "Practice with 12 synthetic files. Open a signal to understand the match and follow the plan to check the fix.")}</p>
-   <div class="route"><span>01 · ${t("Señales", "Signals")}</span> → <span>02 · ${t("Plan supervisado", "Guided review")}</span> → <span>03 · ${t("Correcciones", "Remediation")}</span></div>
+   <div class="route"><span>01 · ${t("Hallazgos", "Findings")}</span> → <span>02 · ${t("Plan de ejecución", "Execution plan")}</span> → <span>03 · ${t("Remediación", "Remediation")}</span></div>
    <button id="demo">${t("Probar Atlas", "Try Atlas")} →</button></section>
   </div>`;
   $("#resume").onclick = () => render("work");
