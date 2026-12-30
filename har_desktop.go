@@ -61,6 +61,8 @@ func (a *App) SaveHAR(k int, opts HAROptions, digest, lang string) (CopyResult, 
 	if err != nil {
 		return CopyResult{}, err
 	}
+	done := a.track("har")
 	n, err := saveHAR(path, r.Capture, opts, digest)
+	done(outcome{review: k, count: n, err: err})
 	return CopyResult{Saved: err == nil, Entries: n}, err
 }

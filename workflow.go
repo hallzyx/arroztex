@@ -192,14 +192,22 @@ func (a *App) sendStage(v PlanPreview, provider Provider, transport http.RoundTr
 	p.active = call
 	a.mu.Unlock()
 
+	done := a.track("stage")
 	answer, e := consult(ctx, provider, v.Text, transport)
+	// Deferred first so it runs after the lock below is released.
+	canceled := false
+	defer func() {
+		done(outcome{review: in.Review, err: e, canceled: canceled})
+	}()
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if p.active != call {
+		canceled = true
 		return "", errCanceled
 	}
 	p.active = nil
 	if ctx.Err() != nil {
+		canceled = true
 		p.status[in.Stage] = "canceled"
 		return "", errCanceled
 	}

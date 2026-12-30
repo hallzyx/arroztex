@@ -106,7 +106,10 @@ func (a *App) Ask(k int, mode int, p Provider, preview string, lang string, base
 	if e != nil || s != preview {
 		return "", errors.New("Vuelve a consultar la vista previa.")
 	}
-	return consult(a.ctx, p, s, nil)
+	done := a.track("assistant")
+	answer, e := consult(a.ctx, p, s, nil)
+	done(outcome{review: k, err: e})
+	return answer, e
 }
 func consult(ctx context.Context, p Provider, s string, transport http.RoundTripper) (string, error) {
 	target, e := endpoint(p)

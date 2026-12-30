@@ -134,6 +134,7 @@ w.go = {
 };
 w.eval(
   [
+    "activity.js",
     "projects.js",
     "workflow.js",
     "redact.js",
@@ -156,6 +157,7 @@ w.eval(
     );
   key(w.document, "F6");
   assert.equal(w.document.activeElement, $("[data-nav=home]"));
+  $("[data-nav=workflow]").focus();
   key(w.document.activeElement, "ArrowDown");
   assert.equal(w.document.activeElement, $("[data-nav=list]"));
   key(w.document.activeElement, "F6");

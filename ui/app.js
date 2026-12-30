@@ -12,6 +12,9 @@ const esc = (s) =>
       ],
   );
 const icons = {
+  start: "M3 11l9-8 9 8M5 10v11h14V10M10 21v-6h4v6",
+  activity: "M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5M12 8v5l3 2",
+  reports: "M6 2h8l5 5v15H6zM14 2v6h5M9 13h7M9 17h5",
   packs: "M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10",
   inventory: "M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4",
   redact: "M4 4h16M4 9h9M4 14h16v5H4zM7 16.5h10",
@@ -120,6 +123,9 @@ async function loadFile(base = 0) {
   let btn = $("#open");
   btn.disabled = true;
   btn.textContent = t("Analizando…", "Analyzing…");
+  const source = $("#file");
+  source?.setAttribute("aria-busy", "true");
+  const panel = loadingPanel($("#importStatus"), "file");
   try {
     const p = await api().Import(lang);
     add(p, base);
@@ -131,12 +137,20 @@ async function loadFile(base = 0) {
         ),
       );
   } finally {
+    panel.close();
+    source?.removeAttribute("aria-busy");
     busy = false;
     restoreOpen();
     btn.disabled = false;
   }
 }
 $("#open").onclick = () => render("start");
+function reportsView() {
+  page.innerHTML = `<div class="heading"><h1>${t("Informes", "Reports")}</h1></div><div class="panel"><h2>${esc(display(cur))}</h2>
+ <p>${t("El informe en Markdown incluye las señales, su prioridad y su estado. Sustituye los nombres de archivo por identificadores y omite el contenido original y las respuestas de la IA.", "The Markdown report lists signals with priority and status. It replaces file names with identifiers and leaves out source content and AI responses.")}</p>
+ <button class="primary" id="exportHere">${t("Exportar informe", "Export report")}</button></div>`;
+  $("#exportHere").onclick = () => $("#save").click();
+}
 function startView() {
   const mark = (path) =>
     `<svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
@@ -183,17 +197,12 @@ function startView() {
     busy = true;
     const buttons = all(".launch button, #open, #repoURL");
     buttons.forEach((b) => (b.disabled = true));
-    status.textContent = remote
-      ? t("Descargando y revisando…", "Downloading and reviewing…")
-      : t(
-          "Selecciona una carpeta para revisarla…",
-          "Choose a folder to review…",
-        );
+    const panel = loadingPanel(status, remote ? "github" : "folder", url);
     try {
       const project = await (remote
         ? api().ImportGitHub(url, lang)
         : api().ImportFolder(lang));
-      status.textContent = "";
+      panel.close();
       if (project?.Key) {
         project.source = remote ? "github" : "folder";
         const base =
@@ -205,6 +214,7 @@ function startView() {
         add(project, base);
       }
     } catch (e) {
+      panel.close();
       status.textContent = errorMessage(e);
       if (!status.isConnected) toast(status.textContent);
     } finally {
@@ -236,20 +246,8 @@ function sidebar() {
     else b.removeAttribute("aria-current");
   });
   $("#num").textContent = cur?.Review.Findings.length ?? 0;
-  $("#projects").innerHTML = projects
-    .map(
-      (p) =>
-        `<button class="project ${p === cur ? "active" : ""}" data-key="${p.Key}" title="${esc(display(p))}">${esc(display(p))}</button>`,
-    )
-    .join("");
-  all(".project").forEach(
-    (b) =>
-      (b.onclick = () => {
-        cur = projects.find((x) => x.Key === Number(b.dataset.key));
-        reset();
-        render("home");
-      }),
-  );
+  $("#activeName").textContent = cur ? display(cur) : "";
+  $("#activeName").title = cur ? display(cur) : "";
   $("#save").disabled = !cur;
   $("#crumb").textContent =
     "ArrozTex   /   " +
@@ -276,6 +274,7 @@ function render(v) {
   if (view === "packs" && v !== "packs") leavePacks();
   if (view === "redact" && v !== "redact") leaveCopy();
   if (view === "workflow") leaveWorkflow();
+  if (view === "activity") leaveActivity();
   if (v !== "settings") returnToWorkflow = false;
 
   view = v;
@@ -288,7 +287,9 @@ function render(v) {
   if (v === "redact") return copyView();
   if (v === "har") return harView();
   if (v === "settings") return settings();
+  if (v === "activity") return run(activityView)();
   if (!cur || v === "start") return startView();
+  if (v === "reports") return reportsView();
   if (v === "workflow") return run(workflow)();
   if (v === "fix") return run(fixes)();
   if (v === "home") return home();
@@ -383,7 +384,7 @@ function home() {
   all(".row").forEach((b) => (b.onclick = () => goList(+b.dataset.idx)));
 }
 function list() {
-  page.innerHTML = `<div class="heading"><h1>${t("Señales", "Signals")}</h1><button id="reset" class="link">${t("Limpiar filtros", "Clear filters")}</button></div><div class="tools"><input aria-label="${t("Buscar", "Search")}" id="query" placeholder="${t("Buscar archivo o señal…", "Search file or signal…")}" value="${esc(q)}"><select id="level" aria-label="${t("Prioridad", "Priority")}">${opts([["", t("Prioridad", "Priority")], ...levels.map((l) => [l, label(l)])], level)}</select><select id="area" aria-label="${t("Categoría", "Category")}">${opts([["", t("Categoría", "Category")], ...(cur.Review.External ? ["Externo"] : areas).map((l) => [l, label(l)])], area)}</select><select id="state" aria-label="${t("Estado", "Status")}">${opts(
+  page.innerHTML = `<div class="heading"><h1>${t("Hallazgos", "Findings")}</h1><button id="reset" class="link">${t("Limpiar filtros", "Clear filters")}</button></div><div class="tools"><input aria-label="${t("Buscar", "Search")}" id="query" placeholder="${t("Buscar archivo o señal…", "Search file or signal…")}" value="${esc(q)}"><select id="level" aria-label="${t("Prioridad", "Priority")}">${opts([["", t("Prioridad", "Priority")], ...levels.map((l) => [l, label(l)])], level)}</select><select id="area" aria-label="${t("Categoría", "Category")}">${opts([["", t("Categoría", "Category")], ...(cur.Review.External ? ["Externo"] : areas).map((l) => [l, label(l)])], area)}</select><select id="state" aria-label="${t("Estado", "Status")}">${opts(
     [
       ["", t("Estado", "Status")],
       ["no", t("Pendiente", "Pending")],
@@ -456,7 +457,7 @@ function draw() {
     };
 }
 function settings() {
-  page.innerHTML = `<div class="heading"><h1>${t("Proveedor de IA", "AI provider")}</h1></div><div class="cols"><div class="panel"><h2>${t("Conexión de esta sesión", "Session connection")}</h2><label class="field" for="kind">${t("Proveedor", "Provider")}</label><select id="kind">${opts(
+  page.innerHTML = `<div class="heading"><h1>${t("Configuración", "Settings")}</h1></div><div class="cols"><div class="panel"><h2>${t("Conexión de esta sesión", "Session connection")}</h2><label class="field" for="kind">${t("Proveedor", "Provider")}</label><select id="kind">${opts(
     Object.entries(presets).map(([k, v]) => [
       k,
       k === "custom" ? t("Compatible con OpenAI", "OpenAI compatible") : v[0],
@@ -515,7 +516,7 @@ function providerLimit() {
 async function ai() {
   const project = cur,
     requested = lang;
-  page.innerHTML = `<h1>${t("Asistente IA", "AI assistant")}</h1><p>${t("Preparando la vista previa local…", "Preparing local preview…")}</p>`;
+  page.innerHTML = `<h1>${t("Agente IA", "AI agent")}</h1><p>${t("Preparando la vista previa local…", "Preparing local preview…")}</p>`;
   const preview = await api().Preview(
     project.Key,
     project.mode,
@@ -524,7 +525,7 @@ async function ai() {
   );
   if (lang !== requested || view !== "ai" || cur !== project) return;
   let needs = !cfg.Key && ["vercel", "openai"].includes(cfg.Kind);
-  page.innerHTML = `<div class="heading"><div><h1>${t("Asistente IA", "AI assistant")}</h1><p>${cfg.Kind === "custom" ? t("Compatible con OpenAI", "OpenAI compatible") : esc(presets[cfg.Kind][0])} · ${esc(cfg.Model)}</p></div><button id="configure">${t("Configurar", "Configure")}</button></div>
+  page.innerHTML = `<div class="heading"><div><h1>${t("Agente IA", "AI agent")}</h1><p>${cfg.Kind === "custom" ? t("Compatible con OpenAI", "OpenAI compatible") : esc(presets[cfg.Kind][0])} · ${esc(cfg.Model)}</p></div><button id="configure">${t("Configurar", "Configure")}</button></div>
  <div class="cols"><div class="panel"><h2>${t("Consulta", "Request")}</h2><label class="field" for="mode">${t("Qué necesitas", "Task")}</label><select id="mode">${opts(
    [
      [0, t("Priorizar señales", "Prioritize signals")],
@@ -540,7 +541,7 @@ async function ai() {
    ],
    project.mode,
  )}</select>
- <h3>${t("Texto que se enviará", "Text to be sent")}</h3><div class="info">${esc(preview)}</div><p class="small">${t("Destino", "Destination")}</p><div class="info mono">${esc(cfg.Base)}/chat/completions</div>${providerLimit()}<button class="primary" id="send" ${project.sending ? "disabled" : ""}>${project.sending ? t("Esperando respuesta…", "Waiting for response…") : needs ? t("Configurar clave", "Set up key") : t("Confirmar y enviar", "Confirm and send")}</button><p class="small">${t("El proveedor puede consumir saldo. No se adjuntan rutas, archivos ni fragmentos.", "Your provider may charge you. No paths, files or snippets are attached.")}</p></div>
+ <h3>${t("Texto que se enviará", "Text to be sent")}</h3><div class="info">${esc(preview)}</div><p class="small">${t("Destino", "Destination")}</p><div class="info mono">${esc(cfg.Base)}/chat/completions</div>${providerLimit()}<button class="primary" id="send" ${project.sending ? 'disabled aria-busy="true"' : ""}>${project.sending ? t("Esperando respuesta…", "Waiting for response…") : needs ? t("Configurar clave", "Set up key") : t("Confirmar y enviar", "Confirm and send")}</button><p class="small">${t("El proveedor puede consumir saldo. No se adjuntan rutas, archivos ni fragmentos.", "Your provider may charge you. No paths, files or snippets are attached.")}</p></div>
  <div class="panel"><h2>${project.answer ? t("Última respuesta", "Last response") : t("Respuesta", "Response")}</h2>${project.answer ? `<p class="small">${esc(project.origin)}</p><div class="answer">${esc(project.answer)}</div>` : `<p>${t("La IA puede explicar las señales y sugerir medidas de protección. No tiene acceso a tu equipo ni puede ejecutar acciones.", "AI can explain signals and suggest safeguards. The assistant has no tools to access your computer or perform actions.")}</p>`}<div class="border small">${t("Comprueba las recomendaciones antes de aplicarlas.", "Verify suggestions before applying them.")}</div></div></div>`;
   $("#configure").onclick = () => render("settings");
   $("#mode").disabled = !!project.sending;
@@ -553,6 +554,7 @@ async function ai() {
     if (project.sending) return;
     project.sending = true;
     $("#send").disabled = true;
+    $("#send").setAttribute("aria-busy", "true");
     $("#mode").disabled = true;
     $("#send").textContent = t("Esperando respuesta…", "Waiting for response…");
     const origin =
@@ -574,8 +576,8 @@ async function ai() {
   });
 }
 function help() {
-  page.innerHTML = `<div class="heading"><h1>${t("Guía y privacidad", "Guide & privacy")}</h1><button id="demo">${t("Cargar ejemplo", "Load demo")}</button></div><div class="panel guide"><p class="green">ArrozTex 1.1.0 · ArrozTek</p><h2>${t("Revisión en tres pasos", "Review in three steps")}</h2>
- <p>${t("Para practicar sin conexión, carga el ejemplo Atlas Lab y elige Correcciones → Probar segunda versión. Verás una señal nueva, tres persistentes y cuatro que ya no se detectan.", "To practice offline, load Atlas Lab and choose Remediation → Try second version. Expect one new signal, three persistent signals and four no longer detected.")}</p>
+  page.innerHTML = `<div class="heading"><h1>${t("Ayuda y aprendizaje", "Help & learning")}</h1><button id="demo">${t("Cargar ejemplo", "Load demo")}</button></div><div class="panel guide"><p class="green">ArrozTex 1.1.0 · ArrozTek</p><h2>${t("Revisión en tres pasos", "Review in three steps")}</h2>
+ <p>${t("Para practicar sin conexión, carga el ejemplo Atlas Lab y elige Remediación → Probar segunda versión. Verás una señal nueva, tres persistentes y cuatro que ya no se detectan.", "To practice offline, load Atlas Lab and choose Remediation → Try second version. Expect one new signal, three persistent signals and four no longer detected.")}</p>
  <h3>${t("1. Abre una copia de tus datos", "1. Open a copy")}</h3><p>${t("Elige un proyecto ZIP, un archivo HAR o un texto UTF-8. ArrozTex procesa la copia en memoria. No descomprime en disco, ejecuta scripts ni abre páginas del archivo.", "Choose a ZIP project, HAR file or UTF-8 text. ArrozTex reads in memory without extracting to disk, running scripts or opening embedded pages.")}</p>
  <h3>${t("2. Investiga cada señal", "2. Investigate each signal")}</h3><p>${t("Selecciona una categoría del mapa o una prioridad. Busca el archivo y la ubicación indicada en tu editor de confianza. Las reglas son orientativas. Un ejemplo en documentación puede generar una alerta y un archivo peligroso puede pasar desapercibido.", "Choose a map category or priority. Check the location in a trusted editor. Examples can trigger alerts and unsafe files can go undetected.")}</p>
  <h3>${t("3. Guarda o exporta antes de cerrar", "3. Save or export before closing")}</h3><p>${t("Se mantienen hasta 12 análisis en memoria. Al abrir el siguiente se retira el más antiguo. Exporta las conclusiones en Markdown usando un nombre nuevo. El informe sustituye rutas por identificadores.", "The app keeps the last 12 reviews in memory. Export a Markdown report to a new filename. Identifiers replace paths.")}</p>
@@ -590,7 +592,7 @@ function help() {
  <p>${t("Abre dos archivos CycloneDX JSON 1.5 o 1.6, o prueba las demos A y B. Pulsa un componente para explorar el grafo. Compara A con B y revisa los recuentos antes de exportar. Los inventarios se conservan solo en memoria.", "Open two CycloneDX JSON 1.5 or 1.6 files, or try demos A and B. Choose a component to explore the graph. Compare A with B and review counts before exporting. Inventories stay in memory only.")}</p>
  <h3>${t("Limpiar texto", "Redact text")}</h3>
  <p>${t("Prueba con datos ficticios. Revisa las sustituciones y autoriza una copia con nombre nuevo. El programa vuelve a leerla y compara señales. Los campos no reconocidos conservan su contenido. Revisa la copia antes de compartirla.", "Try synthetic data. Review the replacements and approve a copy with a new name. The app reads it back and compares signals. Unrecognized fields retain their contents. Inspect the copy before sharing.")}</p>
- <h3>${t("Plan supervisado", "Guided review")}</h3>
+ <h3>${t("Plan de ejecución", "Execution plan")}</h3>
  <p>${t("Puedes priorizar, corregir y verificar con las guías locales. Revisa el modelo, el destino y el texto antes de confirmar cada consulta opcional. Hay un intento por etapa. Para repetir, inicia otro plan y confirma de nuevo. El asistente de consultas individuales funciona por separado.", "Use the offline guides for triage, remediation and verification. Check the model, destination and text before confirming each optional request. Each stage allows one attempt. Start another plan and confirm again to retry. The single-query assistant works separately.")}</p>
  <p>${t("Solo se conserva la evidencia que guardes en Proyectos. Las sugerencias nunca se ejecutan. Cancelar descarta la respuesta, pero el proveedor podría cobrar una petición enviada.", "Only evidence explicitly saved in Projects persists. Suggestions are never executed. Cancellation discards the answer, but the provider may bill an existing request.")}</p>
  <h3>${t("Solución de problemas", "Troubleshooting")}</h3>
@@ -693,6 +695,7 @@ function errorMessage(e) {
     );
   return (
     {
+      "Importación cancelada.": "Import canceled.",
       "Abre dos inventarios locales o las dos demos y vuelve a comparar.":
         "Open two local inventories or both demos and compare again.",
       "No se pudo verificar o guardar el paquete local.":
@@ -941,6 +944,7 @@ function harView() {
     button.disabled = false;
     button.onclick = run(async () => {
       button.disabled = methods.disabled = statuses.disabled = true;
+      button.setAttribute("aria-busy", "true");
       result.textContent = "";
       try {
         const saved = await api().SaveHAR(p.Key, request, preview.Digest, lang);
@@ -960,6 +964,7 @@ function harView() {
         }
       } finally {
         button.disabled = methods.disabled = statuses.disabled = false;
+        button.removeAttribute("aria-busy");
       }
     });
   });

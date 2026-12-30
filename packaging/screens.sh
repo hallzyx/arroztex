@@ -40,22 +40,22 @@ nav() {
 }
 shot Inicio
 click 600 32
-xdotool key --delay 140 F6 Tab Tab Tab Tab Tab Return
+xdotool key --delay 140 F6 F6 Tab Tab Tab Tab Tab Return
 sleep 1
 shot Resumen
-nav 3
+nav 6
 shot Senales
-nav 7
+nav 5
 shot Plan
-nav 8
-shot Asistente
 nav 4
+shot Asistente
+nav 8
 xdotool key --delay 110 F6 Tab Tab Tab Return
 shot Correcciones
-nav 0
+nav 7
 xdotool key --delay 110 F6 Tab Tab Tab Return
 shot Inventario
-nav 5
+nav 10
 xdotool key --delay 110 F6 Tab Tab Return
 shot Limpieza
 sha256sum screens/*.png

@@ -91,7 +91,7 @@ for (const script of w.document.scripts) {
   await wait();
   click("[data-nav=workflow]");
   await wait();
-  assert.equal($("h1").textContent, "Plan supervisado");
+  assert.equal($("h1").textContent, "Plan de ejecución");
   assert.equal(w.document.querySelectorAll("[data-step]").length, 3);
   assert.equal(sends, 0);
   const lane = (i) =>
@@ -149,7 +149,7 @@ for (const script of w.document.scripts) {
   $("#lang").value = "en";
   $("#lang").onchange();
   await wait();
-  assert.equal($("h1").textContent, "Guided review");
+  assert.equal($("h1").textContent, "Execution plan");
   click("[data-step='0']");
   await wait();
   assert.equal($("#checkedStage").checked, true);

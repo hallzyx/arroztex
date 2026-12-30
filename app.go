@@ -25,6 +25,10 @@ type App struct {
 	mu          sync.Mutex
 	reports     map[int]Report
 	next        int
+	runs        []Run
+	runID       int
+	notify      func(Progress)
+	stopImport  context.CancelFunc
 }
 type Project struct {
 	Key    int
@@ -51,7 +55,12 @@ func (a *App) get(k int) (Report, error) {
 	}
 	return r, nil
 }
-func (a *App) Demo() Project     { return a.keep(sample()) }
+func (a *App) Demo() Project {
+	done := a.track("demo")
+	p := a.keep(sample())
+	done(reviewed(p, nil))
+	return p
+}
 func (a *App) CloseReview(k int) { a.mu.Lock(); defer a.mu.Unlock(); a.dropLocked(k) }
 func (a *App) Import(lang string) (Project, error) {
 	p, e := runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{Title: tr(lang, "Abrir archivo local", "Open local file"), Filters: []runtime.FileFilter{{DisplayName: tr(lang, "Proyectos, tráfico y documentos", "Projects, captures and documents"), Pattern: "*.zip;*.har;*.json;*.txt;*.log;*.md;*.yml;*.yaml;*.env;*.csv"}, {DisplayName: tr(lang, "Todos los archivos", "All files"), Pattern: "*"}}})
@@ -61,11 +70,16 @@ func (a *App) Import(lang string) (Project, error) {
 	if p == "" {
 		return Project{}, nil
 	}
+	done := a.track("file")
+	a.progress("inspect", 0)
 	r, e := inspect(p)
 	if e != nil {
+		done(outcome{err: e})
 		return Project{}, e
 	}
-	return a.keep(r), nil
+	kept := a.keep(r)
+	done(reviewed(kept, nil))
+	return kept, nil
 }
 func markdown(r Report, done []int, lang string, d Changes) string {
 	var b strings.Builder
@@ -121,7 +135,10 @@ func (a *App) Export(k int, done []int, lang string, base int) (bool, error) {
 	if p == "" {
 		return false, nil
 	}
-	return writeReport(p, markdown(r, done, lang, d))
+	finish := a.track("export")
+	saved, e := writeReport(p, markdown(r, done, lang, d))
+	finish(outcome{review: k, count: len(r.Findings), err: e})
+	return saved, e
 }
 func writeReport(p, report string) (bool, error) {
 	if !strings.EqualFold(filepath.Ext(p), ".md") {

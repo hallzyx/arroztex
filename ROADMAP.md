@@ -128,3 +128,12 @@ Start with the [maintainer handoff](HANDOFF.md). Versions after the latest compl
 - 12.1 Review #7 feedback. Improve clarity of source identity and comparison coverage before adding more provider actions.
 - 12.2 Design a read-only task history that separates local checks, model suggestions, manual decisions and verification evidence. Use opaque task IDs and test private-field exclusion.
 - 12.3 Prototype a single evidence checklist on synthetic Atlas data. Show why a stage is blocked and how to resume. Keep approval and verified outcomes distinct. No autonomous execution or implicit disclosure.
+
+## 1.2.0 · Agent workspace (in progress)
+
+- [x] 12.4 Group navigation into general, active project, tools and system.
+- [x] 12.5 Record executions in the engine and show them under Recent sessions. History is in memory and holds codes and counts only.
+- [x] 12.6 Show real import phases and cancel a GitHub download.
+- [ ] 12.7 Persist sessions per project with a versioned schema migration and a rollback fixture.
+- [ ] 12.8 Define plan, scope and permissions with a tool-using agent. Treat imported content as untrusted.
+- [ ] 12.9 Optional local voice dictation.

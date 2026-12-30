@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"io"
 	"net/http"
@@ -19,6 +20,27 @@ func (a *App) ImportGitHub(raw, lang string) (Project, error) {
 }
 
 func (a *App) importGitHub(raw, lang string, rt http.RoundTripper) (Project, error) {
+	done := a.track("github")
+	ctx, cancel := context.WithCancel(a.ctx)
+	defer cancel()
+	a.mu.Lock()
+	a.stopImport = cancel
+	a.mu.Unlock()
+	a.progress("validate", 0)
+	p, err := a.fetchGitHub(ctx, raw, lang, rt)
+	a.mu.Lock()
+	a.stopImport = nil
+	a.mu.Unlock()
+	o := reviewed(p, err)
+	if err != nil && ctx.Err() != nil {
+		o.canceled = true
+		err = errors.New(tr(lang, "Importación cancelada.", "Import canceled."))
+	}
+	done(o)
+	return p, err
+}
+
+func (a *App) fetchGitHub(ctx context.Context, raw, lang string, rt http.RoundTripper) (Project, error) {
 	invalid := errors.New(tr(lang, "Usa https://github.com/usuario/repositorio sin claves ni parámetros.", "Use https://github.com/owner/repository without credentials or parameters."))
 	m := githubURL.FindStringSubmatch(strings.TrimSpace(raw))
 	if m == nil {
@@ -48,12 +70,13 @@ func (a *App) importGitHub(raw, lang string, rt http.RoundTripper) (Project, err
 			return nil
 		},
 	}
-	req, e := http.NewRequestWithContext(a.ctx, http.MethodGet, "https://api.github.com/repos/"+name+"/zipball", nil)
+	req, e := http.NewRequestWithContext(ctx, http.MethodGet, "https://api.github.com/repos/"+name+"/zipball", nil)
 	if e != nil {
 		return Project{}, failure
 	}
 	req.Header.Set("User-Agent", "ArrozTex-Desktop")
 	req.Header.Set("Accept", "application/vnd.github+json")
+	a.progress("download", 0)
 	resp, e := client.Do(req)
 	if e != nil {
 		return Project{}, failure
@@ -73,19 +96,37 @@ func (a *App) importGitHub(raw, lang string, rt http.RoundTripper) (Project, err
 	if resp.ContentLength > limit {
 		return Project{}, large
 	}
-	data, e := io.ReadAll(io.LimitReader(resp.Body, limit+1))
+	data, e := io.ReadAll(io.LimitReader(&counted{r: resp.Body, report: a.progress}, limit+1))
 	if e != nil {
 		return Project{}, failure
 	}
 	if len(data) > limit {
 		return Project{}, large
 	}
+	a.progress("inspect", int64(len(data)))
 	r, e := inspectArchive(fresh(name), bytes.NewReader(data), int64(len(data)), true)
 	if e != nil {
 		return Project{}, errors.New(tr(lang, "La copia de GitHub no contiene texto compatible o supera los límites del ZIP.", "The GitHub archive has no supported text or exceeds ZIP limits."))
 	}
-	if a.ctx.Err() != nil {
+	if ctx.Err() != nil {
 		return Project{}, failure
 	}
 	return a.keep(r), nil
+}
+
+// counted reports download progress at most once per 256 KiB.
+type counted struct {
+	r           io.Reader
+	total, last int64
+	report      func(string, int64)
+}
+
+func (c *counted) Read(p []byte) (int, error) {
+	n, err := c.r.Read(p)
+	c.total += int64(n)
+	if c.total-c.last >= 256<<10 {
+		c.last = c.total
+		c.report("download", c.total)
+	}
+	return n, err
 }

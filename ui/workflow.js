@@ -69,7 +69,7 @@ async function workflow(restart = false, focusStage = false) {
     checks.filter((c) => c.Checked).length +
     " / " +
     checks.length;
-  page.innerHTML = `<div class="heading"><div><h1>${t("Plan supervisado", "Guided review")}</h1><p>${t("Elige una tarjeta. La IA propone y tú confirmas cada revisión.", "Choose a card. AI suggests and you confirm each review.")}</p></div>
+  page.innerHTML = `<div class="heading"><div><h1>${t("Plan de ejecución", "Execution plan")}</h1><p>${t("Elige una tarjeta. La IA propone y tú confirmas cada revisión.", "Choose a card. AI suggests and you confirm each review.")}</p></div>
  <button id="planSave">${t("Ir a Proyectos", "Go to Projects")}</button></div>
  <div class="line planSummary"><strong id="checkCount" role="status">${progress()}</strong><span>${t("Envíos del plan", "Plan requests")} · ${plan.Used} / ${plan.Limit}</span></div>
  <div id="board" aria-live="polite"></div>

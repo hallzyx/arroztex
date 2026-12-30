@@ -23,11 +23,16 @@ func (a *App) ImportFolder(lang string) (Project, error) {
 	if dir == "" {
 		return Project{}, nil
 	}
+	done := a.track("folder")
+	a.progress("inspect", 0)
 	r, err := inspectFolder(dir, lang)
 	if err != nil {
+		done(outcome{err: err})
 		return Project{}, err
 	}
-	return a.keep(r), nil
+	kept := a.keep(r)
+	done(reviewed(kept, nil))
+	return kept, nil
 }
 
 type folderReader struct {

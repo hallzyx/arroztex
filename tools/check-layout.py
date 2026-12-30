@@ -8,6 +8,7 @@ window.go={main:{App:{
  ReadPlan: async()=>({Generation:1,Steps:["Priorizar","Corregir","Verificar"].map(Title=>({Title,Goal:"Review",Items:["Example"]})),Status:["ready","ready","ready"],Used:0,Limit:3}),
  Language:async()=>"es", English:async()=>({}),
  DisplayPacks:async()=>({}), Workspaces:async()=>[],
+ Activity:async()=>[{ID:1,Kind:"demo",Status:"done",Review:1,Count:1,Skipped:0,Millis:40,Started:"2026-01-01T10:00:00Z"}],
  Demo:async()=>({Key:1, Review:{Demo:true,Name:"Atlas",Files:1,Findings:[
  {ID:"S01",Area:"Privacidad",Title:"Synthetic",Level:"Alta",Why:"Example",Fix:"Example",Line:1,File:"sample.txt"}
  ]}})
@@ -26,7 +27,7 @@ with sync_playwright() as pw:
         page.goto(url)
         page.locator("#demo").click()
         page.wait_for_selector("[data-area]")
-        page.locator('[data-nav="home"]').focus()
+        page.locator('[data-nav="workflow"]').focus()
         page.keyboard.press("ArrowDown")
         assert page.locator("[data-nav=list]").evaluate("e=>e===document.activeElement")
         page.keyboard.press("F6")
@@ -41,7 +42,7 @@ with sync_playwright() as pw:
             page.locator("#github").click()
             assert page.locator("#repoURL").is_visible()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
-            for name in ("home","work","list","fix","inventory","packs","redact","har","settings","help","workflow"):
+            for name in ("home","work","activity","reports","list","fix","inventory","packs","redact","har","settings","help","workflow"):
                 page.locator(f"[data-nav={name}]").click()
                 page.wait_for_selector("#page h1")
                 if name=="workflow":
@@ -54,7 +55,7 @@ with sync_playwright() as pw:
                 }""")
                 if overflow>1:
                     failures.append((width,lang,name,overflow))
-        print("Checked 22 screens and two launch views",width,height,scale,flush=True)
+        print("Checked 26 screens and two launch views",width,height,scale,flush=True)
         page.close()
     browser.close()
     assert not failures, failures
