@@ -83,6 +83,7 @@ const submit = async (form) => {
   await wait();
   assert.equal(sent.length, 1);
   assert.equal(sessions[0].Tasks.length, 0, "a proposal is not a plan");
+  assert.equal($("#sGoal").value, "Buscar secretos", "typed goal is kept");
   assert.equal($("#agentPlan img"), null, "model text stays text");
   $('[data-pick="1"]').checked = false;
   click("#acceptTasks");

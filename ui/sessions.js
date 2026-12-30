@@ -207,12 +207,11 @@ function bindAgent(session, draft) {
     if (el) el.onclick = run(fn);
   };
   on("#previewPlan", async () => {
-    const input = draft(),
-      review = cur?.Key || 0,
-      requested = lang,
-      epoch = planEpoch;
+    const review = cur?.Key || 0,
+      requested = lang;
+    // Save first: the screen is redrawn from storage when the answer arrives.
+    const input = await api().SaveSession(draft());
     const text = await api().PreviewTasks(input, review, requested);
-    if (epoch !== planEpoch) return;
     planPreview = {
       session: session.ID,
       input,
@@ -220,7 +219,7 @@ function bindAgent(session, draft) {
       lang: requested,
       text,
     };
-    redraw();
+    if (view === "plan") await planView();
   });
   on("#closePreview", async () => {
     planPreview = null;
