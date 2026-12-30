@@ -31,6 +31,28 @@ all("[data-nav]").forEach((b) => {
     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${icons[b.dataset.nav]}"/></svg>`,
   );
   b.onclick = () => render(b.dataset.nav);
+  b.onkeydown = (event) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const links = all("[data-nav]"),
+      i = links.indexOf(b);
+    const index = {
+      ArrowDown: (i + 1) % links.length,
+      ArrowUp: (i + links.length - 1) % links.length,
+      Home: 0,
+      End: links.length - 1,
+    }[event.key];
+    if (typeof index === "number") {
+      event.preventDefault();
+      links[index].focus();
+    }
+  };
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key !== "F6" || event.altKey || event.ctrlKey || event.metaKey)
+    return;
+  event.preventDefault();
+  if ($("aside").contains(document.activeElement)) page.focus();
+  else $("[data-nav].active")?.focus();
 });
 let projects = [],
   cur,
@@ -124,9 +146,11 @@ $("#save").onclick = run(async () => {
     );
 });
 function sidebar() {
-  all("[data-nav]").forEach((b) =>
-    b.classList.toggle("active", view === b.dataset.nav),
-  );
+  all("[data-nav]").forEach((b) => {
+    b.classList.toggle("active", view === b.dataset.nav);
+    if (view === b.dataset.nav) b.setAttribute("aria-current", "page");
+    else b.removeAttribute("aria-current");
+  });
   $("#num").textContent = cur?.Review.Findings.length ?? 0;
   $("#projects").innerHTML = projects
     .map(
@@ -265,7 +289,11 @@ function home() {
   all("[data-area]").forEach((b) => {
     b.onclick = () => goList(-1, "", b.dataset.area);
     b.onkeydown = (e) => {
-      if (e.key === "Enter") b.onclick();
+      if (e.key === "Enter" || e.key === " ") {
+        e.preventDefault();
+        b.onclick();
+        page.focus();
+      }
     };
   });
   all("[data-lev]").forEach(
@@ -468,6 +496,8 @@ function help() {
  <h3>${t("Proyectos e historial", "Projects and history")}</h3>
  <p>${t("En Proyectos, crea un proyecto y pulsa Guardar revisión actual. Cada copia guarda los resultados, la comparación activa y tus anotaciones en SQLite sin cifrar. Evita datos sensibles en nombres y notas. Las claves, el contenido y las rutas originales se excluyen. Desinstalar conserva la base local.", "Create a project in Projects and select Save current review. Each snapshot saves results, the active comparison and annotations in unencrypted SQLite. Keep secrets out of names and notes. Keys, source contents and original paths are excluded. Uninstalling leaves the database in place.")}</p>
  <p>${t("Para consultar un informe existente, elige Importar SARIF / JSON en Proyectos. El gráfico separa informes, archivos y demos. Pulsa una barra para consultar los recuentos y la cobertura.", "Choose Import SARIF / JSON in Projects to open an existing report. The chart separates reports, files and demos. Select a bar to inspect counts and coverage.")}</p>
+ <h3>${t("Teclado", "Keyboard")}</h3>
+ <p>${t("Usa F6 para alternar entre la barra lateral y el contenido. En la barra usa las flechas arriba y abajo para moverte y pulsa Enter para abrir. En el mapa puedes usar Enter o espacio.", "Use F6 to move between navigation and content. In navigation, move with Up or Down and press Enter to open. On the map, use Enter or Space.")}</p>
  <h3>${t("Paquetes", "Display packs")}</h3>
  <p>${t("Prueba el ejemplo y revisa los dos idiomas antes de activar. Las etiquetas se muestran junto a los títulos originales. Puedes desactivar, restaurar la versión anterior o eliminar ambas versiones. Se guardan localmente sin cifrar.", "Preview the example in both languages before enabling. Labels appear alongside original titles. Disable the pack, restore the previous version or remove both versions. Storage is local and unencrypted.")}</p>
  <h3>${t("Inventarios", "Inventories")}</h3>
@@ -538,6 +568,8 @@ function restoreOpen() {
 function setLanguage() {
   lang = $("#lang").value === "auto" ? system : $("#lang").value;
   document.documentElement.lang = lang;
+  $("#lang").setAttribute("aria-label", t("Idioma", "Language"));
+  page.setAttribute("aria-label", t("Contenido principal", "Main content"));
   all("[data-es]").forEach((e) => (e.textContent = e.dataset[lang]));
   $("#lang").options[0].textContent = t("Sistema", "System");
   if (!busy) restoreOpen();

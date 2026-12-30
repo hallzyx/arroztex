@@ -82,7 +82,7 @@ Start with the [maintainer handoff](HANDOFF.md). Versions after the latest compl
 
 - [x] 09.1 Measure CPU time, memory and allocation costs for synthetic workloads.
 - [x] 09.2 Test migrations, backups, cancellation, disk exhaustion and interrupted writes.
-- [ ] 09.3 Verify keyboard navigation, scaling, languages, privacy and dependency notices.
+- [x] 09.3 Verify keyboard navigation, scaling, languages, privacy and dependency notices.
 - [ ] 09.4 Record native Linux and Windows installation, upgrade and removal evidence. Check publisher status separately.
 - [ ] 09.5 Publish the candidate matrix, blockers, reproducibility notes and release handoff.
 

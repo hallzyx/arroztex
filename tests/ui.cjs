@@ -148,6 +148,19 @@ w.eval(
   await wait();
   assert.equal($("#num").textContent, "1");
   assert.ok($(".map"));
+  const key = (target, key) =>
+    target.dispatchEvent(
+      new w.KeyboardEvent("keydown", { key, bubbles: true, cancelable: true }),
+    );
+  key(w.document, "F6");
+  assert.equal(w.document.activeElement, $("[data-nav=home]"));
+  key(w.document.activeElement, "ArrowDown");
+  assert.equal(w.document.activeElement, $("[data-nav=list]"));
+  key(w.document.activeElement, "F6");
+  assert.equal(w.document.activeElement, $("#page"));
+  key($("[data-area]"), " ");
+  assert.equal($("[aria-current=page]").dataset.nav, "list");
+  click("[data-nav=home]");
   click("[data-nav=work]");
   await wait();
   assert.ok($("#newWork"));
@@ -236,6 +249,14 @@ w.eval(
   assert.equal($(".answer").textContent, "<img src=x>");
   assert.equal($("#page img"), null);
   click("[data-nav=settings]");
+  $("#kind").value = "custom";
+  $("#kind").dispatchEvent(new w.Event("change"));
+  assert.equal($("#key").value, "");
+  $("#key").value = "synthetic";
+  $("#base").value = "https://example.invalid";
+  $("#base").dispatchEvent(new w.Event("input"));
+  assert.equal($("#key").value, "");
+  assert.equal(calls, 1);
   click("#forget");
   assert.equal($("#key").value, "");
   click("[data-nav=home]");

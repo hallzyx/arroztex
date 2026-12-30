@@ -1,0 +1,51 @@
+"""Exercise the bundled UI with a synthetic Wails bridge and no network."""
+import pathlib
+from playwright.sync_api import sync_playwright
+
+url = (pathlib.Path(__file__).resolve().parents[1] / "ui/index.html").as_uri()
+mock = """
+window.go={main:{App:{
+ Language:async()=>"es", English:async()=>({}),
+ DisplayPacks:async()=>({}), Workspaces:async()=>[],
+ Demo:async()=>({Key:1, Review:{Demo:true,Name:"Atlas",Files:1,Findings:[
+ {ID:"S01",Area:"Privacidad",Title:"Synthetic",Level:"Alta",Why:"Example",Fix:"Example",Line:1,File:"sample.txt"}
+ ]}})
+}}}
+"""
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(channel="chrome", headless=True)
+    failures = []
+    for width, height, scale in [(1230,810,1),(840,610,1),(672,488,1.25),(560,407,1.5)]:
+        page = browser.new_page(viewport=dict(width=width,height=height),device_scale_factor=scale)
+        page.set_default_timeout(6000)
+        page.on("pageerror",lambda e:failures.append(str(e)))
+        page.route("https://**/*",lambda route:route.abort())
+        page.route("http://**/*",lambda route:route.abort())
+        page.add_init_script(mock)
+        page.goto(url)
+        page.wait_for_selector("[data-area]")
+        page.locator('[data-nav="home"]').focus()
+        page.keyboard.press("ArrowDown")
+        assert page.locator("[data-nav=list]").evaluate("e=>e===document.activeElement")
+        page.keyboard.press("F6")
+        assert page.locator("#page").evaluate("e=>e===document.activeElement")
+        page.locator("[data-area]").first.focus()
+        page.keyboard.press("Space")
+        page.wait_for_selector("[data-nav=list][aria-current=page]")
+        for lang in ("en","es"):
+            page.locator("#lang").select_option(lang)
+            assert page.locator("html").get_attribute("lang")==lang
+            for name in ("home","work","list","fix","inventory","packs","redact","har","settings","help"):
+                page.locator(f"[data-nav={name}]").click()
+                page.wait_for_selector("#page h1")
+                overflow = page.evaluate("""() => {
+                  const root = document.documentElement
+                  const aside = document.querySelector('aside')
+                  return Math.max(root.scrollWidth-root.clientWidth,aside.scrollWidth-aside.clientWidth)
+                }""")
+                if overflow>1:
+                    failures.append((width,lang,name,overflow))
+        print("Checked 20 screens",width,height,scale,flush=True)
+        page.close()
+    browser.close()
+    assert not failures, failures
