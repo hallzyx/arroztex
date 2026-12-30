@@ -121,6 +121,9 @@ func (a *App) Export(k int, done []int, lang string, base int) (bool, error) {
 	if p == "" {
 		return false, nil
 	}
+	return writeReport(p, markdown(r, done, lang, d))
+}
+func writeReport(p, report string) (bool, error) {
 	if !strings.EqualFold(filepath.Ext(p), ".md") {
 		p += ".md"
 	}
@@ -128,7 +131,7 @@ func (a *App) Export(k int, done []int, lang string, base int) (bool, error) {
 	if e != nil {
 		return false, errors.New("Usa un nombre nuevo en una carpeta con permiso de escritura.")
 	}
-	_, e = f.WriteString(markdown(r, done, lang, d))
+	_, e = f.WriteString(report)
 	c := f.Close()
 	if c != nil || e != nil {
 		return false, errors.New("No se pudo completar el informe.")

@@ -10,12 +10,14 @@ Built in Go with Wails. The desktop app runs with embedded SQLite and without Do
 
 [Display packs](#display-packs) · [Inventories](#explore-an-inventory) · [Guided review](#guided-review) · [Projects](#projects-and-history) · [Import findings](#import-existing-findings) · [Try the demo](#try-the-demo) · [Redact text](#redact-text-and-json) · [Redact HAR](#redact-a-har-capture) · [Data flow](#data-flow) · [AI providers](#ai-providers) · [Build](#build) · [Signing](#windows-signing) · [Roadmap](#roadmap)
 
+[First offline review](docs/start.md) · [Support and security](SECURITY.md)
+
 ## Release candidate
 
 This release adds F6 navigation between the sidebar and main content, arrow-key navigation in the sidebar, compact layouts and a persistent recovery message after a failed project save. Use Enter or Space to open a category from the map. Back up private data before an upgrade.
 
 - [Performance measurements](docs/performance.md) for five synthetic workloads
-- [Backup and recovery](docs/recovery.md) with compatibility checks from 0.4 through 0.8
+- [Backup and recovery](docs/recovery.md) with compatibility checks from 0.4 through 0.9
 - [Code signing policy and application guide](docs/code-signing.md)
 - [Native installer checks](#native-installation-checks) and [layout runs](https://github.com/hallzyx/arroztex/actions/workflows/layout.yml)
 
