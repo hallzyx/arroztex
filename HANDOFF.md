@@ -1,25 +1,25 @@
 # ArrozTex maintainer handoff
 
-**Current checkpoint** · 0.8.0 on main. Start **09.1** in [issue #5](https://github.com/hallzyx/arroztex/issues/5). Read the [roadmap](ROADMAP.md), [issue #4](https://github.com/hallzyx/arroztex/issues/4) and [native job results](https://github.com/hallzyx/arroztex/actions/workflows/native.yml).
+**Current checkpoint** · 0.9.0 release candidate. Begin **10.1** in [issue #6](https://github.com/hallzyx/arroztex/issues/6). Read the [test matrix](docs/0.9.md), [native checks](docs/native-0.9.md), [signing policy](docs/code-signing.md) and [roadmap](ROADMAP.md).
 
 ## Last completed milestones
 
 | Commit | Change |
 | --- | --- |
-| `5f4df8f` | 0.7 offline inventories and aggregate exports |
-| `b2a0841` | Bounded schema, bilingual example and migration guide |
-| `56c9481` | Isolated mappings and display text validation |
-| `7fbac69` | Inert preview, SHA-256 and declared author |
-| `09da2c1` | Explicit enablement, transactions, rollback, removal and startup validation |
-| `a0af364` | Native installation jobs and Windows certificate preflight |
+| `70f5490` | Previous 0.8 release and baseline for upgrade tests |
+| `f6572d9` | Five synthetic benchmarks and hosted measurements |
+| `406e963` | Historical fixtures, interrupted writes, cold recovery and retry UI |
+| `bf34b95` | Keyboard navigation, scaled layouts, provider privacy and module notices |
+| `822e25e` | 0.9.0 build inputs and native upgrade tests |
+| `7a127a4` | Verified Windows Server and Linux results and package hashes |
 
-Find the release SHA with `git log -1 --format=%H --grep='^chore(release): prepare ArrozTex 0.8.0' origin/main`. Check the exact revision tested in Actions. A green Windows Server job cannot certify Windows 10 or 11 compatibility.
+Find the documentation checkpoint with `git log -1 --format=%H --grep='^chore(release): finalize ArrozTex 0.9.0' origin/main`. Verify the five milestones against [issue #5](https://github.com/hallzyx/arroztex/issues/5). Later documentation changes do not alter the candidate binaries.
 
-**Start 09.1 here** · Add repeatable Go benchmarks for large synthetic text and archive inputs, the 2,000-component ring, display packs and long project histories. Reuse fixture builders from tests. Collect wall time and allocations with `go test -tags webkit2_41 -run '^$' -bench . -benchmem -count 3 ./...`. Record the Go version, CPU, available RAM, OS and any limits. Measure peak process memory separately. Identify a 16 GB reference run explicitly. Do not present VM numbers as measurements of a user's computer. Follow issue #5 for other milestones.
+**Start 10.1 here** · Add a versioned compatibility table for accepted review files, inventory, display packs and SQLite. Pin the 0.9 candidate to its full build SHA in `tools/check-history.sh`. Extend `TestReleaseDatabases` to read 0.9-generated data and verify pack state. Add rollback tests on copies and verify unsupported future versions cannot change the original files. Keep prior 0.4–0.8 fixtures and explicitly document any irreversible migrations. Use separate temporary profiles. No real user data or provider keys are required.
 
-**0.8 boundaries** · Read [the pack contract](docs/packs.md). `pack.go` enforces structure. `pack_validate.go` validates display content and exact references. `pack_desktop.go` keeps immutable preview bytes behind a single-use ticket. `pack_store.go` handles a separate SQLite database with one current and one prior version. `ui/packs.js` adds marked captions beside trusted titles. Keep packs out of security controls, exports and model requests. SQLite project snapshots stay at version 1. Inventory and redaction retain the shared bounded reader.
+**Candidate boundaries** · Project databases, snapshots and display packs still use version 1. Restore only closed, trusted copies. Keep manual evidence out of prompts and exports. The workflow installs 0.8.0 from a pinned checkout, upgrades, checks both database hashes and removes the candidate on disposable users. Preserve native data-retention checks when changing the baseline. The hosted browser exercises a mock bridge. Before claiming support, collect direct Windows 10 and 11 evidence.
 
-**Release constraints** · No validated signing identity is available. ArrozTek is the author in metadata. Public publisher trust requires an owner-authorized signing identity. Follow the [Windows signing guide](README.md#windows-signing) and use a disposable profile for installation tests. Never request passwords or private key files. The CI workflow builds unsigned test packages without signing secrets. Record separate results for builds, native tests, signed verification, Windows 10/11 and authenticated provider access.
+**Signing** · ArrozTek is the author in metadata. No production identity has been verified. The local Windows script supports an existing code-signing key. The GitHub workflow has no signing credentials. Never request private keys or passwords in chat. SignPath Foundation eligibility is unconfirmed. See the issue for actual provider and release-owner gates.
 
 ## Resume without chat history
 
@@ -51,6 +51,11 @@ node tests/workflow.cjs
 node tests/redact.cjs
 node tests/inventory.cjs
 node tests/packs.cjs
+sh tools/notices.sh
+sh tools/check-history.sh
+python3 tools/measure.py
+# Requires Chrome and Playwright 1.56.0
+python3 tools/check-layout.py
 ```
 
 For releases update the README, notices, UI, HAR creator, NSIS, PowerShell, Windows manifest and version resources, and Linux package together. Extract packages, compare binaries, verify SHA-256 and test install, upgrade and removal on clean systems when available. Report unsigned artifacts explicitly. Never commit keys, real captures, private databases or installers.

@@ -78,13 +78,13 @@ Start with the [maintainer handoff](HANDOFF.md). Versions after the latest compl
 
 ## 0.9.0 · Reliability and release candidate
 
-[Issue #5](https://github.com/hallzyx/arroztex/issues/5) · Begin **09.1** with reproducible benchmarks and a recorded environment.
+[Issue #5](https://github.com/hallzyx/arroztex/issues/5) · Candidate results are in the [test matrix](docs/0.9.md) and [installer record](docs/native-0.9.md).
 
 - [x] 09.1 Measure CPU time, memory and allocation costs for synthetic workloads.
 - [x] 09.2 Test migrations, backups, cancellation, disk exhaustion and interrupted writes.
 - [x] 09.3 Verify keyboard navigation, scaling, languages, privacy and dependency notices.
 - [x] 09.4 Record native Linux and Windows installation, upgrade and removal evidence. Check publisher status separately.
-- [ ] 09.5 Publish the candidate matrix, blockers, reproducibility notes and release handoff.
+- [x] 09.5 Publish the candidate matrix, blockers, reproducibility notes and release handoff.
 
 1. Profile large imports and long histories on a 16 GB reference system. Publish measured latency and memory for representative fixtures.
 2. Test cancellation, interrupted saves, database upgrades from 0.4, backup and restore, offline behavior and reduced disk space.
@@ -93,6 +93,15 @@ Start with the [maintainer handoff](HANDOFF.md). Versions after the latest compl
 **Exit test** · Document the test matrix, known issues and reproducible builds. Resolve reproducible data-loss defects before the release candidate.
 
 ## 1.0.0 · Stable release
+
+[Issue #6](https://github.com/hallzyx/arroztex/issues/6) · Start **10.1** with compatibility contracts and synthetic rollback tests.
+
+- [ ] 10.1 Freeze data contracts and test upgrades and rollback from 0.9.0.
+- [ ] 10.2 Publish onboarding, troubleshooting, privacy, retention and support documentation.
+- [ ] 10.3 Test clean installation and upgrade directly on Windows 10, Windows 11 and a Linux desktop.
+- [ ] 10.4 Verify a consented, cost-bounded provider request with synthetic data.
+- [ ] 10.5 Verify issuer identity, trusted signatures, timestamps and real Windows publisher behavior.
+- [ ] 10.6 Obtain release-owner review, publish verified artifacts and recheck downloads.
 
 1. Freeze data contracts and migration policy. Publish user documentation, troubleshooting, security reporting and maintenance policy.
 2. Verify upgrade and rollback from the release candidate. Test a real, authorized provider with synthetic data and a bounded budget.
