@@ -62,13 +62,13 @@ Start with the [maintainer handoff](HANDOFF.md). Versions after the latest compl
 
 ## 0.8.0 · Declarative extensions
 
-[Issue #4](https://github.com/hallzyx/arroztex/issues/4) · Begin **08.1** with an offline decoder and fixtures.
+[Issue #4](https://github.com/hallzyx/arroztex/issues/4) · Delivered with a [schema, example and recovery guide](docs/packs.md).
 
 - [x] 08.1 Document the bounded pack format, versioning, sample and migration rules.
 - [x] 08.2 Enforce namespace isolation and reject executable or external directives.
 - [x] 08.3 Preview bilingual labels, provenance, digest and scope without activation.
 - [x] 08.4 Implement explicit enablement, disable, rollback and removal with restart tests.
-- [ ] 08.5 Run offline checks, verify packages and prepare the 0.9 handoff.
+- [x] 08.5 Run offline checks, verify packages and prepare the 0.9 handoff.
 
 1. Version a data-only schema for localized labels, categories and report mappings. Publish an example and migration guide.
 2. Preview a pack and its provenance, require explicit enablement and support disable, rollback and deletion. Isolate pack IDs from built-in rules.
@@ -77,6 +77,14 @@ Start with the [maintainer handoff](HANDOFF.md). Versions after the latest compl
 **Exit test** · A malformed pack cannot change defaults or read local secrets. Removing it restores baseline behavior.
 
 ## 0.9.0 · Reliability and release candidate
+
+[Issue #5](https://github.com/hallzyx/arroztex/issues/5) · Begin **09.1** with reproducible benchmarks and a recorded environment.
+
+- [ ] 09.1 Measure CPU time, memory and allocation costs for synthetic workloads.
+- [ ] 09.2 Test migrations, backups, cancellation, disk exhaustion and interrupted writes.
+- [ ] 09.3 Verify keyboard navigation, scaling, languages, privacy and dependency notices.
+- [ ] 09.4 Record native Linux and Windows installation, upgrade and removal evidence. Check publisher status separately.
+- [ ] 09.5 Publish the candidate matrix, blockers, reproducibility notes and release handoff.
 
 1. Profile large imports and long histories on a 16 GB reference system. Publish measured latency and memory for representative fixtures.
 2. Test cancellation, interrupted saves, database upgrades from 0.4, backup and restore, offline behavior and reduced disk space.

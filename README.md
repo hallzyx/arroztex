@@ -2,13 +2,21 @@
 
 # ArrozTex
 
-**0.7.0** · Windows 10/11 x64 and Linux amd64 · English and Spanish · [MIT](LICENSE) · By **ArrozTek**
+**0.8.0** · Windows 10/11 x64 and Linux amd64 · English and Spanish · [MIT](LICENSE) · By **ArrozTek**
 
 ArrozTex helps you review a project or browser capture before sharing it. Open a local copy, follow a signal to its source, and compare your revised copy with the original. An optional AI assistant can turn the results into a prioritized checklist.
 
 Built in Go with Wails. The desktop app runs with embedded SQLite and without Docker, a database server, a dedicated GPU or an AI account.
 
-[Inventories](#explore-an-inventory) · [Guided review](#guided-review) · [Projects](#projects-and-history) · [Import findings](#import-existing-findings) · [Try the demo](#try-the-demo) · [Redact text](#redact-text-and-json) · [Redact HAR](#redact-a-har-capture) · [Data flow](#data-flow) · [AI providers](#ai-providers) · [Build](#build) · [Signing](#windows-signing) · [Roadmap](#roadmap)
+[Display packs](#display-packs) · [Inventories](#explore-an-inventory) · [Guided review](#guided-review) · [Projects](#projects-and-history) · [Import findings](#import-existing-findings) · [Try the demo](#try-the-demo) · [Redact text](#redact-text-and-json) · [Redact HAR](#redact-a-har-capture) · [Data flow](#data-flow) · [AI providers](#ai-providers) · [Build](#build) · [Signing](#windows-signing) · [Roadmap](#roadmap)
+
+## Display packs
+
+1. Open **Display packs → Try example** (Spanish **Paquetes → Probar ejemplo**). Inspect both translations, the declared author and SHA-256. A matching digest identifies file bytes. It cannot authenticate an author.
+2. Choose **Save and enable** to display extra labels beside the original signal titles. In the Atlas demo, open **Signals** to see the privacy captions for S01 and S02. A preview alone changes nothing.
+3. To customize, edit a local copy of [study-pack.json](examples/study-pack.json), increment its revision and use **Choose JSON**. One pack is active at a time. Disabling hides its captions. A replacement retains one previous version. Rollback consumes the backup. Removal requires confirmation and deletes both versions.
+
+These optional labels stay out of model prompts, exported reports, priorities, rule decisions and permission controls. Store only non-sensitive text in packs. The app keeps enabled and disabled packs in an unencrypted `display-packs.sqlite3` file alongside the projects database. See the [format, limits and recovery guide](docs/packs.md).
 
 ## Explore an inventory
 
@@ -115,7 +123,7 @@ Even a sequence of methods and status codes can reveal activity. Check what you 
 
 Close ArrozTex before upgrading. Windows setup offers English and Spanish. The application uses the Windows UI language or Linux message locale. Other languages fall back to English. The header selector remembers your preference separately from the installer.
 
-**Builds labeled `unsigned` have no verified Windows publisher.** Check provenance and hashes before installation. Keep platform protections enabled. On Debian-compatible systems, install a trusted build from its download folder with `sudo apt install ./ArrozTex-0.7.0-Linux-amd64.deb`.
+**Builds labeled `unsigned` have no verified Windows publisher.** Check provenance and hashes before installation. Keep platform protections enabled. On Debian-compatible systems, install a trusted build from its download folder with `sudo apt install ./ArrozTex-0.8.0-Linux-amd64.deb`.
 
 ## Data flow
 
@@ -123,6 +131,10 @@ Close ArrozTex before upgrading. Windows setup offers English and Spanish. The a
 flowchart TD
   A[User-selected file] --> B[Bounded reader]
   B --> C[Local rules and HAR checks]
+  B --> PC[Validate display pack]
+  PC --> PV[Preview local labels]
+  PV -->|Explicit activation| PS[(Pack storage)]
+  PS -->|Display only| F
   B --> IA[Inventory A or B]
   IA --> IG[Table and dependency graph]
   IA --> IC[Compare local identities]
@@ -158,6 +170,7 @@ flowchart TD
 | Component | Responsibility |
 | --- | --- |
 | [inventory.go](inventory.go), [inventory_graph.go](inventory_graph.go), [inventory_desktop.go](inventory_desktop.go) and [inventory_compare.go](inventory_compare.go) | Parse bounded CycloneDX documents, explore dependencies, compare identities and export counts. |
+| [pack.go](pack.go), [pack_validate.go](pack_validate.go), [pack_desktop.go](pack_desktop.go) and [pack_store.go](pack_store.go) | Validate data-only packs and manage activation and rollback separately from projects. |
 | [review.go](review.go) | Nine rules for secrets, session data, permissions, suspicious instructions, invisible characters and installation behavior. Structured HAR header and cookie checks. |
 | [har.go](har.go) and [har_desktop.go](har_desktop.go) | Rebuild a capture using only approved metadata and verify the output locally. |
 | [redact.go](redact.go), [redact_desktop.go](redact_desktop.go), [copy_save.go](copy_save.go) and [copy_verify.go](copy_verify.go) | Generate masked proposals, consume approval, create and verify a separate copy. |
@@ -193,7 +206,7 @@ ArrozTex adds `/chat/completions`. The request includes the model, a fixed task,
 
 Use Go 1.27.5 and the dependencies pinned in [go.mod](go.mod). Windows requires NSIS 3 with Unicode support. Linux needs a C compiler, GTK 3 and WebKitGTK 4.1 development packages, pkg-config and dpkg-deb.
 
-For the optional UI smoke test, use Node.js 24 with jsdom 31.3.0 installed in your test environment. Run `node tests/ui.cjs`, `node tests/workflow.cjs`, `node tests/redact.cjs` and `node tests/inventory.cjs` to exercise both languages, comparison and consent with a mock desktop bridge.
+For the optional UI smoke test, use Node.js 24 with jsdom 31.3.0 installed in your test environment. Run `node tests/ui.cjs`, `node tests/workflow.cjs`, `node tests/redact.cjs`, `node tests/inventory.cjs` and `node tests/packs.cjs` to exercise both languages, comparison and consent with a mock desktop bridge.
 
 ### Windows PowerShell
 
@@ -232,11 +245,23 @@ The thumbprint selects the certificate. SignTool uses SHA-256 for file signature
 
 **ArrozTek** is the product author. Windows displays the identity validated by the certificate issuer. [Microsoft SmartScreen](https://learn.microsoft.com/en-us/windows/apps/package-and-deploy/smartscreen-reputation) can still warn about a newly signed build.
 
+### Native installation checks
+
+The [native workflow](.github/workflows/native.yml) builds unsigned development packages for Windows Server 2022 and Ubuntu 24.04 on packaging changes. Inspect [job results](https://github.com/hallzyx/arroztex/actions/workflows/native.yml) for the exact commit. It checks installation, a second installation, native window startup and removal. Reinstallation of the same release is distinct from upgrading an older release. Windows 10 and 11 still need their own test matrix.
+
+For a signed build, run the following on a **disposable Windows profile** containing the build outputs. The test installs the app twice, checks publisher identity and timestamps on the installer, installed app and uninstaller, checks registration, opens and closes the app, then uninstalls it. The script refuses to touch an existing installation.
+
+```powershell
+.\packaging\test-windows.ps1 -Installer .\dist\ArrozTex-0.8.0-Windows-x64.exe -Thumbprint 'REPLACE_WITH_YOUR_CERTIFICATE_THUMBPRINT'
+```
+
+Windows displays the identity established by the certificate issuer. Changing company metadata cannot establish publisher trust. A trusted signature alone does not guarantee the absence of [SmartScreen warnings](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation). Keep system protections enabled.
+
 ## Roadmap
 
-**0.7.0** adds offline inventories, keyboard-accessible dependency views and comparison summaries. Next is [0.8.0 data-only packs](https://github.com/hallzyx/arroztex/issues/4).
+**0.8.0** adds local display packs and native installer checks. Next is [0.9.0 release readiness](https://github.com/hallzyx/arroztex/issues/5).
 
-Read the [maintainer handoff](HANDOFF.md), [roadmap through 1.0](ROADMAP.md) and [0.7 acceptance checks](https://github.com/hallzyx/arroztex/issues/3) before starting a new milestone.
+Read the [maintainer handoff](HANDOFF.md), [roadmap through 1.0](ROADMAP.md) and [0.8 acceptance checks](https://github.com/hallzyx/arroztex/issues/4) before starting a new milestone.
 
 ## Contributing
 

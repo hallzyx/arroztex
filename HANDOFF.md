@@ -1,26 +1,25 @@
 # ArrozTex maintainer handoff
 
-**Current checkpoint** · 0.7.0 complete on main. Begin **08.1** in [issue #4](https://github.com/hallzyx/arroztex/issues/4). Read the [roadmap](ROADMAP.md) and check the verified commits in [issue #3](https://github.com/hallzyx/arroztex/issues/3).
+**Current checkpoint** · 0.8.0 on main. Start **09.1** in [issue #5](https://github.com/hallzyx/arroztex/issues/5). Read the [roadmap](ROADMAP.md), [issue #4](https://github.com/hallzyx/arroztex/issues/4) and [native job results](https://github.com/hallzyx/arroztex/actions/workflows/native.yml).
 
 ## Last completed milestones
 
 | Commit | Change |
 | --- | --- |
-| `4b25062` | 0.6 masked local copies, verification and manual evidence |
-| `c909a4f` | Limited CycloneDX JSON 1.5 and 1.6 importer |
-| `1ee44f2` | Directed edges, ambiguity, isolation and cyclic groups |
-| `2c0e518` | Bilingual table, focus graph, native file picker and demos |
-| `8963442` | Exact identity comparison and counts-only TXT export |
+| `5f4df8f` | 0.7 offline inventories and aggregate exports |
+| `b2a0841` | Bounded schema, bilingual example and migration guide |
+| `56c9481` | Isolated mappings and display text validation |
+| `7fbac69` | Inert preview, SHA-256 and declared author |
+| `09da2c1` | Explicit enablement, transactions, rollback, removal and startup validation |
+| `a0af364` | Native installation jobs and Windows certificate preflight |
 
-Find the release SHA with `git log -1 --format=%H --grep='^chore(release): prepare ArrozTex 0.7.0' origin/main`.
+Find the release SHA with `git log -1 --format=%H --grep='^chore(release): prepare ArrozTex 0.8.0' origin/main`. Check the exact revision tested in Actions. A green Windows Server job cannot certify Windows 10 or 11 compatibility.
 
-**Start 08.1 here** · Write a small data-only pack contract in English under docs and a synthetic bilingual example. Use version 1, a pack ID, display metadata and maps of labels, categories and report presentation fields. Document limits and migration behavior. Start with a pure Go decoder, test invalid UTF-8, duplicate keys, unsupported versions, oversized inputs and unknown fields. Reserve the built-in namespace. No bridge, storage or rendering in the first milestone. Check the issue for 08.2 through 08.5. Pack labels must never replace permission prompts or alter review decisions.
+**Start 09.1 here** · Add repeatable Go benchmarks for large synthetic text and archive inputs, the 2,000-component ring, display packs and long project histories. Reuse fixture builders from tests. Collect wall time and allocations with `go test -tags webkit2_41 -run '^$' -bench . -benchmem -count 3 ./...`. Record the Go version, CPU, available RAM, OS and any limits. Measure peak process memory separately. Identify a 16 GB reference run explicitly. Do not present VM numbers as measurements of a user's computer. Follow issue #5 for other milestones.
 
-**0.7 boundaries** · Read the [inventory contract](docs/inventory.md). The parser in `inventory.go` bounds all fields, including ignored metadata. `inventory_graph.go` resolves only unique references. `inventory_desktop.go` holds two immutable inventories under the app mutex. `inventory_compare.go` checks session keys and regenerates the preview after the native dialog. `ui/inventory.js` only renders local data. Inventories are separate from reports, AI and SQLite. Both the demo and local inputs use the same importer. Do not turn imported links, labels or model output into actions.
+**0.8 boundaries** · Read [the pack contract](docs/packs.md). `pack.go` enforces structure. `pack_validate.go` validates display content and exact references. `pack_desktop.go` keeps immutable preview bytes behind a single-use ticket. `pack_store.go` handles a separate SQLite database with one current and one prior version. `ui/packs.js` adds marked captions beside trusted titles. Keep packs out of security controls, exports and model requests. SQLite project snapshots stay at version 1. Inventory and redaction retain the shared bounded reader.
 
-**Compatibility** · Existing review snapshots stay at version 1. Preserve opt-in storage and per-stage approvals. The bounded regular-file reader in `redact_desktop.go` is shared by inventory import and redaction. Re-run both suites if changing it.
-
-**0.7 verification** · Module verification, 46 Go tests under the race detector, vet for Linux and Windows and four mocked UI suites. The release process cross-builds for Windows and extracts both packages to compare binaries and documentation. Native desktop and installation tests still need a desktop environment. Authenticated provider use and trusted Windows signing remain open checks.
+**Release constraints** · No validated signing identity is available. ArrozTek is the author in metadata. Public publisher trust requires an owner-authorized signing identity. Follow the [Windows signing guide](README.md#windows-signing) and use a disposable profile for installation tests. Never request passwords or private key files. The CI workflow builds unsigned test packages without signing secrets. Record separate results for builds, native tests, signed verification, Windows 10/11 and authenticated provider access.
 
 ## Resume without chat history
 
@@ -51,10 +50,11 @@ node tests/ui.cjs
 node tests/workflow.cjs
 node tests/redact.cjs
 node tests/inventory.cjs
+node tests/packs.cjs
 ```
 
 For releases update the README, notices, UI, HAR creator, NSIS, PowerShell, Windows manifest and version resources, and Linux package together. Extract packages, compare binaries, verify SHA-256 and test install, upgrade and removal on clean systems when available. Report unsigned artifacts explicitly. Never commit keys, real captures, private databases or installers.
 
 ## Open checks
 
-Windows installation, an authenticated Vercel Token Pass request and signing with a validated certificate require separate environments. A cross-build, a mocked HTTP exchange and a signing script cannot validate these operations.
+Windows 10 and 11 installation, an authenticated Vercel Token Pass request and signing with a validated certificate require separate environments. A cross-build, a mocked HTTP exchange and a signing script cannot validate these operations.

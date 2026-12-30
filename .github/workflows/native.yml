@@ -32,6 +32,15 @@ jobs:
           .\packaging\windows.ps1
           $file = Get-Item dist\*-Windows-x64-unsigned.exe
           .\packaging\test-windows.ps1 -Installer $file.FullName -AllowUnsignedTest
+          Write-Host "Tested SHA256 $((Get-FileHash $file.FullName).Hash)"
+      - name: Keep the tested Windows-unsigned installer
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ArrozTex-Windows-unsigned
+          path: dist/*-Windows-x64-unsigned.exe
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
 
   linux:
     runs-on: ubuntu-24.04
@@ -62,3 +71,12 @@ jobs:
           sudo apt-get remove -y arroztex
           test ! -e /usr/bin/arroztex
           test ! -e /usr/share/applications/arroztex.desktop
+          sha256sum dist/*-Linux-amd64.deb
+      - name: Keep the tested Linux installer
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ArrozTex-Linux
+          path: dist/*-Linux-amd64.deb
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
