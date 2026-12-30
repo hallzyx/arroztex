@@ -69,12 +69,10 @@ async function workflow(restart = false, focusStage = false) {
     checks.filter((c) => c.Checked).length +
     " / " +
     checks.length;
-  const stepLabel = (i) =>
-    checks[i].Checked ? t("Revisada", "Reviewed") : t("Pendiente", "Pending");
-  page.innerHTML = `<div class="heading"><div><h1>${t("Plan supervisado", "Guided review")}</h1><p>${t("Tres etapas independientes · IA opcional", "Three independent stages · Optional AI")}</p></div>
+  page.innerHTML = `<div class="heading"><div><h1>${t("Plan supervisado", "Guided review")}</h1><p>${t("Elige una tarjeta. La IA propone y tú confirmas cada revisión.", "Choose a card. AI suggests and you confirm each review.")}</p></div>
  <button id="planSave">${t("Ir a Proyectos", "Go to Projects")}</button></div>
  <div class="line planSummary"><strong id="checkCount" role="status">${progress()}</strong><span>${t("Envíos del plan", "Plan requests")} · ${plan.Used} / ${plan.Limit}</span></div>
- <div class="stageList">${plan.Steps.map((s, i) => `<button data-step="${i}" aria-pressed="${i === index}"><span>0${i + 1}</span><div>${esc(s.Title)}<small>${stepLabel(i)}</small></div></button>`).join("")}</div>
+ <div id="board" aria-live="polite"></div>
  ${plan.Coverage ? `<p class="notice">${esc(plan.Coverage)}</p>` : ""}
  <div class="cols"><section class="panel"><div class="line"><h2>${esc(step.Title)}</h2><small class="green">${t("Guía local", "Offline guide")}</small></div>
  <p>${esc(step.Goal)}</p><ul class="planList">${step.Items.map((s) => `<li>${esc(s)}</li>`).join("")}</ul>
@@ -89,21 +87,71 @@ async function workflow(restart = false, focusStage = false) {
  <div id="stageBox"></div><div id="stageError" role="alert" class="Alta"></div>
  <div class="border small">${t("Un envío por etapa. Los fallos y las cancelaciones consumen el intento. Salir de esta pantalla cancela la espera. El proveedor podría cobrar una solicitud ya enviada.", "One request per stage. Failures and cancellations count. Leaving this screen stops waiting. The provider may still charge for a sent request.")}</div>
  <div id="restartBox"></div></section></div>`;
-  const buttons = all("[data-step]");
+
   const navigate = (i) => {
     leaveWorkflow();
     p.stage = i;
     run(() => workflow(false, true))();
   };
-  buttons.forEach((b, i) => (b.onclick = () => navigate(i)));
-  if (focusStage) buttons[index].focus();
+  function drawBoard(sending = false) {
+    const lanes = [
+      t("Pendiente", "To do"),
+      t("En curso", "In progress"),
+      t("Por revisar", "Needs review"),
+      t("Revisada", "Reviewed"),
+    ];
+    const groups = lanes.map(() => []);
+    plan.Steps.forEach((task, i) => {
+      const state = sending && i === index ? "running" : plan.Status[i];
+      const lane =
+        state === "running"
+          ? 1
+          : checks[i].Checked
+            ? 3
+            : state === "received"
+              ? 2
+              : state === "failed" || state === "canceled"
+                ? 0
+                : i === index || checks[i].Note
+                  ? 1
+                  : 0;
+      const owner = state === "running" ? t("IA", "AI") : t("Tú", "You");
+      const detail =
+        state !== "ready"
+          ? stageState(state)
+          : checks[i].Checked
+            ? t("Revisión manual", "Manual review")
+            : i === index
+              ? t("Guía abierta", "Guide open")
+              : checks[i].Note
+                ? t("Con notas", "Notes added")
+                : t("Abrir guía", "Open guide");
+      groups[lane].push(
+        `<button data-step="${i}" aria-pressed="${i === index}"><span>0${i + 1} · ${owner}</span><strong>${esc(task.Title)}</strong><small>${detail}</small></button>`,
+      );
+    });
+    $("#board").innerHTML = lanes
+      .map(
+        (name, n) =>
+          `<section data-lane="${n}"><h3>${name} <span>${groups[n].length}</span></h3>${groups[n].join("")}</section>`,
+      )
+      .join("");
+    all("[data-step]").forEach(
+      (b) =>
+        (b.onclick = () => {
+          if (+b.dataset.step !== index) navigate(+b.dataset.step);
+        }),
+    );
+  }
+  drawBoard();
+  if (focusStage) $('[data-step="' + index + '"]').focus();
   if ($("#nextStage")) $("#nextStage").onclick = () => navigate(index + 1);
   $("#evidence").value = check.Note;
   $("#evidence").oninput = (e) => (check.Note = e.target.value);
   $("#checkedStage").onchange = (e) => {
     check.Checked = e.target.checked;
     $("#checkCount").textContent = progress();
-    buttons[index].querySelector("small").textContent = stepLabel(index);
+    drawBoard();
   };
   $("#planSave").onclick = () => render("work");
   $("#planConfig").onclick = () => {
@@ -194,6 +242,8 @@ async function workflow(restart = false, focusStage = false) {
       if (!current() || workflowTicket !== preview) return;
       $("#sendStage").disabled = true;
       $("#stageStatus").textContent = stageState("running");
+      drawBoard(true);
+      $("#checkedStage").disabled = true;
       $("#cancelStage").focus();
       try {
         const text = await api().SendStage(preview, { ...cfg });

@@ -94,6 +94,12 @@ for (const script of w.document.scripts) {
   assert.equal($("h1").textContent, "Plan supervisado");
   assert.equal(w.document.querySelectorAll("[data-step]").length, 3);
   assert.equal(sends, 0);
+  const lane = (i) =>
+    $('[data-step="' + i + '"]').closest("[data-lane]").dataset.lane;
+  assert.equal(lane(0), "1");
+  assert.equal(lane(1), "0");
+  click("#checkedStage");
+  assert.equal(lane(0), "3");
   click("#checkedStage");
   $("#evidence").value = "local observation";
   $("#evidence").dispatchEvent(new w.Event("input"));
@@ -116,7 +122,11 @@ for (const script of w.document.scripts) {
   assert.equal(sends, 1);
   assert.equal($("#page img"), null);
   assert.ok($(".answer").textContent.includes("<img"));
+  assert.equal(lane(0), "2");
   click("#acceptAdvice");
+  assert.equal(lane(0), "2");
+  click("#checkedStage");
+  assert.equal(lane(0), "3");
   click("#nextStage");
   await wait();
   assert.equal($("#checkedStage").checked, false);
@@ -124,8 +134,10 @@ for (const script of w.document.scripts) {
   await wait();
   click("#sendStage");
   await wait();
+  assert.equal(lane(1), "1");
   click("#cancelStage");
   await wait();
+  assert.equal(lane(1), "0");
   assert.equal(sends, 2);
   assert.equal($(".answer"), null);
   assert.ok(!$("#page").textContent.includes("late result"));

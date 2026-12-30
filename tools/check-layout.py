@@ -5,6 +5,7 @@ from playwright.sync_api import sync_playwright
 url = (pathlib.Path(__file__).resolve().parents[1] / "ui/index.html").as_uri()
 mock = """
 window.go={main:{App:{
+ ReadPlan: async()=>({Generation:1,Steps:["Priorizar","Corregir","Verificar"].map(Title=>({Title,Goal:"Review",Items:["Example"]})),Status:["ready","ready","ready"],Used:0,Limit:3}),
  Language:async()=>"es", English:async()=>({}),
  DisplayPacks:async()=>({}), Workspaces:async()=>[],
  Demo:async()=>({Key:1, Review:{Demo:true,Name:"Atlas",Files:1,Findings:[
@@ -40,9 +41,12 @@ with sync_playwright() as pw:
             page.locator("#github").click()
             assert page.locator("#repoURL").is_visible()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
-            for name in ("home","work","list","fix","inventory","packs","redact","har","settings","help"):
+            for name in ("home","work","list","fix","inventory","packs","redact","har","settings","help","workflow"):
                 page.locator(f"[data-nav={name}]").click()
                 page.wait_for_selector("#page h1")
+                if name=="workflow":
+                    page.locator("#checkedStage").click()
+                    page.wait_for_selector('[data-lane="3"] [data-step="0"]')
                 overflow = page.evaluate("""() => {
                   const root = document.documentElement
                   const aside = document.querySelector('aside')
@@ -50,7 +54,7 @@ with sync_playwright() as pw:
                 }""")
                 if overflow>1:
                     failures.append((width,lang,name,overflow))
-        print("Checked 20 screens",width,height,scale,flush=True)
+        print("Checked 22 screens and two launch views",width,height,scale,flush=True)
         page.close()
     browser.close()
     assert not failures, failures
