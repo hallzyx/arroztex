@@ -3,6 +3,7 @@
 param(
     [Parameter(Mandatory)][string] $Installer,
     [ValidatePattern('^[0-9a-fA-F]{40}$')][string] $Thumbprint,
+    [string] $UpgradeFrom,
     [switch] $AllowUnsignedTest
 )
 $ErrorActionPreference = 'Stop'
@@ -36,6 +37,29 @@ function Invoke-Setup([string] $File) {
 }
 Confirm-ReleaseFile $setup
 $version = (Get-Item -LiteralPath $setup).VersionInfo.FileVersion
+$priorHashes = @{}
+function Confirm-RetainedData {
+    foreach ($entry in $priorHashes.GetEnumerator()) {
+        if ((Get-FileHash -LiteralPath $entry.Key).Hash -ne $entry.Value) {
+            throw 'Profile changed during install or removal'
+        }
+    }
+}
+if ($UpgradeFrom) {
+    if (!$AllowUnsignedTest -or $env:GITHUB_ACTIONS -ne 'true') { throw 'Upgrade fixture is CI only.' }
+    $old = (Resolve-Path -LiteralPath $UpgradeFrom).Path
+    Confirm-ReleaseFile $old
+    Invoke-Setup $old
+    if ((Get-ItemProperty -LiteralPath $reg).DisplayVersion -ne '0.8.0') { throw 'Wrong baseline' }
+    $profileDir = Join-Path $env:LOCALAPPDATA 'ArrozTex'
+    New-Item -ItemType Directory -Path $profileDir | Out-Null
+    foreach ($name in 'projects.sqlite3','display-packs.sqlite3') {
+        $dest = Join-Path $profileDir $name
+        Copy-Item -LiteralPath (Join-Path $env:ARROZTEX_FIXTURE_DIR $name) -Destination $dest
+        $priorHashes[$dest] = (Get-FileHash -LiteralPath $dest).Hash
+    }
+    Write-Host "Baseline 0.8.0 installed with project and pack fixtures"
+}
 foreach ($pass in 1,2) {
     Invoke-Setup $setup
     Confirm-ReleaseFile $app
@@ -47,6 +71,7 @@ foreach ($pass in 1,2) {
     if ((Get-FileHash -LiteralPath $app).Hash -ne (Get-FileHash -LiteralPath (Join-Path $PSScriptRoot '..\dist\ArrozTex.exe')).Hash) {
         throw 'Installed binary differs from the build.'
     }
+    Confirm-RetainedData
     Write-Host "Install pass $pass verified for $version"
 }
 $process = Start-Process -FilePath $app -PassThru
@@ -66,4 +91,8 @@ Invoke-Setup $uninstall
 foreach ($path in @($app,$uninstall,$reg,$link)) {
     if (Test-Path -LiteralPath $path) { throw "Uninstall left $path" }
 }
+Confirm-RetainedData
 Write-Host 'Install, reinstall, desktop startup and uninstall passed.'
+if ($UpgradeFrom) {
+    Write-Host '0.8 upgrade and uninstall preserved both databases.'
+}

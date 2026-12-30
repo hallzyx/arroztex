@@ -2,13 +2,22 @@
 
 # ArrozTex
 
-**0.8.0** · Windows 10/11 x64 and Linux amd64 · English and Spanish · [MIT](LICENSE) · By **ArrozTek**
+**0.9.0** · Windows 10/11 x64 and Linux amd64 · English and Spanish · [MIT](LICENSE) · By **ArrozTek**
 
 ArrozTex helps you review a project or browser capture before sharing it. Open a local copy, follow a signal to its source, and compare your revised copy with the original. An optional AI assistant can turn the results into a prioritized checklist.
 
 Built in Go with Wails. The desktop app runs with embedded SQLite and without Docker, a database server, a dedicated GPU or an AI account.
 
 [Display packs](#display-packs) · [Inventories](#explore-an-inventory) · [Guided review](#guided-review) · [Projects](#projects-and-history) · [Import findings](#import-existing-findings) · [Try the demo](#try-the-demo) · [Redact text](#redact-text-and-json) · [Redact HAR](#redact-a-har-capture) · [Data flow](#data-flow) · [AI providers](#ai-providers) · [Build](#build) · [Signing](#windows-signing) · [Roadmap](#roadmap)
+
+## Release candidate
+
+This release adds F6 navigation between the sidebar and main content, arrow-key navigation in the sidebar, compact layouts and a persistent recovery message after a failed project save. Use Enter or Space to open a category from the map. Back up private data before an upgrade.
+
+- [Performance measurements](docs/performance.md) for five synthetic workloads
+- [Backup and recovery](docs/recovery.md) with compatibility checks from 0.4 through 0.8
+- [Code signing policy and application guide](docs/code-signing.md)
+- [Native installer checks](#native-installation-checks) and [layout runs](https://github.com/hallzyx/arroztex/actions/workflows/layout.yml)
 
 ## Display packs
 
@@ -123,7 +132,7 @@ Even a sequence of methods and status codes can reveal activity. Check what you 
 
 Close ArrozTex before upgrading. Windows setup offers English and Spanish. The application uses the Windows UI language or Linux message locale. Other languages fall back to English. The header selector remembers your preference separately from the installer.
 
-**Builds labeled `unsigned` have no verified Windows publisher.** Check provenance and hashes before installation. Keep platform protections enabled. On Debian-compatible systems, install a trusted build from its download folder with `sudo apt install ./ArrozTex-0.8.0-Linux-amd64.deb`.
+**Builds labeled `unsigned` have no verified Windows publisher.** Check provenance and hashes before installation. Keep platform protections enabled. On Debian-compatible systems, install a trusted build from its download folder with `sudo apt install ./ArrozTex-0.9.0-Linux-amd64.deb`.
 
 ## Data flow
 
@@ -208,6 +217,8 @@ Use Go 1.27.5 and the dependencies pinned in [go.mod](go.mod). Windows requires 
 
 For the optional UI smoke test, use Node.js 24 with jsdom 31.3.0 installed in your test environment. Run `node tests/ui.cjs`, `node tests/workflow.cjs`, `node tests/redact.cjs`, `node tests/inventory.cjs` and `node tests/packs.cjs` to exercise both languages, comparison and consent with a mock desktop bridge.
 
+For release checks use `sh tools/notices.sh` and `sh tools/check-history.sh` on Linux with full Git history. For viewport tests run `python3 tools/check-layout.py` with Playwright and Chrome installed. The browser uses a synthetic desktop bridge and blocks HTTP requests.
+
 ### Windows PowerShell
 
 With Go and NSIS on PATH, run the following from the repository root for an unsigned development installer.
@@ -247,21 +258,21 @@ The thumbprint selects the certificate. SignTool uses SHA-256 for file signature
 
 ### Native installation checks
 
-The [native workflow](.github/workflows/native.yml) builds unsigned development packages for Windows Server 2022 and Ubuntu 24.04 on packaging changes. Inspect [job results](https://github.com/hallzyx/arroztex/actions/workflows/native.yml) for the exact commit. It checks installation, a second installation, native window startup and removal. Reinstallation of the same release is distinct from upgrading an older release. Windows 10 and 11 still need their own test matrix.
+The [native workflow](.github/workflows/native.yml) builds unsigned development packages for Windows Server 2022 and Ubuntu 24.04 on packaging changes. Inspect [job results](https://github.com/hallzyx/arroztex/actions/workflows/native.yml) for the exact commit. It checks installation, a second installation, native window startup and removal. CI builds the previous 0.8.0 release from a pinned commit and upgrades it in place. It checks that project and display pack databases remain byte-identical across the upgrade and removal. Windows 10 and 11 still need their own test matrix.
 
 For a signed build, run the following on a **disposable Windows profile** containing the build outputs. The test installs the app twice, checks publisher identity and timestamps on the installer, installed app and uninstaller, checks registration, opens and closes the app, then uninstalls it. The script refuses to touch an existing installation.
 
 ```powershell
-.\packaging\test-windows.ps1 -Installer .\dist\ArrozTex-0.8.0-Windows-x64.exe -Thumbprint 'REPLACE_WITH_YOUR_CERTIFICATE_THUMBPRINT'
+.\packaging\test-windows.ps1 -Installer .\dist\ArrozTex-0.9.0-Windows-x64.exe -Thumbprint 'REPLACE_WITH_YOUR_CERTIFICATE_THUMBPRINT'
 ```
 
 Windows displays the identity established by the certificate issuer. Changing company metadata cannot establish publisher trust. A trusted signature alone does not guarantee the absence of [SmartScreen warnings](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation). Keep system protections enabled.
 
 ## Roadmap
 
-**0.8.0** adds local display packs and native installer checks. Next is [0.9.0 release readiness](https://github.com/hallzyx/arroztex/issues/5).
+**0.9.0** is a release candidate. The remaining 1.0 checks include Windows 10 and 11, production signing and an authorized provider test.
 
-Read the [maintainer handoff](HANDOFF.md), [roadmap through 1.0](ROADMAP.md) and [0.8 acceptance checks](https://github.com/hallzyx/arroztex/issues/4) before starting a new milestone.
+Read the [maintainer handoff](HANDOFF.md), [roadmap through 1.0](ROADMAP.md) and [0.9 acceptance checks](https://github.com/hallzyx/arroztex/issues/5) before starting a new milestone.
 
 ## Contributing
 

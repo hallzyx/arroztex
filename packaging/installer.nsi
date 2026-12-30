@@ -1,7 +1,7 @@
 Unicode true
 !include "MUI2.nsh"
 !include "x64.nsh"
-!define VER "0.8.0"
+!define VER "0.9.0"
 !define REG "Software\Microsoft\Windows\CurrentVersion\Uninstall\ArrozTex"
 Name "ArrozTex ${VER}"
 !ifdef SIGNER

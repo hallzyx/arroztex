@@ -1,0 +1,34 @@
+package main
+
+import (
+	"os"
+	"testing"
+)
+
+// Compiled only in the isolated 0.8 checkout on disposable CI machines.
+func TestSeedUpgrade(t *testing.T) {
+	dir := os.Getenv("ARROZTEX_FIXTURE_DIR")
+	if os.Getenv("GITHUB_ACTIONS") != "true" || dir == "" {
+		t.Fatal("disposable CI profile required")
+	}
+	if e := os.Mkdir(dir, 0700); e != nil {
+		t.Fatal(e)
+	}
+	a := new(App)
+	a.store.dir = dir
+	defer a.store.close()
+	id, e := a.SaveWorkspace(0, "Upgrade fixture")
+	if e != nil {
+		t.Fatal(e)
+	}
+	if e = a.SaveReview(id, a.Demo().Key, 0, ReviewMeta{Done: []int{0}}); e != nil {
+		t.Fatal(e)
+	}
+	v, e := a.PreviewPack(true, "en")
+	if e != nil {
+		t.Fatal(e)
+	}
+	if _, e = a.ChangePack("activate", "", v.Ticket, v.Digest); e != nil {
+		t.Fatal(e)
+	}
+}

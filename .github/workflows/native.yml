@@ -15,6 +15,12 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Check out the previous release separately
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: 70f54905f7bfa4ded24614ef3d48b3ba3f536699
+          path: previous
       - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5
         with:
           go-version-file: go.mod
@@ -29,9 +35,18 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw 'NSIS install failed' }
           }
           $env:Path = "$nsis;$env:Path"
+          $env:ARROZTEX_FIXTURE_DIR = Join-Path $env:RUNNER_TEMP 'fixture08'
+          .\previous\packaging\windows.ps1
+          Copy-Item packaging\seed_test.go.txt previous\seed_test.go
+          Push-Location previous
+          try {
+            go test -count=1 -run '^TestSeedUpgrade$' .
+            if ($LASTEXITCODE -ne 0) { throw 'Fixture generation failed.' }
+          } finally { Pop-Location }
+          $old = Get-Item previous\dist\*-Windows-x64-unsigned.exe
           .\packaging\windows.ps1
           $file = Get-Item dist\*-Windows-x64-unsigned.exe
-          .\packaging\test-windows.ps1 -Installer $file.FullName -AllowUnsignedTest
+          .\packaging\test-windows.ps1 -Installer $file.FullName -AllowUnsignedTest -UpgradeFrom $old.FullName
           Write-Host "Tested SHA256 $((Get-FileHash $file.FullName).Hash)"
       - name: Keep the tested Windows-unsigned installer
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -49,6 +64,12 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Check out the previous release separately
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+          ref: 70f54905f7bfa4ded24614ef3d48b3ba3f536699
+          path: previous
       - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5
         with:
           go-version-file: go.mod
@@ -58,19 +79,41 @@ jobs:
           set -euo pipefail
           sudo apt-get update
           sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev xvfb xauth x11-utils
-          go mod verify
+          sh tools/notices.sh
+          export ARROZTEX_FIXTURE_DIR="$RUNNER_TEMP/fixture08"
+          export XDG_CONFIG_HOME="$RUNNER_TEMP/config-test"
+          cp packaging/seed_test.go.txt previous/seed_test.go
+          (
+            cd previous
+            go test -count=1 -tags webkit2_41 -run '^TestSeedUpgrade$' .
+            mkdir -p dist
+            go build -buildvcs=false -trimpath -tags production,webkit2_41 -ldflags="-s -w" -o dist/arroztex .
+            sh packaging/linux.sh
+            sudo apt-get install -y ./dist/*-Linux-amd64.deb
+          )
+          test "$(dpkg-query -W -f='${Version}' arroztex)" = 0.8.0
+          mkdir -p "$XDG_CONFIG_HOME"
+          cp -r "$ARROZTEX_FIXTURE_DIR" "$XDG_CONFIG_HOME/ArrozTex"
+          check_profile() {
+            for f in projects.sqlite3 display-packs.sqlite3; do
+              cmp "$ARROZTEX_FIXTURE_DIR/$f" "$XDG_CONFIG_HOME/ArrozTex/$f"
+            done
+          }
           go test -race -tags webkit2_41 ./...
           mkdir -p dist
           go build -buildvcs=false -trimpath -tags production,webkit2_41 -ldflags="-s -w" -o dist/arroztex .
           sh packaging/linux.sh
           sudo apt-get install -y ./dist/*-Linux-amd64.deb
           cmp dist/arroztex /usr/bin/arroztex
+          check_profile
           xvfb-run -a sh packaging/test-linux-window.sh
           sudo dpkg -i ./dist/*-Linux-amd64.deb
           cmp dist/arroztex /usr/bin/arroztex
           sudo apt-get remove -y arroztex
           test ! -e /usr/bin/arroztex
           test ! -e /usr/share/applications/arroztex.desktop
+          check_profile
+          echo "0.8 upgrade and uninstall preserved both databases"
           sha256sum dist/*-Linux-amd64.deb
       - name: Keep the tested Linux installer
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
