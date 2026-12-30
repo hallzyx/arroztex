@@ -254,8 +254,8 @@ function inventoryMap(b) {
       n.ID,
     )}</select></div>
  <p class="small">${t("Usa las flechas del selector o Tab y Enter para seguir una relación.", "Use the selector arrows or Tab and Enter to follow an edge.")}</p>
- <div class="invGraph">${branch(n.Incoming || [], "left", t("Dependen de él", "Used by"))}<span aria-hidden="true">→</span>
- <div class="invCenter"><strong>${esc(componentTitle(n))}</strong><div>${esc(n.Version || "—")}</div><small>${esc(componentTags(n))}</small></div><span aria-hidden="true">→</span>
+ <div class="invGraph">${branch(n.Incoming || [], "left", t("Dependen de él", "Used by"))}<span aria-hidden="true">${n.Incoming?.length ? "→" : ""}</span>
+ <div class="invCenter"><strong>${esc(componentTitle(n))}</strong><div>${esc(n.Version || "—")}</div><small>${esc(componentTags(n))}</small></div><span aria-hidden="true">${n.Outgoing?.length ? "→" : ""}</span>
  ${branch(n.Outgoing || [], "right", t("Depende de", "Depends on"))}</div>`;
   $("#invFocus").onchange = (e) => showNode(b, +e.target.value);
   all("[data-neighbor]").forEach(

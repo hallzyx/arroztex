@@ -1,26 +1,26 @@
 # ArrozTex maintainer handoff
 
-**Current checkpoint** · 0.6.0 complete on main. Start **07.1** in [issue #3](https://github.com/hallzyx/arroztex/issues/3). Review the [roadmap](ROADMAP.md) before choosing fixtures.
+**Current checkpoint** · 0.7.0 complete on main. Begin **08.1** in [issue #4](https://github.com/hallzyx/arroztex/issues/4). Read the [roadmap](ROADMAP.md) and check the verified commits in [issue #3](https://github.com/hallzyx/arroztex/issues/3).
 
 ## Last completed milestones
 
 | Commit | Change |
 | --- | --- |
-| `c6a1c5d` | 0.5 supervised AI workflows and local evidence |
-| `8d14dd2` | Deterministic, versioned field replacement for text and JSON |
-| `37b1729` | Bilingual masked preview and rejection |
-| `358972f` | Single-use approval, native destination picker and exclusive creation |
-| `eeae9bb` | Output identity, read-back, before/after review and manual evidence |
+| `4b25062` | 0.6 masked local copies, verification and manual evidence |
+| `c909a4f` | Limited CycloneDX JSON 1.5 and 1.6 importer |
+| `1ee44f2` | Directed edges, ambiguity, isolation and cyclic groups |
+| `2c0e518` | Bilingual table, focus graph, native file picker and demos |
+| `8963442` | Exact identity comparison and counts-only TXT export |
 
-Find the 0.6 release SHA with `git log -1 --format=%H --grep='^chore(release): prepare ArrozTex 0.6.0' origin/main`. Confirm the verified commits in [issue #2](https://github.com/hallzyx/arroztex/issues/2).
+Find the release SHA with `git log -1 --format=%H --grep='^chore(release): prepare ArrozTex 0.7.0' origin/main`.
 
-**Start 07.1 here** · Document a small supported subset of CycloneDX JSON. Create a pure Go parser and synthetic fixtures in new inventory files. Begin with a root component, two dependencies and one dangling reference. Decide and test explicit limits before parsing larger fixtures. Preserve duplicate IDs as ambiguous, report omissions and reject unsupported versions clearly. Use `imports.go` for bounded input patterns. Keep inventories separate from rule findings and keep them in memory. Start without a desktop bridge. In 07.2 handle graph traversal, then add a separate local file picker and view in 07.3. Do not resolve links, download schemas or packages, run commands or send inventory data to providers.
+**Start 08.1 here** · Write a small data-only pack contract in English under docs and a synthetic bilingual example. Use version 1, a pack ID, display metadata and maps of labels, categories and report presentation fields. Document limits and migration behavior. Start with a pure Go decoder, test invalid UTF-8, duplicate keys, unsupported versions, oversized inputs and unknown fields. Reserve the built-in namespace. No bridge, storage or rendering in the first milestone. Check the issue for 08.2 through 08.5. Pack labels must never replace permission prompts or alter review decisions.
 
-**0.6 boundaries** · `redact.go` owns the fixed fields, byte ranges and versioned digests. `redact_desktop.go` owns native selection and the in-memory draft. `copy_save.go` consumes approvals before the dialog and uses exclusive creation. `copy_verify.go` reopens the file and creates a randomly paired review only on success. `ui/redact.js` handles masked previews and notes. No changes to model tools or automatic file edits. Unmatched content may still be sensitive.
+**0.7 boundaries** · Read the [inventory contract](docs/inventory.md). The parser in `inventory.go` bounds all fields, including ignored metadata. `inventory_graph.go` resolves only unique references. `inventory_desktop.go` holds two immutable inventories under the app mutex. `inventory_compare.go` checks session keys and regenerates the preview after the native dialog. `ui/inventory.js` only renders local data. Inventories are separate from reports, AI and SQLite. Both the demo and local inputs use the same importer. Do not turn imported links, labels or model output into actions.
 
-**Compatibility** · The SQLite schema and snapshot version stay at 1. New optional fields store a random copy pair ID, count and user-authored note. Older snapshots decode with zero values. `plan.go`, `stages.go` and `workflow.go` own guided review. Retain the separate approval, cancellation and request limits. Never serialize notes, file content or project names into a provider request.
+**Compatibility** · Existing review snapshots stay at version 1. Preserve opt-in storage and per-stage approvals. The bounded regular-file reader in `redact_desktop.go` is shared by inventory import and redaction. Re-run both suites if changing it.
 
-**0.6 verification** · Go race tests, module verification, vet for Linux and Windows, three mocked desktop suites, Linux build and Windows cross-build. Extract and compare packaged files with the build outputs. Native installation, authenticated provider use and trusted Windows signing remain open checks.
+**0.7 verification** · Module verification, 46 Go tests under the race detector, vet for Linux and Windows and four mocked UI suites. The release process cross-builds for Windows and extracts both packages to compare binaries and documentation. Native desktop and installation tests still need a desktop environment. Authenticated provider use and trusted Windows signing remain open checks.
 
 ## Resume without chat history
 
@@ -50,6 +50,7 @@ GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go vet -tags production ./...
 node tests/ui.cjs
 node tests/workflow.cjs
 node tests/redact.cjs
+node tests/inventory.cjs
 ```
 
 For releases update the README, notices, UI, HAR creator, NSIS, PowerShell, Windows manifest and version resources, and Linux package together. Extract packages, compare binaries, verify SHA-256 and test install, upgrade and removal on clean systems when available. Report unsigned artifacts explicitly. Never commit keys, real captures, private databases or installers.

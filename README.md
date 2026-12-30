@@ -2,13 +2,25 @@
 
 # ArrozTex
 
-**0.6.0** · Windows 10/11 x64 and Linux amd64 · English and Spanish · [MIT](LICENSE) · By **ArrozTek**
+**0.7.0** · Windows 10/11 x64 and Linux amd64 · English and Spanish · [MIT](LICENSE) · By **ArrozTek**
 
 ArrozTex helps you review a project or browser capture before sharing it. Open a local copy, follow a signal to its source, and compare your revised copy with the original. An optional AI assistant can turn the results into a prioritized checklist.
 
 Built in Go with Wails. The desktop app runs with embedded SQLite and without Docker, a database server, a dedicated GPU or an AI account.
 
-[Guided review](#guided-review) · [Projects](#projects-and-history) · [Import findings](#import-existing-findings) · [Try the demo](#try-the-demo) · [Redact text](#redact-text-and-json) · [Redact HAR](#redact-a-har-capture) · [Data flow](#data-flow) · [AI providers](#ai-providers) · [Build](#build) · [Signing](#windows-signing) · [Roadmap](#roadmap)
+[Inventories](#explore-an-inventory) · [Guided review](#guided-review) · [Projects](#projects-and-history) · [Import findings](#import-existing-findings) · [Try the demo](#try-the-demo) · [Redact text](#redact-text-and-json) · [Redact HAR](#redact-a-har-capture) · [Data flow](#data-flow) · [AI providers](#ai-providers) · [Build](#build) · [Signing](#windows-signing) · [Roadmap](#roadmap)
+
+## Explore an inventory
+
+Use **Inventories** (**Inventarios** in Spanish) to inspect an existing CycloneDX JSON 1.5 or 1.6 file. The two slots are local to this session. Opening a file here never installs packages, contacts a provider, executes input or saves a project snapshot.
+
+1. Select **Demo A**. Expect five components, four resolved edges, one isolated node, one cyclic group and one unresolved edge. Filter the table for components in cycles and open Canvas.
+2. In **Graph**, follow Canvas → Slate → Canvas. Arrows point to dependencies. Use the focus selector to reach disconnected components. Tab and Enter follow links. Each side shows up to four neighbors at a time. **More** cycles through them.
+3. Load **Demo B** and select **Compare A → B**. Expect one addition, one removal, two different versions and two matching versions. Select any local ID to open its graph. The comparison groups by exact type, group and name. Repeated identities or missing versions in matched pairs require manual review.
+4. Choose **Preview counts** to inspect the complete summary. Save to a new TXT file only after reviewing the counts and omissions. The app reopens the file to verify it. Names, paths, package URLs, raw references and version strings stay out of the summary.
+5. For a real comparison, open two local files. Demo and real data cannot be compared together. Replacing or closing a slot discards its inventory. Other open reviews stay available.
+
+Inputs are limited to 4 MiB, 2,000 components and 10,000 relationship entries. The graph reflects the supplied declarations. Gaps can hide dependencies. See the [inventory contract](docs/inventory.md) for the accepted subset, omissions and identity rules.
 
 ## Try the demo
 
@@ -103,7 +115,7 @@ Even a sequence of methods and status codes can reveal activity. Check what you 
 
 Close ArrozTex before upgrading. Windows setup offers English and Spanish. The application uses the Windows UI language or Linux message locale. Other languages fall back to English. The header selector remembers your preference separately from the installer.
 
-**Builds labeled `unsigned` have no verified Windows publisher.** Check provenance and hashes before installation. Keep platform protections enabled. On Debian-compatible systems, install a trusted build from its download folder with `sudo apt install ./ArrozTex-0.6.0-Linux-amd64.deb`.
+**Builds labeled `unsigned` have no verified Windows publisher.** Check provenance and hashes before installation. Keep platform protections enabled. On Debian-compatible systems, install a trusted build from its download folder with `sudo apt install ./ArrozTex-0.7.0-Linux-amd64.deb`.
 
 ## Data flow
 
@@ -111,6 +123,11 @@ Close ArrozTex before upgrading. Windows setup offers English and Spanish. The a
 flowchart TD
   A[User-selected file] --> B[Bounded reader]
   B --> C[Local rules and HAR checks]
+  B --> IA[Inventory A or B]
+  IA --> IG[Table and dependency graph]
+  IA --> IC[Compare local identities]
+  IC --> IP[Preview aggregate counts]
+  IP -->|Explicit save| IT[Verify new TXT file]
   C --> D[In-memory reviews]
   B --> P[Existing SARIF or JSON report]
   P --> D
@@ -140,6 +157,7 @@ flowchart TD
 
 | Component | Responsibility |
 | --- | --- |
+| [inventory.go](inventory.go), [inventory_graph.go](inventory_graph.go), [inventory_desktop.go](inventory_desktop.go) and [inventory_compare.go](inventory_compare.go) | Parse bounded CycloneDX documents, explore dependencies, compare identities and export counts. |
 | [review.go](review.go) | Nine rules for secrets, session data, permissions, suspicious instructions, invisible characters and installation behavior. Structured HAR header and cookie checks. |
 | [har.go](har.go) and [har_desktop.go](har_desktop.go) | Rebuild a capture using only approved metadata and verify the output locally. |
 | [redact.go](redact.go), [redact_desktop.go](redact_desktop.go), [copy_save.go](copy_save.go) and [copy_verify.go](copy_verify.go) | Generate masked proposals, consume approval, create and verify a separate copy. |
@@ -175,7 +193,7 @@ ArrozTex adds `/chat/completions`. The request includes the model, a fixed task,
 
 Use Go 1.27.5 and the dependencies pinned in [go.mod](go.mod). Windows requires NSIS 3 with Unicode support. Linux needs a C compiler, GTK 3 and WebKitGTK 4.1 development packages, pkg-config and dpkg-deb.
 
-For the optional UI smoke test, use Node.js 24 with jsdom 31.3.0 installed in your test environment. Run `node tests/ui.cjs`, `node tests/workflow.cjs` and `node tests/redact.cjs` to exercise both languages, comparison and consent with a mock desktop bridge.
+For the optional UI smoke test, use Node.js 24 with jsdom 31.3.0 installed in your test environment. Run `node tests/ui.cjs`, `node tests/workflow.cjs`, `node tests/redact.cjs` and `node tests/inventory.cjs` to exercise both languages, comparison and consent with a mock desktop bridge.
 
 ### Windows PowerShell
 
@@ -216,9 +234,9 @@ The thumbprint selects the certificate. SignTool uses SHA-256 for file signature
 
 ## Roadmap
 
-**0.6.0** adds masked previews, explicit approval and verification of text and JSON copies. Next is [0.7.0 offline dependency inventories](https://github.com/hallzyx/arroztex/issues/3).
+**0.7.0** adds offline inventories, keyboard-accessible dependency views and comparison summaries. Next is [0.8.0 data-only packs](https://github.com/hallzyx/arroztex/issues/4).
 
-Read the [maintainer handoff](HANDOFF.md), [roadmap through 1.0](ROADMAP.md) and [0.6 acceptance checks](https://github.com/hallzyx/arroztex/issues/2) before starting a new milestone.
+Read the [maintainer handoff](HANDOFF.md), [roadmap through 1.0](ROADMAP.md) and [0.7 acceptance checks](https://github.com/hallzyx/arroztex/issues/3) before starting a new milestone.
 
 ## Contributing
 

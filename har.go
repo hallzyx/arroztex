@@ -111,7 +111,7 @@ func (c *Capture) build(opts HAROptions) ([]byte, HARPreview, error) {
 		return nil, p, errors.New("No se puede generar esta copia HAR.")
 	}
 	var buf bytes.Buffer
-	buf.WriteString(`{"log":{"version":"1.2","creator":{"name":"ArrozTex","version":"0.6.0"},"entries":[`)
+	buf.WriteString(`{"log":{"version":"1.2","creator":{"name":"ArrozTex","version":"0.7.0"},"entries":[`)
 	for i, row := range c.rows {
 		if i > 0 {
 			buf.WriteByte(',')

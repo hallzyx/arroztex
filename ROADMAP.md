@@ -46,13 +46,13 @@ Start with the [maintainer handoff](HANDOFF.md). Versions after the latest compl
 
 ## 0.7.0 · Offline dependency and architecture views
 
-[Issue #3](https://github.com/hallzyx/arroztex/issues/3) · Start **07.1** with a pure Go parser, fixture limits and a documented subset.
+[Issue #3](https://github.com/hallzyx/arroztex/issues/3) · Delivered for a [documented subset](docs/inventory.md) of CycloneDX JSON.
 
 - [x] 07.1 Bound and normalize a local CycloneDX JSON inventory.
 - [x] 07.2 Map dependencies, ambiguity, disconnected nodes and cycles.
 - [x] 07.3 Build accessible, bilingual table and graph views.
 - [x] 07.4 Compare inventories and preview an aggregate-only export.
-- [ ] 07.5 Verify packages, document limits and prepare the next handoff.
+- [x] 07.5 Verify packages, document limits and prepare the next handoff.
 
 1. Import bounded local SBOMs, starting with CycloneDX JSON. Normalize components and edges without fetching packages or remote references.
 2. Add keyboard-navigable graph and table views. Show versions, provenance, disconnected nodes, duplicates and cycles.
@@ -61,6 +61,14 @@ Start with the [maintainer handoff](HANDOFF.md). Versions after the latest compl
 **Exit test** · Use cyclic, sparse, malformed and large fixtures. Both views must agree on counts and support Spanish and English without network access.
 
 ## 0.8.0 · Declarative extensions
+
+[Issue #4](https://github.com/hallzyx/arroztex/issues/4) · Begin **08.1** with an offline decoder and fixtures.
+
+- [ ] 08.1 Document the bounded pack format, versioning, sample and migration rules.
+- [ ] 08.2 Enforce namespace isolation and reject executable or external directives.
+- [ ] 08.3 Preview bilingual labels, provenance, digest and scope without activation.
+- [ ] 08.4 Implement explicit enablement, disable, rollback and removal with restart tests.
+- [ ] 08.5 Run offline checks, verify packages and prepare the 0.9 handoff.
 
 1. Version a data-only schema for localized labels, categories and report mappings. Publish an example and migration guide.
 2. Preview a pack and its provenance, require explicit enablement and support disable, rollback and deletion. Isolate pack IDs from built-in rules.
