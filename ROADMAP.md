@@ -80,7 +80,7 @@ Start with the [maintainer handoff](HANDOFF.md). Versions after the latest compl
 
 [Issue #5](https://github.com/hallzyx/arroztex/issues/5) · Begin **09.1** with reproducible benchmarks and a recorded environment.
 
-- [ ] 09.1 Measure CPU time, memory and allocation costs for synthetic workloads.
+- [x] 09.1 Measure CPU time, memory and allocation costs for synthetic workloads.
 - [ ] 09.2 Test migrations, backups, cancellation, disk exhaustion and interrupted writes.
 - [ ] 09.3 Verify keyboard navigation, scaling, languages, privacy and dependency notices.
 - [ ] 09.4 Record native Linux and Windows installation, upgrade and removal evidence. Check publisher status separately.

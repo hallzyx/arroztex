@@ -27,14 +27,17 @@ func TestInventoryGraph(t *testing.T) {
 	}
 }
 
-func TestLargestInventoryRing(t *testing.T) {
+func inventoryRing() []byte {
 	var nodes, edges []string
 	for i := 0; i < inventoryNodes; i++ {
 		nodes = append(nodes, fmt.Sprintf(`{"name":"n%d","type":"library","bom-ref":"%d"}`, i, i))
 		edges = append(edges, fmt.Sprintf(`{"ref":"%d","dependsOn":["%d"]}`, i, (i+1)%inventoryNodes))
 	}
 	data := fmt.Sprintf(`{"bomFormat":"CycloneDX","specVersion":"1.6","components":[%s],"dependencies":[%s]}`, strings.Join(nodes, ","), strings.Join(edges, ","))
-	b, e := inventoryGraph([]byte(data))
+	return []byte(data)
+}
+func TestLargestInventoryRing(t *testing.T) {
+	b, e := inventoryGraph(inventoryRing())
 	if e != nil || b.Stats != (GraphStats{Edges: inventoryNodes, Clusters: 1, Cycles: 1}) {
 		t.Fatal(b.Stats, e)
 	}
