@@ -1,0 +1,68 @@
+"use strict";
+let copyPreview = null,
+  copyEpoch = 0;
+function leaveCopy() {
+  copyEpoch++;
+  const old = copyPreview;
+  copyPreview = null;
+  if (old?.Ticket)
+    api()
+      .RejectCopy(old.Ticket)
+      .catch(() => {});
+}
+function copyView() {
+  const draft = copyPreview;
+  page.innerHTML = `<div class="heading"><div><h1>${t("Limpiar texto", "Redact text")}</h1><p>${t("Un archivo por vez · Procesamiento local", "One file at a time · Local processing")}</p></div>
+ <span class="pill green">${t("Sin IA", "Offline")}</span></div><div id="copyContent"></div>`;
+  const host = $("#copyContent");
+  if (!draft) {
+    host.innerHTML = `<div class="panel copyIntro"><h2>${t("Prepara una copia sin exponer los valores", "Prepare a copy with masked values")}</h2>
+ <p>${t("Selecciona un archivo UTF-8 de hasta 3 MiB. Se revisarán claves conocidas de acceso y sesión. Verás todos los cambios antes de guardar.", "Choose one UTF-8 file up to 3 MiB. Known credential and session fields are checked. Review every change before saving.")}</p>
+ <div class="cols"><div class="info"><strong>JSON</strong><br>${t("Objetos y listas anidados. Se sustituye el valor completo del campo, incluidos sus elementos.", "Nested objects and arrays. A matching field is replaced in full, including any children.")}</div>
+ <div class="info"><strong>TXT · ENV · INI · CFG · CONF · LOG · PROPERTIES</strong><br>${t("Campos de una línea con signo igual o dos puntos. Se sustituye el resto de esa línea, incluidos comentarios.", "Single-line fields using = or a colon. The rest of each matching line is replaced, including comments.")}</div></div>
+ <div class="tools gap"><button class="primary" id="openCopy">${t("Elegir archivo", "Choose file")}</button><button id="demoCopy">${t("Probar con datos ficticios", "Try synthetic data")}</button></div>
+ <p class="small">${t("Usa la copia para revisión. El contenido sin coincidencias se conserva y puede incluir datos privados.", "Use the copy for review. Unmatched content is retained and may contain private data.")}</p></div>`;
+    const open = (demo) =>
+      run(async () => {
+        const epoch = ++copyEpoch;
+        const buttons = all("#copyContent button");
+        buttons.forEach((b) => (b.disabled = true));
+        try {
+          const p = await api().PreviewCopy(demo, lang);
+          if (!p?.Ticket) return;
+          if (epoch !== copyEpoch || !host.isConnected) {
+            await api().RejectCopy(p.Ticket);
+            return;
+          }
+          copyPreview = p;
+          copyView();
+        } finally {
+          buttons.forEach((b) => (b.disabled = false));
+        }
+      });
+    $("#openCopy").onclick = open(false);
+    $("#demoCopy").onclick = open(true);
+    return;
+  }
+  const count = draft.Edits.length;
+  const fieldTitle = (e) =>
+    e.Reason === "session"
+      ? t("Datos de sesión", "Session data")
+      : t("Posible secreto", "Possible secret");
+  host.innerHTML = `<div class="panel">
+ <div class="line"><h2>${draft.Demo ? "DEMO · " : ""}${draft.JSON ? "JSON" : "TXT"} · ${count} ${t("cambios propuestos", "proposed changes")}</h2>
+ <button id="rejectCopy">${count ? t("Descartar", "Discard") : t("Volver", "Back")}</button></div>
+ ${
+   count
+     ? `<p>${t("Los nombres de campo están normalizados. Se ocultan valores y texto circundante.", "Field names are normalized. Values and surrounding text are hidden.")}</p>
+ <div class="diffScroll" tabindex="0"><table class="copyDiff"><thead><tr><th>${t("Línea", "Line")}</th><th>${t("Campo y motivo", "Field and reason")}</th><th>${t("Antes", "Before")}</th><th>${t("Después", "After")}</th></tr></thead>
+ <tbody>${draft.Edits.map((e) => `<tr><td>${e.Line}</td><td><code>${esc(e.Field)}</code><small>${fieldTitle(e)}</small></td><td class="Alta"><span aria-hidden="true">••••••••</span> <small>${t("Oculto", "Hidden")}</small></td><td class="green"><code>[REDACTED]</code></td></tr>`).join("")}</tbody></table></div>
+ <p class="notice">${t("Se conservan los demás datos. Revisa la copia antes de compartirla. El original no se modifica.", "Other data is retained. Review the copy before sharing. The source stays unchanged.")}</p><div id="copyActions"></div>`
+     : `<p role="status">${t("Ningún campo admitido requiere cambios. Esto no garantiza que el archivo esté libre de datos privados.", "No supported field needs changes. This does not guarantee the file is free of private data.")}</p>`
+ }
+ </div>`;
+  $("#rejectCopy").onclick = () => {
+    leaveCopy();
+    copyView();
+  };
+}

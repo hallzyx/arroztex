@@ -13,14 +13,15 @@ import (
 )
 
 type App struct {
-	flows    map[int]*flow
-	links    map[int]map[int]int
-	sequence int
-	store    storage
-	ctx      context.Context
-	mu       sync.Mutex
-	reports  map[int]Report
-	next     int
+	copyDraft *copySession
+	flows     map[int]*flow
+	links     map[int]map[int]int
+	sequence  int
+	store     storage
+	ctx       context.Context
+	mu        sync.Mutex
+	reports   map[int]Report
+	next      int
 }
 type Project struct {
 	Key    int

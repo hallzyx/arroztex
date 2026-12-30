@@ -900,3 +900,47 @@ select {
     font-size: 12px;
   }
 }
+.copyIntro p {
+  max-width: 74ch;
+}
+.diffScroll {
+  max-height: 44vh;
+  overflow: auto;
+  outline-color: var(--green);
+}
+.copyDiff {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+  font-size: 13px;
+}
+.copyDiff th {
+  position: sticky;
+  top: 0;
+  background: var(--bg);
+  color: var(--muted);
+  font-weight: 550;
+}
+.copyDiff th,
+.copyDiff td {
+  padding: 12px 14px;
+  border-bottom: 1px solid var(--line);
+}
+.copyDiff small {
+  display: block;
+  margin-top: 3px;
+}
+.copyDiff code {
+  font-size: 13px;
+}
+@media (max-height: 780px) {
+  aside {
+    padding-top: 9px;
+  }
+  nav button {
+    padding-block: 6px;
+  }
+  .sessions {
+    min-height: 68px;
+  }
+}

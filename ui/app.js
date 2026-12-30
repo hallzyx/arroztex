@@ -12,6 +12,7 @@ const esc = (s) =>
       ],
   );
 const icons = {
+  redact: "M4 4h16M4 9h9M4 14h16v5H4zM7 16.5h10",
   workflow: "M3 5l2 2 4-4M12 5h9M3 13l2 2 4-4M12 13h9M3 21h6M12 21h9",
   work: "M3 6V4h7l2 3h9v13H3zM3 10h18",
   har: "M12 2 3 6v6q0 6 9 10 9-4 9-10V6zM8 12l3 3 5-6",
@@ -162,6 +163,7 @@ function goList(idx = -1, lev = "", ar = "") {
   render("list");
 }
 function render(v) {
+  if (view === "redact" && v !== "redact") leaveCopy();
   if (view === "workflow") leaveWorkflow();
   if (v !== "settings") returnToWorkflow = false;
 
@@ -170,6 +172,7 @@ function render(v) {
   window.scrollTo(0, 0);
   if (v === "work") return run(workspaceView)();
   if (v === "help") return help();
+  if (v === "redact") return copyView();
   if (v === "har") return harView();
   if (v === "settings") return settings();
   if (!cur) {
@@ -559,6 +562,14 @@ function errorMessage(e) {
         "Request canceled. Response discarded.",
       "Ya hay una consulta en curso para esta revisión.":
         "A request is already running for this review.",
+      "Usa un archivo local normal sin enlaces ni rutas relativas.":
+        "Choose a regular local file without links or relative paths.",
+      "Formato no admitido o ambiguo. Usa JSON o campos de una línea en texto UTF-8 de hasta 3 MiB.":
+        "Unsupported or ambiguous input. Use JSON or single-line UTF-8 fields up to 3 MiB.",
+      "La propuesta supera 500 cambios o el tamaño permitido.":
+        "Proposal exceeds 500 edits or the size limit.",
+      "La propuesta caducó o el archivo cambió. Vuelve a abrirlo.":
+        "The proposal expired or the file changed. Reopen it.",
       "Revisiones incompatibles.": "Incompatible reviews.",
       "No se pudo acceder a los proyectos locales.":
         "Cannot access local projects.",
