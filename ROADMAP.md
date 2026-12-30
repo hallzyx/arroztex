@@ -30,7 +30,7 @@ Start with the [maintainer handoff](HANDOFF.md). Versions after the latest compl
 
 ## 0.6.0 · Review proposed changes
 
-[Issue #2](https://github.com/hallzyx/arroztex/issues/2) · Next task **06.1**, a local proposal contract and synthetic tests.
+[Issue #2](https://github.com/hallzyx/arroztex/issues/2) · Delivered for text and JSON. See [supported fields and limitations](README.md#redact-text-and-json).
 
 1. Define a local change proposal with source identity, expected version, rationale and a reversible before/after view. Begin with synthetic configuration and redaction examples.
 2. Show a diff, reject stale proposals, require explicit per-file approval and write only a fresh copy. Never run generated code or shell instructions.
@@ -42,9 +42,17 @@ Start with the [maintainer handoff](HANDOFF.md). Versions after the latest compl
 - [x] 06.2 Bilingual masked diff and rejection.
 - [x] 06.3 Single-use approval and exclusive copy creation.
 - [x] 06.4 Read-back verification, comparison and local evidence.
-- [ ] 06.5 Release checks, packaging and handoff.
+- [x] 06.5 Release checks, packaging and handoff.
 
 ## 0.7.0 · Offline dependency and architecture views
+
+[Issue #3](https://github.com/hallzyx/arroztex/issues/3) · Start **07.1** with a pure Go parser, fixture limits and a documented subset.
+
+- [ ] 07.1 Bound and normalize a local CycloneDX JSON inventory.
+- [ ] 07.2 Map dependencies, ambiguity, disconnected nodes and cycles.
+- [ ] 07.3 Build accessible, bilingual table and graph views.
+- [ ] 07.4 Compare inventories and preview an aggregate-only export.
+- [ ] 07.5 Verify packages, document limits and prepare the next handoff.
 
 1. Import bounded local SBOMs, starting with CycloneDX JSON. Normalize components and edges without fetching packages or remote references.
 2. Add keyboard-navigable graph and table views. Show versions, provenance, disconnected nodes, duplicates and cycles.

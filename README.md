@@ -2,13 +2,13 @@
 
 # ArrozTex
 
-**0.5.0** · Windows 10/11 x64 and Linux amd64 · English and Spanish · [MIT](LICENSE) · By **ArrozTek**
+**0.6.0** · Windows 10/11 x64 and Linux amd64 · English and Spanish · [MIT](LICENSE) · By **ArrozTek**
 
 ArrozTex helps you review a project or browser capture before sharing it. Open a local copy, follow a signal to its source, and compare your revised copy with the original. An optional AI assistant can turn the results into a prioritized checklist.
 
 Built in Go with Wails. The desktop app runs with embedded SQLite and without Docker, a database server, a dedicated GPU or an AI account.
 
-[Guided review](#guided-review) · [Projects](#projects-and-history) · [Import findings](#import-existing-findings) · [Try the demo](#try-the-demo) · [Redact HAR](#redact-a-har-capture) · [Data flow](#data-flow) · [AI providers](#ai-providers) · [Build](#build) · [Signing](#windows-signing) · [Roadmap](#roadmap)
+[Guided review](#guided-review) · [Projects](#projects-and-history) · [Import findings](#import-existing-findings) · [Try the demo](#try-the-demo) · [Redact text](#redact-text-and-json) · [Redact HAR](#redact-a-har-capture) · [Data flow](#data-flow) · [AI providers](#ai-providers) · [Build](#build) · [Signing](#windows-signing) · [Roadmap](#roadmap)
 
 ## Try the demo
 
@@ -67,6 +67,20 @@ Choose **Projects → Import SARIF / JSON**. Regular **Open file** performs a lo
 
 Priority mapping is high for critical/high/error, medium for medium/warning and low for low/info/note/none. A third-party result remains unverified. Comparison uses the source tool, rule, path and line. Missing entries are unverified because the source tool may have changed coverage. Displayed paths and messages expire with the session. The assistant sees only generic priority labels and counts.
 
+## Redact text and JSON
+
+1. Open **Redact text → Try synthetic data** (Spanish **Limpiar texto → Probar con datos ficticios**). Expect three masked fields. The preview shows each line, normalized field, reason and replacement. Discard the proposal or approve one new copy.
+2. Choose a fresh filename in a trusted local folder. The original stays untouched. Saving JSON creates a `.json` file. All other copies use `.txt`. If you cancel, encounter a collision or change the input, preview again.
+3. ArrozTex reopens the output, checks file identity and every byte, and repeats the field check. If writing or verification fails, an incomplete or unverified file may remain. Inspect it locally and do not share it.
+4. Open **View comparison** to inspect remaining signals. The demo replaces three values across two rules. Multiple fields can trigger one rule and some fields trigger none. Each pair uses two of the 12 session slots and a random ID to prevent accidental comparison with unrelated reviews.
+5. Optionally record manual evidence on the result or copy overview. Use **Projects → Save current review** to retain the active comparison and note. Notes stay out of Markdown and AI prompts. Never paste secrets into a note or project name.
+
+**Scope** · One UTF-8 file up to 3 MiB and 500 replacements. In `.txt`, `.env`, `.ini`, `.cfg`, `.conf`, `.log` and `.properties`, use one field per line beginning with a key and `=` or `:`, optionally prefixed by `export`. The replacement covers the value through the end of the line, including comments. In JSON, a matched value becomes the string `[REDACTED]`, including when that value is an entire object or array. This can change types. Use these copies for inspection.
+
+Fields are case-insensitive and hyphens normalize to underscores. The supported names are `api_key`, `apikey`, `x_api_key`, `password`, `passwd`, `secret`, `secret_key`, `client_secret`, `token`, `access_token`, `refresh_token`, `private_key`, `authorization`, `proxy_authorization`, `cookie`, `set_cookie` and `x_csrf_token`.
+
+**Review before sharing.** Unmatched bytes remain in the output. Free text, unusual field names, URLs and multiline secrets may expose private data. Use the separate HAR tool for captures. Redaction runs locally without model calls or execution of file contents.
+
 ## Redact a HAR capture
 
 Use **Redact HAR → Try synthetic data** to practice with three requests. The same tool is available as **Limpiar HAR** in Spanish. No API key, model or network request is involved in redaction.
@@ -89,7 +103,7 @@ Even a sequence of methods and status codes can reveal activity. Check what you 
 
 Close ArrozTex before upgrading. Windows setup offers English and Spanish. The application uses the Windows UI language or Linux message locale. Other languages fall back to English. The header selector remembers your preference separately from the installer.
 
-**Builds labeled `unsigned` have no verified Windows publisher.** Check provenance and hashes before installation. Keep platform protections enabled. On Debian-compatible systems, install a trusted build from its download folder with `sudo apt install ./ArrozTex-0.5.0-Linux-amd64.deb`.
+**Builds labeled `unsigned` have no verified Windows publisher.** Check provenance and hashes before installation. Keep platform protections enabled. On Debian-compatible systems, install a trusted build from its download folder with `sudo apt install ./ArrozTex-0.6.0-Linux-amd64.deb`.
 
 ## Data flow
 
@@ -103,6 +117,10 @@ flowchart TD
   D -->|Explicit save| Q[(Local SQLite)]
   Q --> R[Project history and progress]
   R -->|Restore| D
+  B --> T[Text or JSON fields]
+  T --> U[Masked preview]
+  U -->|Approve one copy| V[Reopen and verify]
+  V -->|Matched| D
   C --> M[Standalone HAR metadata]
   M --> N[Local copy preview]
   N -->|Save as new file| O[Read back and check]
@@ -124,6 +142,7 @@ flowchart TD
 | --- | --- |
 | [review.go](review.go) | Nine rules for secrets, session data, permissions, suspicious instructions, invisible characters and installation behavior. Structured HAR header and cookie checks. |
 | [har.go](har.go) and [har_desktop.go](har_desktop.go) | Rebuild a capture using only approved metadata and verify the output locally. |
+| [redact.go](redact.go), [redact_desktop.go](redact_desktop.go), [copy_save.go](copy_save.go) and [copy_verify.go](copy_verify.go) | Generate masked proposals, consume approval, create and verify a separate copy. |
 | [compare.go](compare.go) | Matches signals across revisions using in-memory path fingerprints. |
 | [store.go](store.go), [projects.go](projects.go) and [history.go](history.go) | Local schema, project operations, snapshots and history. |
 | [imports.go](imports.go) | Bounded offline report imports. |
@@ -156,7 +175,7 @@ ArrozTex adds `/chat/completions`. The request includes the model, a fixed task,
 
 Use Go 1.27.5 and the dependencies pinned in [go.mod](go.mod). Windows requires NSIS 3 with Unicode support. Linux needs a C compiler, GTK 3 and WebKitGTK 4.1 development packages, pkg-config and dpkg-deb.
 
-For the optional UI smoke test, use Node.js 24 with jsdom 31.3.0 installed in your test environment. Run `node tests/ui.cjs` and `node tests/workflow.cjs` to exercise both languages, comparison and consent with a mock desktop bridge.
+For the optional UI smoke test, use Node.js 24 with jsdom 31.3.0 installed in your test environment. Run `node tests/ui.cjs`, `node tests/workflow.cjs` and `node tests/redact.cjs` to exercise both languages, comparison and consent with a mock desktop bridge.
 
 ### Windows PowerShell
 
@@ -197,9 +216,9 @@ The thumbprint selects the certificate. SignTool uses SHA-256 for file signature
 
 ## Roadmap
 
-**0.5.0** adds guided reviews, explicit stage approvals and manual verification notes. Next is [0.6.0 local change proposals](https://github.com/hallzyx/arroztex/issues/2).
+**0.6.0** adds masked previews, explicit approval and verification of text and JSON copies. Next is [0.7.0 offline dependency inventories](https://github.com/hallzyx/arroztex/issues/3).
 
-Read the [maintainer handoff](HANDOFF.md), [roadmap through 1.0](ROADMAP.md) and [0.5 acceptance checklist](docs/0.5.md) before starting a new milestone.
+Read the [maintainer handoff](HANDOFF.md), [roadmap through 1.0](ROADMAP.md) and [0.6 acceptance checks](https://github.com/hallzyx/arroztex/issues/2) before starting a new milestone.
 
 ## Contributing
 

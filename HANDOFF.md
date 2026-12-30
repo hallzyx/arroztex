@@ -1,24 +1,26 @@
 # ArrozTex maintainer handoff
 
-**Current checkpoint** · 0.5.0 complete on main. Start **06.1** in [issue #2](https://github.com/hallzyx/arroztex/issues/2). Review the [roadmap](ROADMAP.md) before choosing fixtures.
+**Current checkpoint** · 0.6.0 complete on main. Start **07.1** in [issue #3](https://github.com/hallzyx/arroztex/issues/3). Review the [roadmap](ROADMAP.md) before choosing fixtures.
 
 ## Last completed milestones
 
 | Commit | Change |
 | --- | --- |
-| `bbc8f66` | 0.4 project history and external reports |
-| `deb95a1` | Versioned local aggregates and preview identity |
-| `3301315` | Offline triage, remediation and verification checklists |
-| `5195e9c` | Single-use approval, cancellation, failure and budget tests |
-| `19293b3` | Bilingual workflow and private manual evidence |
+| `c6a1c5d` | 0.5 supervised AI workflows and local evidence |
+| `8d14dd2` | Deterministic, versioned field replacement for text and JSON |
+| `37b1729` | Bilingual masked preview and rejection |
+| `358972f` | Single-use approval, native destination picker and exclusive creation |
+| `eeae9bb` | Output identity, read-back, before/after review and manual evidence |
 
-Find the exact 0.5 release commit with `git log -1 --format=%H --grep='^chore(release): prepare ArrozTex 0.5.0' origin/main`. Check the verified milestones in [issue #1](https://github.com/hallzyx/arroztex/issues/1).
+Find the 0.6 release SHA with `git log -1 --format=%H --grep='^chore(release): prepare ArrozTex 0.6.0' origin/main`. Confirm the verified commits in [issue #2](https://github.com/hallzyx/arroztex/issues/2).
 
-**Start 06.1 here** · Add a pure Go proposal type for a local redacted copy. Begin with synthetic text and config fixtures. Bind the proposal to the exact selected source bytes, transformation and expected result. Design stale-input and repeat-approval rejection tests before any file writes. Reuse the exclusive output and read-back patterns in `har.go`. Keep paths, source bytes and diffs out of model requests and stored metadata. Do not run suggestions. Defer the desktop diff view to 06.2.
+**Start 07.1 here** · Document a small supported subset of CycloneDX JSON. Create a pure Go parser and synthetic fixtures in new inventory files. Begin with a root component, two dependencies and one dangling reference. Decide and test explicit limits before parsing larger fixtures. Preserve duplicate IDs as ambiguous, report omissions and reject unsupported versions clearly. Use `imports.go` for bounded input patterns. Keep inventories separate from rule findings and keep them in memory. Start without a desktop bridge. In 07.2 handle graph traversal, then add a separate local file picker and view in 07.3. Do not resolve links, download schemas or packages, run commands or send inventory data to providers.
 
-**0.5 boundaries** · `plan.go` owns approval identity, `stages.go` creates bilingual offline guidance, `workflow.go` coordinates cancellation and limits under the app mutex, and `ui/workflow.js` owns session-only replies. `history.go` persists optional manual evidence in the existing version 1 snapshot, keeping old snapshots readable. Do not serialize reports or annotations into requests. The separate single-query assistant has no plan budget.
+**0.6 boundaries** · `redact.go` owns the fixed fields, byte ranges and versioned digests. `redact_desktop.go` owns native selection and the in-memory draft. `copy_save.go` consumes approvals before the dialog and uses exclusive creation. `copy_verify.go` reopens the file and creates a randomly paired review only on success. `ui/redact.js` handles masked previews and notes. No changes to model tools or automatic file edits. Unmatched content may still be sensitive.
 
-**0.5 verification** · Go tests including the race detector, module verification, Linux and Windows vet, two mocked desktop suites, Linux build and Windows cross-build. Package checks compare extracted files with compiled binaries. No real provider, signature or native UI installation was tested. The next release still needs clean-system checks.
+**Compatibility** · The SQLite schema and snapshot version stay at 1. New optional fields store a random copy pair ID, count and user-authored note. Older snapshots decode with zero values. `plan.go`, `stages.go` and `workflow.go` own guided review. Retain the separate approval, cancellation and request limits. Never serialize notes, file content or project names into a provider request.
+
+**0.6 verification** · Go race tests, module verification, vet for Linux and Windows, three mocked desktop suites, Linux build and Windows cross-build. Extract and compare packaged files with the build outputs. Native installation, authenticated provider use and trusted Windows signing remain open checks.
 
 ## Resume without chat history
 
@@ -36,7 +38,7 @@ The user chooses local copies. The reviewer never executes input, follows embedd
 
 ## Orientation and checks
 
-- `main.go` embeds `ui/`. Go methods on `App` become callable through the desktop bridge. Update the mock in `tests/ui.cjs` with every new UI call.
+- `main.go` embeds `ui/`. Go methods on `App` become callable through the desktop bridge. Update the relevant mock in `tests/` with every new UI call.
 - `review.go` reads bounded local inputs. `compare.go` matches by rule and path identity. `har.go` reconstructs synthetic copies. `assistant.go` regenerates the preview and validates the destination. `app.go` owns the session and Markdown export.
 - Use the Go version in `go.mod`. On Linux install GTK 3 and WebKitGTK 4.1 development headers. The optional DOM tests use Node 24 and jsdom 31.3.0. See README for complete build instructions.
 
@@ -47,6 +49,7 @@ go vet -tags webkit2_41 ./...
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go vet -tags production ./...
 node tests/ui.cjs
 node tests/workflow.cjs
+node tests/redact.cjs
 ```
 
 For releases update the README, notices, UI, HAR creator, NSIS, PowerShell, Windows manifest and version resources, and Linux package together. Extract packages, compare binaries, verify SHA-256 and test install, upgrade and removal on clean systems when available. Report unsigned artifacts explicitly. Never commit keys, real captures, private databases or installers.
