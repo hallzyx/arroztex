@@ -1,11 +1,22 @@
 let workspaceID = 0,
   workspaceEpoch = 0;
 function confirmDelete(container, message, accept) {
+  // One visible confirmation at a time, scoped to the object being removed.
+  const previous = document.querySelector("[data-confirming]");
+  if (previous) {
+    previous.replaceChildren();
+    delete previous.dataset.confirming;
+  }
+  container.dataset.confirming = "true";
   container.innerHTML = `<p class="notice"></p><div class="tools"><button class="danger" id="confirmDelete">${t("Sí, eliminar", "Confirm deletion")}</button><button id="cancelDelete">${t("Cancelar", "Cancel")}</button></div>`;
   container.querySelector("p").textContent = message;
-  $("#cancelDelete").onclick = () => container.replaceChildren();
-  $("#confirmDelete").onclick = run(accept);
-  $("#cancelDelete").focus();
+  const cancel = container.querySelector("#cancelDelete");
+  cancel.onclick = () => {
+    container.replaceChildren();
+    delete container.dataset.confirming;
+  };
+  container.querySelector("#confirmDelete").onclick = run(accept);
+  cancel.focus();
 }
 async function workspaceView() {
   const epoch = ++workspaceEpoch;

@@ -159,7 +159,12 @@ w.eval(
   assert.equal($("#page img"), null);
   click("#editWork");
   assert.equal($("#renameWork").hidden, false);
+  click("[data-remove]");
+  assert.ok($("#delete-5 #confirmDelete"));
   click("#deleteWork");
+  assert.equal($("#delete-5 #confirmDelete"), null);
+  assert.ok($("#confirmWork #confirmDelete"));
+  assert.equal(w.document.querySelectorAll("#confirmDelete").length, 1);
   click("#cancelDelete");
   click("[data-nav=home]");
   click("#plan");
