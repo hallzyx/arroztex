@@ -32,6 +32,7 @@ type App struct {
 	stopImport   context.CancelFunc
 	stopProposal context.CancelFunc
 	transport    http.RoundTripper // nil outside tests
+	agent        *agentRun
 }
 type Project struct {
 	Key    int

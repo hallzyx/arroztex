@@ -136,5 +136,5 @@ Start with the [maintainer handoff](HANDOFF.md). Versions after the latest compl
 - [x] 12.6 Show real import phases and cancel a GitHub download.
 - [x] 12.7 Persist sessions per project in a separate `sessions.sqlite3`, leaving the project schema at version 1 for rollback.
 - [x] 12.8 Write a goal and scope, ask the model for tasks after previewing the exact message and keep only the accepted ones on a four-column board.
-- [ ] 12.8b Give the agent read-only tools with explicit permissions. Treat imported content as untrusted.
+- [x] 12.8b Read-only agent tools over a masked in-memory copy, with each result shown before it is sent.
 - [ ] 12.9 Optional local voice dictation.

@@ -6,6 +6,9 @@ let planSpace = 0,
   planEpoch = 0,
   planPreview = null,
   planProposal = null,
+  agentState = null,
+  agentPreview = null,
+  agentBusy = 0,
   planSending = 0,
   returnToPlan = false;
 
@@ -19,6 +22,7 @@ const lanes = () => [
 function leavePlan() {
   planEpoch++;
   planPreview = null;
+  agentPreview = null;
 }
 
 async function planView() {
@@ -55,7 +59,7 @@ async function planView() {
  ${sessions.map((s) => `<button class="workspace ${s === session ? "chosen" : ""}" data-session="${s.ID}"><span>${esc(s.Title)}</span><small>${s.Tasks.filter((v) => v.Status === "done").length}/${s.Tasks.length}</small></button>`).join("")}
  <form id="newSession"><label class="field" for="newTitle">${t("Nueva sesión", "New session")}</label><div class="work-form"><input id="newTitle" required maxlength="80" autocomplete="off" placeholder="${t("Título", "Title")}"><button class="primary">${t("Crear", "Create")}</button></div></form></section>
  <section class="panel">${session ? sessionForm(session) : `<h2>${t("Crea tu primera sesión", "Create your first session")}</h2><p>${t("Una sesión responde a una pregunta: ¿qué queremos investigar?", "A session answers one question: what do we want to investigate?")}</p>`}</section></div>
- ${session ? `<div class="panel gap" id="agentPlan">${agentPanel()}</div>${board(session)}` : ""}`;
+ ${session ? `<div class="panel gap" id="agentPlan">${agentPanel()}</div>${board(session)}<div class="panel gap" id="agentRead">${readPanel()}</div>` : ""}`;
 
   $("#planSpace").onchange = (e) => {
     planSpace = +e.target.value;
@@ -147,9 +151,15 @@ function bindSession(session) {
   };
   // A preview no longer matches once the text changes.
   $("#sessionForm").oninput = () => {
-    if (!planPreview) return;
-    planPreview = null;
-    redrawAgent(session, draft);
+    if (planPreview) {
+      planPreview = null;
+      redrawAgent(session, draft);
+    }
+    if (agentPreview) {
+      agentPreview = null;
+      $("#agentRead").innerHTML = readPanel();
+      bindRead(session, draft);
+    }
   };
   $("#deleteSession").onclick = () =>
     confirmDelete(
@@ -191,6 +201,7 @@ function bindSession(session) {
       )),
   );
   bindAgent(session, draft);
+  bindRead(session, draft);
 }
 
 function redrawAgent(session, draft) {
@@ -275,5 +286,116 @@ function bindAgent(session, draft) {
     });
     planProposal = null;
     await planView();
+  });
+}
+
+/* Investigation with read-only tools over the open review. */
+const needsKey = () => !cfg.Key && ["vercel", "openai"].includes(cfg.Kind);
+
+const toolNames = () => ({
+  list_files: t("Listar archivos", "List files"),
+  search: t("Buscar texto", "Search text"),
+  read_file: t("Leer archivo", "Read file"),
+  list_signals: t("Ver señales", "List signals"),
+});
+
+function readPanel() {
+  const head = `<h2>${t("Investigar con el agente", "Investigate with the agent")}</h2>`;
+  const state = agentState?.session === planSession ? agentState : null;
+  if (agentBusy && agentBusy === planSession)
+    return `${head}<p role="status"><span class="spin" aria-hidden="true"></span> ${t("El agente está analizando…", "The agent is analyzing…")}</p><button id="stopAgent">${t("Detener", "Stop")}</button>`;
+  if (state) return head + agentSteps(state.view);
+  if (agentPreview?.session === planSession)
+    return `${head}<h3>${t("Primer mensaje", "First message")}</h3><div class="info">${esc(agentPreview.text)}</div>
+ <p class="small">${t("Destino", "Destination")}: <span class="mono">${esc(cfg.Base)}</span> · ${esc(cfg.Model)}. ${t("Hasta 8 consultas al modelo.", "Up to 8 model requests.")}</p>${providerLimit()}
+ <div class="tools"><button class="primary" id="startAgent">${t("Iniciar investigación", "Start investigation")}</button><button id="closeAgent">${t("No iniciar", "Do not start")}</button></div>`;
+  return `${head}<p>${t("El agente puede listar, buscar y leer el texto de la revisión abierta. No puede escribir ni ejecutar nada, y ves cada resultado antes de enviarlo.", "The agent can list, search and read the text of the open review. It cannot write or run anything, and you see each result before it is sent.")}</p>
+ ${cur ? `<button id="previewAgent">${t("Preparar investigación", "Prepare investigation")}</button>` : `<p class="notice">${t("Abre una revisión para que el agente tenga algo que leer.", "Open a review so the agent has something to read.")}</p>`}`;
+}
+
+function agentSteps(v) {
+  const pending = v.Calls.filter((c) => !c.Sent).length;
+  const steps = v.Calls.map(
+    (c) =>
+      `<details class="step" ${c.Sent ? "" : "open"}><summary>${esc(toolNames()[c.Tool] || c.Tool)} <span class="mono">${esc(c.Input)}</span> · ${c.Sent ? t("enviado", "sent") : t("sin enviar", "not sent")}</summary><pre>${esc(c.Output)}</pre></details>`,
+  ).join("");
+  const count = `<p class="small">${t("Consultas al modelo", "Model requests")}: ${v.Used}/${v.Limit} · ${esc(v.Model)}</p>`;
+  if (v.Status === "done")
+    return `${count}${steps}<h3>${t("Respuesta sin verificar", "Unverified answer")}</h3><div class="info">${esc(v.Answer)}</div><div class="tools"><button id="endAgent">${t("Nueva investigación", "New investigation")}</button></div>`;
+  return `${count}${steps}${pending ? `<p>${t("Revisa lo que está sin enviar. La ocultación de secretos puede fallar.", "Check what has not been sent. Secret hiding can miss things.")}</p>` : ""}
+ <div class="tools"><button class="primary" id="continueAgent">${pending ? t("Enviar resultados y continuar", "Send results and continue") : t("Reintentar", "Retry")}</button><button id="endAgent">${t("Terminar sin enviar", "End without sending")}</button></div>`;
+}
+
+function bindRead(session, draft) {
+  const on = (id, fn) => {
+    const el = $(id);
+    if (el) el.onclick = run(fn);
+  };
+  const redraw = async () => {
+    if (view === "plan") await planView();
+  };
+  // One request at a time; a failed step keeps the previous one on screen.
+  const step = async (call) => {
+    agentBusy = session.ID;
+    await redraw();
+    try {
+      const result = await call();
+      if (agentBusy) agentState = { session: session.ID, view: result };
+    } finally {
+      agentBusy = 0;
+      await redraw();
+    }
+  };
+  on("#previewAgent", async () => {
+    const input = await api().SaveSession(draft());
+    const review = cur.Key,
+      requested = lang;
+    const goal = [input.Goal, input.Scope].filter(Boolean).join("\n");
+    const text = await api().PreviewAgent(review, goal, requested);
+    agentPreview = {
+      session: session.ID,
+      review,
+      goal,
+      lang: requested,
+      text,
+    };
+    await redraw();
+  });
+  on("#closeAgent", async () => {
+    agentPreview = null;
+    await redraw();
+  });
+  on("#startAgent", async () => {
+    if (needsKey()) {
+      returnToPlan = true;
+      return render("settings");
+    }
+    if (agentBusy) return;
+    const p = agentPreview;
+    agentPreview = null;
+    await step(() =>
+      api().StartAgent(p.review, p.goal, { ...cfg }, p.text, p.lang),
+    );
+  });
+  on("#continueAgent", async () => {
+    if (needsKey()) {
+      returnToPlan = true;
+      return render("settings");
+    }
+    if (agentBusy) return;
+    const id = agentState.view.ID;
+    agentState.view.Calls.forEach((c) => (c.Sent = true));
+    await step(() => api().ContinueAgent(id, { ...cfg }));
+  });
+  on("#stopAgent", async () => {
+    agentBusy = 0;
+    agentState = null;
+    await api().StopAgent();
+    await redraw();
+  });
+  on("#endAgent", async () => {
+    await api().StopAgent();
+    agentState = null;
+    await redraw();
   });
 }

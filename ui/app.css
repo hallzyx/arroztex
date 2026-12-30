@@ -1845,3 +1845,19 @@ textarea {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.step {
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+}
+.step summary {
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.step pre {
+  max-height: 260px;
+  overflow: auto;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

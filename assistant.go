@@ -116,18 +116,42 @@ func (a *App) Ask(k int, mode int, p Provider, preview string, lang string, base
 	return answer, e
 }
 func consult(ctx context.Context, p Provider, s string, transport http.RoundTripper) (string, error) {
-	target, e := endpoint(p)
-	if e != nil {
-		return "", e
-	}
 	body := requestBody{Model: p.Model, Messages: []Message{{"user", s}}}
 	if p.Kind == "vercel" {
 		body.MaxTokens = maxAnswerTokens
 	}
+	raw, e := post(ctx, p, body, transport)
+	if e != nil {
+		return "", e
+	}
+	var answer struct {
+		Choices []struct {
+			Message Message `json:"message"`
+			Finish  string  `json:"finish_reason"`
+		} `json:"choices"`
+	}
+	decoded := json.Unmarshal(raw, &answer) == nil && len(answer.Choices) > 0
+	if decoded && answer.Choices[0].Finish == "length" && strings.TrimSpace(answer.Choices[0].Message.Content) == "" {
+		return "", errors.New("El modelo agotó el límite de salida antes de responder. Vuelve a intentarlo.")
+	}
+	if !decoded || strings.TrimSpace(answer.Choices[0].Message.Content) == "" {
+		return "", errResponse
+	}
+	return answer.Choices[0].Message.Content, nil
+}
+
+var errResponse = errors.New("Respuesta incompatible o vacía. Se requiere Chat Completions sin streaming.")
+
+// post sends one Chat Completions request and returns the bounded response.
+func post(ctx context.Context, p Provider, body any, transport http.RoundTripper) ([]byte, error) {
+	target, e := endpoint(p)
+	if e != nil {
+		return nil, e
+	}
 	data, _ := json.Marshal(body)
 	req, e := http.NewRequestWithContext(ctx, "POST", target, bytes.NewReader(data))
 	if e != nil {
-		return "", errors.New("Dirección inválida.")
+		return nil, errors.New("Dirección inválida.")
 	}
 	req.Header.Set("Content-Type", "application/json")
 	if p.Key != "" {
@@ -136,27 +160,17 @@ func consult(ctx context.Context, p Provider, s string, transport http.RoundTrip
 	client := http.Client{Transport: transport, Timeout: 90 * time.Second, CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }}
 	resp, e := client.Do(req)
 	if e != nil {
-		return "", errors.New("Sin respuesta. Comprueba la dirección, el certificado y la conexión.")
+		return nil, errors.New("Sin respuesta. Comprueba la dirección, el certificado y la conexión.")
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode != 200 {
 		msg := map[int]string{401: "Verifica la clave.", 403: "Comprueba los permisos y el saldo del plan.", 404: "Comprueba el modelo y la URL base.", 429: "Límite de uso alcanzado. Espera antes de reintentar."}[resp.StatusCode]
-		return "", fmt.Errorf("El proveedor devolvió HTTP %d. %s", resp.StatusCode, msg)
-	}
-	var answer struct {
-		Choices []struct {
-			Message Message `json:"message"`
-			Finish  string  `json:"finish_reason"`
-		} `json:"choices"`
+		return nil, fmt.Errorf("El proveedor devolvió HTTP %d. %s", resp.StatusCode, msg)
 	}
 	const maxAnswer = 1 << 20
-	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxAnswer+1))
-	decoded := err == nil && len(raw) <= maxAnswer && json.Unmarshal(raw, &answer) == nil && len(answer.Choices) > 0
-	if decoded && answer.Choices[0].Finish == "length" && strings.TrimSpace(answer.Choices[0].Message.Content) == "" {
-		return "", errors.New("El modelo agotó el límite de salida antes de responder. Vuelve a intentarlo.")
+	raw, e := io.ReadAll(io.LimitReader(resp.Body, maxAnswer+1))
+	if e != nil || len(raw) > maxAnswer {
+		return nil, errResponse
 	}
-	if !decoded || strings.TrimSpace(answer.Choices[0].Message.Content) == "" {
-		return "", errors.New("Respuesta incompatible o vacía. Se requiere Chat Completions sin streaming.")
-	}
-	return answer.Choices[0].Message.Content, nil
+	return raw, nil
 }

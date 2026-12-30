@@ -40,6 +40,9 @@ func (a *App) dropLocked(k int) {
 		return
 	}
 	delete(a.reports, k)
+	if a.agent != nil && a.agent.review == k {
+		a.stopAgentLocked()
+	}
 	delete(a.links, k)
 	for review, p := range a.flows {
 		if review == k || p.base == k {

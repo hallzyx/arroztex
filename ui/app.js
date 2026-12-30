@@ -700,6 +700,22 @@ function errorMessage(e) {
   return (
     {
       "Importación cancelada.": "Import canceled.",
+      "Escribe el objetivo de la sesión antes de pedir un plan.":
+        "Write the session goal before asking for a plan.",
+      "Revisa la sesión: título obligatorio, textos cortos y hasta 20 tareas.":
+        "Check the session: a title is required, keep texts short and use up to 20 tasks.",
+      "No se pudieron guardar las sesiones locales.":
+        "Cannot save local sessions.",
+      "El modelo no devolvió una lista de tareas utilizable. Vuelve a intentarlo.":
+        "The model did not return a usable task list. Try again.",
+      "El modelo agotó el límite de salida antes de responder. Vuelve a intentarlo.":
+        "The model used up its output limit before answering. Try again.",
+      "Esta revisión no tiene texto legible para el agente. Abre una carpeta, un proyecto o un archivo de texto.":
+        "This review has no text the agent can read. Open a folder, a project or a text file.",
+      "La investigación terminó o cambió. Empieza otra.":
+        "The investigation ended or changed. Start another one.",
+      "Escribe qué quieres investigar, con un máximo de 600 caracteres.":
+        "Describe what to investigate, up to 600 characters.",
       "Abre dos inventarios locales o las dos demos y vuelve a comparar.":
         "Open two local inventories or both demos and compare again.",
       "No se pudo verificar o guardar el paquete local.":

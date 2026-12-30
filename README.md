@@ -222,6 +222,12 @@ flowchart TD
 
 Open **Execution plan**, pick a saved project and create a session with a goal and a scope. **See what will be sent** shows the exact request: your goal, your scope and the signal types and counts of the open review. After you confirm, the model proposes tasks. Only the ones you accept are saved. Sessions are stored unencrypted in `sessions.sqlite3`, separate from projects, so earlier releases still open your projects.
 
+### Read-only investigation
+
+With a review open, a session can start an investigation. The agent may list, search and read the review text and the local signals. It has no tool to write, run commands or browse. You see the first message and every tool result before it is sent, and each investigation allows 8 model requests.
+
+The app keeps a masked copy of up to 8 MiB of text in memory for this. Lines that look like secrets are hidden and `.env` values are removed when the file is read. HAR captures are excluded. Masking follows patterns and can miss a secret, so read each result before sending it. Project text is untrusted and can try to steer the model: treat the answer as unverified. Reviews reopened from a saved project and imported SARIF reports have no text to read.
+
 ## AI providers
 
 The Vercel preset requests up to 4,096 output tokens for each confirmed message. Reasoning models spend part of that budget before answering. This is a request parameter. Input and other charges depend on your account and model. Set a provider-side budget before testing. If the model rejects this parameter, the app does not retry without it. Other presets keep their existing request format.

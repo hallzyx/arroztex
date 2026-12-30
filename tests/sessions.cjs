@@ -16,6 +16,23 @@ const copy = (v) => JSON.parse(JSON.stringify(v));
 const spaces = [],
   sessions = [],
   sent = [];
+let stopped = 0;
+const step = (n) => ({
+  ID: 7,
+  Status: n === 1 ? "review" : "done",
+  Answer: n === 1 ? "" : "<img src=x> answer",
+  Used: n,
+  Limit: 8,
+  Model: "example",
+  Calls: [
+    {
+      Tool: "search",
+      Input: '{"query":"key"}',
+      Output: "<img src=x> line",
+      Sent: n > 1,
+    },
+  ],
+});
 w.go = {
   main: {
     App: {
@@ -36,6 +53,15 @@ w.go = {
         return ["<img src=x> Revisar claves", "Verificar permisos"];
       },
       CancelTasks: async () => true,
+      Demo: async () => ({
+        Key: 1,
+        Review: { Name: "Atlas", Demo: true, Files: 1, Findings: [] },
+      }),
+      Stats: async () => ({}),
+      PreviewAgent: async (review, goal) => "AGENT " + goal,
+      StartAgent: async () => copy(step(1)),
+      ContinueAgent: async () => copy(step(2)),
+      StopAgent: async () => (stopped++, true),
     },
   },
 };
@@ -102,6 +128,29 @@ const submit = async (form) => {
   click('[data-remove="0"]');
   await wait();
   assert.equal(sessions[0].Tasks.length, 1);
+  // The agent needs an open review.
+  assert.equal($("#previewAgent"), null);
+  await w.eval(
+    "api().Demo().then(p => { cur = { ...p, statuses: {}, mode: 0, base: 0 }; })",
+  );
+  click("[data-nav=plan]");
+  await wait();
+  click("#previewAgent");
+  await wait();
+  assert.ok($("#agentRead .info").textContent.startsWith("AGENT Buscar"));
+  click("#startAgent");
+  await wait();
+  assert.ok($("#continueAgent"));
+  assert.ok($("#agentRead .step[open] summary"));
+  assert.equal($("#agentRead img"), null, "tool output stays text");
+  click("#continueAgent");
+  await wait();
+  assert.ok($("#agentRead .info").textContent.includes("answer"));
+  assert.equal($("#agentRead img"), null);
+  click("#endAgent");
+  await wait();
+  assert.equal(stopped, 1);
+  assert.ok($("#previewAgent"));
   console.log("Sessions UI OK");
 })()
   .catch((e) => {

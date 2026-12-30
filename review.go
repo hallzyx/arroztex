@@ -54,6 +54,9 @@ type Report struct {
 	Files, Skipped, Bytes, Truncated int
 	Findings                         []Finding
 	Archive                          bool
+	// Masked text for the agent, in memory only. Unexported: never serialized.
+	source     []sourceFile
+	sourceSize int
 	// Only a single successfully read entry can establish absence. Zero is skipped and values above one are ambiguous.
 	covered map[[32]byte]int
 }
@@ -123,7 +126,20 @@ func (r *Report) scan(name string, b []byte) {
 	for _, entry := range sessions {
 		r.add(1, name, key, -entry)
 	}
+	r.keepSource(name, b)
 }
+
+// HAR captures hold session traffic, so the agent never receives them.
+func (r *Report) keepSource(name string, b []byte) {
+	if strings.HasSuffix(strings.ToLower(name), ".har") || r.sourceSize+len(b) > maxSource {
+		return
+	}
+	r.sourceSize += len(b)
+	r.source = append(r.source, sourceFile{name, hideSecrets(name, string(b))})
+}
+
+const maxSource = 8 << 20
+
 func sensitive(s string) bool {
 	s = strings.ToLower(strings.TrimSpace(s))
 	return s != "" && s != "[redacted]" && s != "[oculto]" && s != "***"

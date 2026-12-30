@@ -74,6 +74,8 @@ function runName(kind) {
       stage: t("Etapa del plan", "Plan stage"),
       har: t("Copia HAR", "HAR copy"),
       plan: t("Plan propuesto por el agente", "Plan proposed by the agent"),
+      agent: t("Consulta del agente", "Agent request"),
+      tool: t("Herramienta de lectura", "Read tool"),
     }[kind] || kind
   );
 }
@@ -86,7 +88,8 @@ function runState(r) {
 }
 
 const isReview = (kind) => ["demo", "file", "folder", "github"].includes(kind);
-const isModel = (kind) => ["assistant", "stage", "plan"].includes(kind);
+const isModel = (kind) =>
+  ["assistant", "stage", "plan", "agent"].includes(kind);
 const seconds = (ms) =>
   ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`;
 
