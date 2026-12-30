@@ -1,6 +1,24 @@
 # ArrozTex maintainer handoff
 
-**Current checkpoint** · 0.3.0 shipped at `417f990`. 0.4.0 is in progress. Start with the first unchecked step in [ROADMAP.md](ROADMAP.md), after checking main for a newer commit. The next release ticket is [#1](https://github.com/hallzyx/arroztex/issues/1).
+**Current checkpoint** · 0.4.0 complete on main. Start [issue #1](https://github.com/hallzyx/arroztex/issues/1) with **05.1** in [docs/0.5.md](docs/0.5.md). Read [ROADMAP.md](ROADMAP.md) for the longer plan.
+
+## Last completed milestones
+
+| Commit | Change |
+| --- | --- |
+| `408ddaf` | SQLite and migration tests |
+| `7d8f825` | Project management |
+| `f197f65` | Explicit saves and restored comparison baselines |
+| `000330c` | Notes, states and local priority overrides |
+| `4eb1227` | Offline report import and synthetic examples |
+| `6af330f` | Interactive progress and coverage chart |
+| `5eb9078` | Single active deletion confirmation |
+
+Locate the release checkpoint with `git log -1 --format=%H --grep='^chore(release): prepare ArrozTex 0.4.0' origin/main`. The working tree is disposable. Commit each tested step and confirm its remote SHA.
+
+**Start 05.1 here** · Add a pure Go plan type and tests using `sample()` and `sampleVersion(true)`. Reuse counts from `compare.go` and the trusted catalog in `imports.go`. Do not serialize the full Report, ReviewMeta or Restored types into model requests. Preserve the existing single-request assistant until the new workflow has its own tests. Keep the SQLite schema at version 1 unless a tested migration is needed.
+
+**0.4 checks** · Go tests, module verification, Linux and Windows vet, mock DOM flows, Linux build and Windows cross-build. Package checks compare extracted files with compiled binaries. The project storage tests use temporary directories. The demo has seven original signals and the comparison has one new, three persistent and four absent. Browser tests use a mocked Wails bridge. Native desktop, signing and live billing checks remain open.
 
 ## Resume without chat history
 

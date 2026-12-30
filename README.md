@@ -2,13 +2,13 @@
 
 # ArrozTex
 
-**0.3.0** · Windows 10/11 x64 and Linux amd64 · English and Spanish · [MIT](LICENSE) · By **ArrozTek**
+**0.4.0** · Windows 10/11 x64 and Linux amd64 · English and Spanish · [MIT](LICENSE) · By **ArrozTek**
 
 ArrozTex helps you review a project or browser capture before sharing it. Open a local copy, follow a signal to its source, and compare your revised copy with the original. An optional AI assistant can turn the results into a prioritized checklist.
 
-Built in Go with Wails. The desktop app runs without Docker, a database, a dedicated GPU or an AI account.
+Built in Go with Wails. The desktop app runs with embedded SQLite and without Docker, a database server, a dedicated GPU or an AI account.
 
-[Try the demo](#try-the-demo) · [Redact HAR](#redact-a-har-capture) · [Data flow](#data-flow) · [AI providers](#ai-providers) · [Build](#build) · [Signing](#windows-signing) · [Roadmap](#roadmap)
+[Projects](#projects-and-history) · [Import findings](#import-existing-findings) · [Try the demo](#try-the-demo) · [Redact HAR](#redact-a-har-capture) · [Data flow](#data-flow) · [AI providers](#ai-providers) · [Build](#build) · [Signing](#windows-signing) · [Roadmap](#roadmap)
 
 ## Try the demo
 
@@ -27,6 +27,29 @@ For your own material, choose **Open file**. Review a ZIP, UTF-8 text file or HA
 | Unverified | The comparison lacks evidence, for example when a file is missing, duplicated or skipped. |
 
 A review mark records your progress. Only reopening a copy runs the checks again. Comparison follows rule, path and signal type, so two different values at one location can produce the same result.
+
+## Projects and history
+
+1. Open **Signals** and select a finding. Set its local priority, choose Pending, In progress or Reviewed, and optionally add a private note of up to 1,000 characters. Keep secrets out of notes and project names.
+2. Open **Projects**, create or select a project and check the current review name. Select **Save current review**. Each save creates a separate snapshot. This is the only way to persist your review. The project name is saved when you create or rename it.
+3. Select a progress bar to see review counts and any comparison saved with that snapshot. Filters separate local files, imported reports and demos. The graph shows up to eight recent snapshots for that source. Each bar represents one saved review. The history below includes older snapshots.
+4. Choose **Open** on a snapshot to restore the results and, if present, its comparison baseline. The active review's annotations are restored. To compare two independent snapshots, open the older one first and choose it in **Remediation** on the newer one.
+5. Delete a snapshot or its entire project with confirmation. Open in-memory copies remain available until closed or evicted.
+
+**Privacy** · SQLite storage is local and unencrypted. The app opens its database when you visit Projects. On Windows the default location is `%LOCALAPPDATA%\ArrozTex\projects.sqlite3`. On Linux it is `$XDG_CONFIG_HOME/ArrozTex/projects.sqlite3` or `~/.config/ArrozTex/projects.sqlite3`. Uninstalling leaves user data in place. Delete saved projects in the app before uninstalling if needed. Backups may retain earlier copies.
+
+Snapshots store review counts, file fingerprints, rule categories, line numbers, the save time, selected baseline results, annotations and project name. A fingerprint can link the same path across reviews. Original filenames, file contents, external messages, HAR data, provider keys and model responses are excluded. Reopen the original if you need to see names, inspect source text or redact a capture. Markdown exports show review marks and original priorities. Notes and priority overrides stay local.
+
+## Import existing findings
+
+Choose **Projects → Import SARIF / JSON**. Regular **Open file** performs a local text review instead. Try [example SARIF](examples/review.sarif.json) or [example JSON](examples/review.json). The importer reads one UTF-8 file up to 3 MiB and keeps up to 500 results. It never visits referenced URLs. Only the first 140 display characters of each message are shown.
+
+| Format | Accepted fields |
+| --- | --- |
+| SARIF 2.1.0 subset | `runs[].results[]` with `ruleId`, optional `level`, `message.text` and the first physical location. Missing levels default to warning. Missing rule IDs and unsupported result levels count as skipped. |
+| JSON | A `findings` array with required `ruleId` and `severity` strings. Optional `file`, `message` and nonnegative integer `line`. Malformed rows reject the document. |
+
+Priority mapping is high for critical/high/error, medium for medium/warning and low for low/info/note/none. A third-party result remains unverified. Comparison uses the source tool, rule, path and line. Missing entries are unverified because the source tool may have changed coverage. Displayed paths and messages expire with the session. The assistant sees only generic priority labels and counts.
 
 ## Redact a HAR capture
 
@@ -50,7 +73,7 @@ Even a sequence of methods and status codes can reveal activity. Check what you 
 
 Close ArrozTex before upgrading. Windows setup offers English and Spanish. The application uses the Windows UI language or Linux message locale. Other languages fall back to English. The header selector remembers your preference separately from the installer.
 
-**Builds labeled `unsigned` have no verified Windows publisher.** Check provenance and hashes before installation. Keep platform protections enabled. On Debian-compatible systems, install a trusted build from its download folder with `sudo apt install ./ArrozTex-0.3.0-Linux-amd64.deb`.
+**Builds labeled `unsigned` have no verified Windows publisher.** Check provenance and hashes before installation. Keep platform protections enabled. On Debian-compatible systems, install a trusted build from its download folder with `sudo apt install ./ArrozTex-0.4.0-Linux-amd64.deb`.
 
 ## Data flow
 
@@ -59,6 +82,11 @@ flowchart TD
   A[User-selected file] --> B[Bounded reader]
   B --> C[Local rules and HAR checks]
   C --> D[In-memory reviews]
+  B --> P[Existing SARIF or JSON report]
+  P --> D
+  D -->|Explicit save| Q[(Local SQLite)]
+  Q --> R[Project history and progress]
+  R -->|Restore| D
   C --> M[Standalone HAR metadata]
   M --> N[Local copy preview]
   N -->|Save as new file| O[Read back and check]
@@ -79,6 +107,8 @@ flowchart TD
 | [review.go](review.go) | Nine rules for secrets, session data, permissions, suspicious instructions, invisible characters and installation behavior. Structured HAR header and cookie checks. |
 | [har.go](har.go) and [har_desktop.go](har_desktop.go) | Rebuild a capture using only approved metadata and verify the output locally. |
 | [compare.go](compare.go) | Matches signals across revisions using in-memory path fingerprints. |
+| [store.go](store.go), [projects.go](projects.go) and [history.go](history.go) | Local schema, project operations, snapshots and history. |
+| [imports.go](imports.go) | Bounded offline report imports. |
 | [app.go](app.go) | Native dialogs, up to 12 in-memory reviews and exclusive creation of redacted reports. |
 | [assistant.go](assistant.go) | Builds the request again before sending, checks the preview, rejects redirects and limits responses. |
 | [ui](ui) | Embedded HTML, CSS and JavaScript. No external UI assets or Node build step. |
@@ -88,7 +118,7 @@ flowchart TD
 - Inputs stay on the machine. The app reads archives in memory without extracting files or executing scripts. Filenames are visible on screen. Reports replace paths with file IDs and omit original values and model responses.
 - ZIP limits are 64 MiB on disk, 8,000 entries, 32 MiB declared uncompressed read budget and 3 MiB per file. The reader skips binary data, nested archives, archived links and unreadable entries. HAR files must include a readable `log.entries` array.
 - Up to 500 groups are retained per review. Text rules report the first matching line per file. Structured session checks report the first matching HAR entry and a count. Pattern matches can miss problems or flag harmless examples.
-- Reviews and provider keys last for the session. Only the language preference is intentionally persisted by the app. OS and webview storage policies still apply. There is no telemetry or automatic updater.
+- Unsaved reviews and provider keys last for the session. Language preference, project names and explicitly saved snapshots persist. OS and webview storage policies still apply. There is no telemetry or automatic updater.
 
 ## AI providers
 
@@ -148,10 +178,9 @@ The thumbprint selects the certificate. SignTool uses SHA-256 for file signature
 
 ## Roadmap
 
-- **0.2.0** — Bilingual desktop and setup, prioritized actions, revision comparison, optional AI verification plans and signing support.
-- **0.3.0** — Preview, save and verify a redacted HAR without changing the source.
-- **0.4 proposal** — Optional local review history with explicit save and deletion controls.
-- **Later** — Import existing defensive reports, group duplicate findings and track manual verification evidence. An experimental Blood implementation can be evaluated separately against synthetic fixtures.
+**0.4.0** includes local projects, review history, annotations, offline report imports and progress charts. The next milestone is [0.5.0 supervised review workflows](https://github.com/hallzyx/arroztex/issues/1).
+
+Read the [maintainer handoff](HANDOFF.md), [roadmap through 1.0](ROADMAP.md) and [0.5 acceptance checklist](docs/0.5.md) before starting a new milestone.
 
 ## Contributing
 

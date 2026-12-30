@@ -6,7 +6,7 @@ param(
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version Latest
 $signing = $PSBoundParameters.ContainsKey('Thumbprint')
-$version = '0.3.0'
+$version = '0.4.0'
 
 function Invoke-CheckedTool([string] $Program, [string[]] $Arguments) {
     & $Program @Arguments
