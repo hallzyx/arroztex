@@ -1,18 +1,18 @@
 # ArrozTex maintainer handoff
 
-**Current checkpoint** · 1.0.0 candidate on main, stable approval pending. Resume **10.3** in [issue #6](https://github.com/hallzyx/arroztex/issues/6) with [the client matrix](docs/acceptance.md). Read [the candidate results](docs/1.0.md), [roadmap](ROADMAP.md) and [publisher policy](docs/code-signing.md).
+**Current checkpoint** · 1.1.0 candidate on main. Read [issue #7](https://github.com/hallzyx/arroztex/issues/7), [candidate notes](docs/1.1.md) and the [first review](docs/start.md). The owner successfully installed 1.0 and reported difficulty starting a real review because Atlas opened automatically. Keep Atlas optional. Prioritize Windows 10 and a first-time user with a software background.
 
 | Commit | Change |
 | --- | --- |
-| `822e25e` | Pinned 0.9 build used for upgrade and rollback |
-| `b7f311c` | Forward-format guards and backward compatibility tests |
-| `1bc71c0` | Onboarding, bilingual help, support and first-review regression test |
-| `fc3d5b0` | Vercel request limit and offline provider test |
-| `d0e4dd0` | 1.0.0 package inputs and native screenshot automation |
+| d0e4dd0 | Pinned 1.0 upgrade baseline |
+| 41535cb | Bounded local folder reader and credential-free public GitHub import |
+| e234ead | Source launcher, optional practice and Obsidian |
+| 4e583d7 | Four-column board driven by the three existing supervised stages |
+| 7e9ae27 | 1.1.0 native build, layout tests and public-source check |
 
-**First unfinished task** · Start with a disposable Windows 10 x64 account. Record OS build, WebView2, language and scaling. Use the approved test package and [first review](docs/start.md). Do not override a block. Record it and continue independent checks. Repeat in Windows 11 and an interactive Linux session. Keep results separate from hosted CI. If the CI artifacts have expired, rebuild from the exact build SHA in the candidate notes. Record fresh digests and repeat native tests before using new packages.
+**Next work** · 11.6 and 11.7 in [the roadmap](ROADMAP.md). Reproduce with synthetic sources in an ordinary account. Confirm both desktop pickers and language switching. Preserve the local-first boundary. Folder access comes from the native dialog only. GitHub requests accept only public repository URLs and one validated codeload redirect. No shell commands. The board derives status from the workflow and manual evidence. Changing stages while waiting cancels the wait. Verify late responses stay discarded.
 
-**External dependencies** · Keep 10.4 open until an owner-authorized synthetic request with a provider budget. Keep 10.5 open until the issuer approves the publisher and all three Windows signatures verify. Never request secrets in chat or commit credentials. ArrozTek is the product author. For 10.6 wait for owner approval of the precise release before tagging or distributing stable packages.
+**Release trust** · [Issue #6](https://github.com/hallzyx/arroztex/issues/6) remains open. [Client procedures](docs/acceptance.md) and [signing](docs/code-signing.md) still apply to the latest candidate with updated version numbers. No verified publisher, signed release or paid model test. Never request secrets in chat. Keep experimental work separate from stable release approval.
 
 ## Resume without chat history
 
@@ -39,6 +39,7 @@ go mod verify
 go test -race -count=1 -tags webkit2_41 ./...
 go vet -tags webkit2_41 ./...
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go vet -tags production ./...
+node tests/start.cjs
 node tests/ui.cjs
 node tests/workflow.cjs
 node tests/redact.cjs

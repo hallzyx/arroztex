@@ -110,3 +110,21 @@ Start with the [maintainer handoff](HANDOFF.md). Versions after the latest compl
 1. Triage client feedback by OS, language and display scale. Reproduce reported failures with invented data. Add a regression test before any 1.0.x fix.
 2. Keep the pinned rollback reader and the 0.4–0.9 fixtures. Add the approved 1.0 build as a fixture before changing the data contract. Document migration and recovery first.
 3. For each patch, rerun the package checks against the prior stable installer and sign the exact approved builds. Keep any Blood prototype separate from the Go release.
+
+## 1.1.0 · Obsidian workspace and guided reviews
+
+[Issue #7](https://github.com/hallzyx/arroztex/issues/7) tracks this development candidate. [Issue #6](https://github.com/hallzyx/arroztex/issues/6) remains open for stable release trust and client checks.
+
+- [x] 11.1 Read a folder or public GitHub default branch without running Git or repository code. Preserve relative file identities across downloads.
+- [x] 11.2 Offer a bilingual starting point, direct project sources, optional Atlas, a saved project shortcut and the graphite and cyan theme.
+- [x] 11.3 Group guided stages by real status, identify the owner and require manual acknowledgment. Cover cancellation, retries, late responses and restored checks.
+- [x] 11.4 Build both installers, set the 1.0 upgrade baseline and exercise bilingual layouts at four sizes.
+- [x] 11.5 Verify native evidence, downloads and gallery.
+- [ ] 11.6 Validate real client systems. Prioritize a Windows 10 folder selection with spaces and accented characters. Verify keyboard navigation, cancellation and project retention.
+- [ ] 11.7 Observe a first-time user without prompting. Test whether the next action and the meaning of each state are clear. Record friction and regression cases.
+
+## Proposed next iteration
+
+- 12.1 Review #7 feedback. Improve clarity of source identity and comparison coverage before adding more provider actions.
+- 12.2 Design a read-only task history that separates local checks, model suggestions, manual decisions and verification evidence. Use opaque task IDs and test private-field exclusion.
+- 12.3 Prototype a single evidence checklist on synthetic Atlas data. Show why a stage is blocked and how to resume. Keep approval and verified outcomes distinct. No autonomous execution or implicit disclosure.

@@ -2,12 +2,20 @@
 
 [Install the desktop application](../README.md#install) using a verified build. Compare its SHA-256 with the matching release record using `Get-FileHash` on Windows or `sha256sum` on Linux. An unsigned candidate has no verified Windows publisher. Leave system protections on. For an upgrade, make a [closed backup](recovery.md) first.
 
-1. Launch ArrozTex. Use the header selector for **English** or **Español**. Atlas Lab contains 12 synthetic files. If the demo is closed, choose **Guide & privacy → Load demo**.
+1. Launch ArrozTex. Use the header selector for **English** or **Español**. Choose **Try Atlas** on the start screen to practice with 12 synthetic files. Use **New review** to return to this screen at any time.
 2. Open **Signals**, inspect a sample and mark it reviewed. This tracks a manual decision. It does not modify the source.
-3. Choose **Remediation → Try second version**. Check for one new, three persistent and four no longer detected signals. Use **Guided review** to decide what to verify. All three stages work without a provider.
+3. Choose **Remediation → Try second version**. Check for one new, three persistent and four no longer detected signals. Use **Guided review** to decide what to verify. All three stages work without a provider. Open **Triage** and read the local guidance. Mark the manual checkbox and watch the card move to **Reviewed**. You can undo it. AI responses require your own review.
 4. In **Projects**, create `Practice` and choose **Save current review**. Confirm there is a new row, exit, reopen the project and choose **Open** on that row. Return to **Remediation** to verify the comparison.
 5. Choose **Export report** and a fresh Markdown filename. Read the counts before sharing. Keep the file private even when identifiers have replaced paths.
 6. In **Projects** choose **Delete project** and confirm the exact project name. Verify it disappears. Close any remaining session reviews separately. Delete the exported report and backups separately if no longer needed.
+
+## From Atlas to a project
+
+Choose **New review → Open folder**. Start with a small project you recognize. The local reader can see uncommitted and ignored files. It does not require a .git directory. A private clone works offline. Each review is a snapshot of what the reader could access. Check the coverage notice and skipped entries before drawing conclusions.
+
+For a public example, choose **Import from GitHub**, enter https://github.com/hallzyx/arroztex and confirm **Download and review**. The application contacts GitHub only after confirmation. It reads the current default branch. A signal in a test fixture can be intentional. Inspect the location in a trusted editor. No repository script runs.
+
+Click the review name in the sidebar to switch back. To compare two versions use **New review**, enable **Compare with** and import a second revision of the same project under the same name from the same source type. Choose a baseline manually in Remediation if needed. A missing file is uncertain. A disappeared pattern alone does not establish a fix.
 
 ## What stays on disk
 

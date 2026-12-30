@@ -10,13 +10,17 @@ Built in Go with Wails. The desktop app runs with embedded SQLite and without Do
 
 [Display packs](#display-packs) · [Inventories](#explore-an-inventory) · [Guided review](#guided-review) · [Projects](#projects-and-history) · [Import findings](#import-existing-findings) · [Try the demo](#try-the-demo) · [Redact text](#redact-text-and-json) · [Redact HAR](#redact-a-har-capture) · [Data flow](#data-flow) · [AI providers](#ai-providers) · [Build](#build) · [Signing](#windows-signing) · [Roadmap](#roadmap)
 
-[1.0.0 release notes](docs/1.0.md) · [First offline review](docs/start.md) · [Support and security](SECURITY.md)
+[1.1.0 release notes](docs/1.1.md) · [First offline review](docs/start.md) · [Support and security](SECURITY.md)
 
-[![ArrozTex 1.0.0 running the Atlas demo in Spanish](docs/screens/Resumen.png)](docs/1.0.md#desktop-gallery)
+[![ArrozTex 1.1.0 workspace in Spanish](docs/v11/Inicio.png)](docs/1.1.md#desktop-gallery)
 
-[Explore seven desktop screenshots](docs/1.0.md#desktop-gallery) · Ubuntu 24.04 · Synthetic data
+[Explore the workspace and Kanban](docs/1.1.md#desktop-gallery) · Ubuntu 24.04 · Synthetic data
 
 ## Release candidate
+
+[Windows x64 test installer](https://github.com/hallzyx/arroztex/actions/runs/52785338182/artifacts/18254518709) · [Linux amd64 package](https://github.com/hallzyx/arroztex/actions/runs/52785338182/artifacts/18254989555) · [Checksums](docs/1.1.md#candidate-downloads)
+
+Sign in to GitHub and extract the downloaded archive. These Actions downloads expire after 30 days. Windows is unsigned.
 
 The 1.1.0 candidate introduces a graphite and cyan workspace, folder and public GitHub imports and a supervised Kanban board. Back up private data before upgrading.
 
@@ -290,7 +294,7 @@ Windows displays the identity established by the certificate issuer. Changing co
 
 **1.1.0** is a release candidate. The remaining 1.0 checks include Windows 10 and 11, production signing and an authorized provider test.
 
-Read the [maintainer handoff](HANDOFF.md), [roadmap through 1.0](ROADMAP.md) and [1.0 acceptance checks](https://github.com/hallzyx/arroztex/issues/6) before starting a new milestone.
+Read the [maintainer handoff](HANDOFF.md), [roadmap](ROADMAP.md) and [1.1 acceptance checks](https://github.com/hallzyx/arroztex/issues/7) before starting a new milestone.
 
 ## Contributing
 
