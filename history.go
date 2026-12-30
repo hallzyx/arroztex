@@ -159,7 +159,16 @@ func (a *App) SaveReview(workspace, k, base int, meta ReviewMeta) error {
 	if e != nil {
 		return e
 	}
-	return changed(db.Exec("INSERT INTO snapshots(workspace,saved,snapshot,summary) VALUES(?,?,?,?)", workspace, time.Now().Format("2006-01-02 15:04:05"), blob, string(counts)))
+	result, err := db.Exec("INSERT INTO snapshots(workspace,saved,snapshot,summary) VALUES(?,?,?,?)", workspace, time.Now().Format("2006-01-02 15:04:05"), blob, string(counts))
+	if changed(result, err) != nil {
+		return errStorage
+	}
+	id, err := result.LastInsertId()
+	if err != nil {
+		return errStorage
+	}
+	a.linkSaved(workspace, int(id), k, base)
+	return nil
 }
 func (a *App) History(workspace int) ([]Summary, error) {
 	db, e := a.store.open()
@@ -193,7 +202,11 @@ func (a *App) DeleteReview(workspace, id int) error {
 	if e != nil {
 		return e
 	}
-	return changed(db.Exec("DELETE FROM snapshots WHERE workspace=? AND id=?", workspace, id))
+	e = changed(db.Exec("DELETE FROM snapshots WHERE workspace=? AND id=?", workspace, id))
+	if e == nil {
+		a.unlinkSaved(workspace, id)
+	}
+	return e
 }
 func (a *App) RestoreReview(workspace, id int) (Restored, error) {
 	var out Restored
@@ -221,6 +234,11 @@ func (a *App) RestoreReview(workspace, id int) (Restored, error) {
 		out.Baseline = &p
 	}
 	out.Current = a.keep(r)
+	baseline := 0
+	if out.Baseline != nil {
+		baseline = out.Baseline.Key
+	}
+	a.linkSaved(workspace, id, out.Current.Key, baseline)
 	out.Meta = s.Meta
 	return out, nil
 }

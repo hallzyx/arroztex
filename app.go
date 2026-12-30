@@ -13,11 +13,14 @@ import (
 )
 
 type App struct {
-	store   storage
-	ctx     context.Context
-	mu      sync.Mutex
-	reports map[int]Report
-	next    int
+	flows    map[int]*flow
+	links    map[int]map[int]int
+	sequence int
+	store    storage
+	ctx      context.Context
+	mu       sync.Mutex
+	reports  map[int]Report
+	next     int
 }
 type Project struct {
 	Key    int
@@ -32,7 +35,7 @@ func (a *App) keep(r Report) Project {
 	}
 	a.next++
 	a.reports[a.next] = r
-	delete(a.reports, a.next-12)
+	a.dropLocked(a.next - 12)
 	return Project{a.next, r}
 }
 func (a *App) get(k int) (Report, error) {
@@ -45,7 +48,7 @@ func (a *App) get(k int) (Report, error) {
 	return r, nil
 }
 func (a *App) Demo() Project     { return a.keep(sample()) }
-func (a *App) CloseReview(k int) { a.mu.Lock(); defer a.mu.Unlock(); delete(a.reports, k) }
+func (a *App) CloseReview(k int) { a.mu.Lock(); defer a.mu.Unlock(); a.dropLocked(k) }
 func (a *App) Import(lang string) (Project, error) {
 	p, e := runtime.OpenFileDialog(a.ctx, runtime.OpenDialogOptions{Title: tr(lang, "Abrir archivo local", "Open local file"), Filters: []runtime.FileFilter{{DisplayName: tr(lang, "Proyectos, tráfico y documentos", "Projects, captures and documents"), Pattern: "*.zip;*.har;*.json;*.txt;*.log;*.md;*.yml;*.yaml;*.env;*.csv"}, {DisplayName: tr(lang, "Todos los archivos", "All files"), Pattern: "*"}}})
 	if e != nil {

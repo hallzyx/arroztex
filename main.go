@@ -21,7 +21,7 @@ func main() {
 		BackgroundColour: options.NewRGB(17, 23, 34),
 		AssetServer:      &assetserver.Options{Assets: assets},
 		OnStartup:        func(ctx context.Context) { a.ctx = ctx },
-		OnShutdown:       func(ctx context.Context) { a.store.close() },
+		OnShutdown:       func(ctx context.Context) { a.stopAll(); a.store.close() },
 		Bind:             []interface{}{a},
 	})
 	if err != nil {

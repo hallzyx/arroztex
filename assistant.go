@@ -136,7 +136,9 @@ func consult(ctx context.Context, p Provider, s string, transport http.RoundTrip
 			Message Message `json:"message"`
 		} `json:"choices"`
 	}
-	if json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&answer) != nil || len(answer.Choices) == 0 || strings.TrimSpace(answer.Choices[0].Message.Content) == "" {
+	const maxAnswer = 1 << 20
+	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxAnswer+1))
+	if err != nil || len(raw) > maxAnswer || json.Unmarshal(raw, &answer) != nil || len(answer.Choices) == 0 || strings.TrimSpace(answer.Choices[0].Message.Content) == "" {
 		return "", errors.New("Respuesta incompatible o vacía. Se requiere Chat Completions sin streaming.")
 	}
 	return answer.Choices[0].Message.Content, nil

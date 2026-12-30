@@ -92,9 +92,13 @@ func (a *App) Compare(base, k int) (Changes, error) {
 	if e != nil {
 		return Changes{}, e
 	}
-	if base >= k || old.External != now.External || old.Archive != now.Archive || old.Demo != now.Demo {
+	if !canCompare(old, now, base, k) {
 		return Changes{}, errors.New("Revisiones incompatibles.")
 	}
 	return compare(old, now), nil
 }
 func (a *App) RecheckDemo() Project { return a.keep(sampleVersion(true)) }
+
+func canCompare(old, now Report, base, k int) bool {
+	return !(base >= k || old.External != now.External || old.Archive != now.Archive || old.Demo != now.Demo)
+}
