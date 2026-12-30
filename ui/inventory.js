@@ -122,6 +122,14 @@ function inventoryPanel(b) {
     ["table", t("Tabla", "Table")],
     ["graph", t("Grafo", "Graph")],
   ];
+  if (inv.slots.every(Boolean))
+    modes.push(["compare", t("Comparar A → B", "Compare A → B")]);
+  if (inv.mode === "compare") {
+    for (const element of Array.from($("#invMain").children)) {
+      if (element.id !== "invModes" && element.id !== "invBody")
+        element.remove();
+    }
+  }
   $("#invModes").innerHTML = modes
     .map(
       ([mode, label]) =>
@@ -136,6 +144,7 @@ function inventoryPanel(b) {
         $("#invModes [aria-pressed=true]").focus();
       }),
   );
+  if (inv.mode === "compare") return run(inventoryCompare)();
   if (inv.mode === "graph") inventoryMap(b);
   else inventoryTable(b);
 }
@@ -262,4 +271,118 @@ function inventoryMap(b) {
         $(`[data-side=${key}]`).focus();
       }),
   );
+}
+
+async function inventoryCompare() {
+  const host = $("#invBody"),
+    [a, b] = inv.slots,
+    locale = lang;
+  if (a.Demo !== b.Demo) {
+    host.textContent = t(
+      "Elige dos archivos locales o ambas demos para comparar.",
+      "Choose two local files or both demos to compare.",
+    );
+    return;
+  }
+  host.textContent = t("Comparando…", "Comparing…");
+  const d = await api().CompareInventories(a.Key, b.Key, locale);
+  if (!host.isConnected) return;
+  const states = {
+    added: t("Altas", "Added"),
+    removed: t("Bajas", "Removed"),
+    changed: t("Otra versión", "Different version"),
+    same: t("Misma versión", "Same version"),
+    uncertain: t("Por revisar", "Uncertain"),
+  };
+  host.innerHTML = `<div class="line"><h2>${t("Identidades", "Identities")} · A → B</h2><button id="invPreview">${t("Vista previa de recuentos", "Preview counts")}</button></div>
+ <p>${t("Se comparan tipo, grupo y nombre exactos. Una identidad repetida o dos componentes sin versiones comparables quedan por revisar. Los recuentos dependen de lo declarado.", "Matches require exact type, group and name. Duplicate identities or missing versions in matched pairs need review. Counts depend on the declared data.")}</p>
+ <div id="invReport" hidden><pre class="invReport"></pre><div class="tools"><button class="primary" id="exportCounts">${t("Guardar recuentos en un TXT nuevo", "Save counts to a new TXT")}</button><button id="invCancel">${t("Cancelar", "Cancel")}</button></div></div>
+ <div class="tools gap" id="invStates"></div><div class="invScroll" id="invDiff"></div>`;
+  const report = $("#invReport"),
+    save = $("#exportCounts");
+  report.querySelector("pre").textContent = d.Preview;
+  $("#invPreview").onclick = () => {
+    report.hidden = false;
+    save.focus();
+  };
+  $("#invCancel").onclick = () => {
+    report.hidden = true;
+    $("#invPreview").focus();
+  };
+  save.onclick = run(async () => {
+    if (save.disabled || report.hidden || !host.isConnected) return;
+    save.disabled = true;
+    try {
+      const saved = await api().ExportInventory(
+        a.Key,
+        b.Key,
+        locale,
+        d.Preview,
+      );
+      if (saved) {
+        report.hidden = true;
+        toast(
+          t("Recuentos guardados y verificados.", "Counts saved and verified."),
+        );
+      }
+    } finally {
+      save.disabled = false;
+    }
+  });
+  const keys = ["all", ...Object.keys(states)];
+  $("#invStates").innerHTML = keys
+    .map(
+      (k) =>
+        `<button data-status-inv="${k}">${states[k] || t("Todas", "All")} · ${k === "all" ? d.Rows.length : d.Rows.filter((r) => r.Status === k).length}</button>`,
+    )
+    .join("");
+  function versions(ids, slot) {
+    return (
+      (ids || [])
+        .map((id) => {
+          const n = inv.slots[slot].Nodes[id - 1];
+          return `<button class="link" data-inspect="${slot}" data-id="${id}">#${id} · ${esc(n.Version || "?")}</button>`;
+        })
+        .join("") || "—"
+    );
+  }
+  function list(status = "all", offset = 0) {
+    all("[data-status-inv]").forEach((x) =>
+      x.setAttribute("aria-pressed", String(x.dataset.statusInv === status)),
+    );
+    const rows = d.Rows.filter((r) => status === "all" || r.Status === status);
+    $("#invDiff").innerHTML =
+      `<table><thead><tr><th>${t("Identidad", "Identity")}</th><th>A</th><th>B</th><th>${t("Resultado", "Result")}</th></tr></thead>
+ <tbody>${rows
+   .slice(offset, offset + 25)
+   .map((r) => {
+     const n = r.A?.length ? a.Nodes[r.A[0] - 1] : b.Nodes[r.B[0] - 1];
+     return `<tr><td>${esc(n.Name)}<small>${esc(n.Type)} · ${esc(n.Group || "—")}</small></td><td>${versions(r.A, 0)}</td><td>${versions(r.B, 1)}</td><td>${states[r.Status]}</td></tr>`;
+   })
+   .join(
+     "",
+   )}</tbody></table><div class="tools gap"><span role="status">${rows.length ? offset + 1 : 0}–${Math.min(rows.length, offset + 25)} / ${rows.length}</span><button id="deltaPrev" ${offset === 0 ? "disabled" : ""}>${t("Anterior", "Previous")}</button><button id="deltaNext" ${offset + 25 >= rows.length ? "disabled" : ""}>${t("Siguiente", "Next")}</button></div>`;
+    $("#deltaPrev").onclick = () => {
+      list(status, offset - 25);
+      $("#deltaNext").focus();
+    };
+    $("#deltaNext").onclick = () => {
+      list(status, offset + 25);
+      $("#deltaPrev").focus();
+    };
+    all("[data-inspect]").forEach(
+      (x) =>
+        (x.onclick = () => {
+          resetInventory(+x.dataset.inspect);
+          inv.id = +x.dataset.id;
+          inv.mode = "graph";
+          inventoryView();
+          $("#invFocus").focus();
+        }),
+    );
+  }
+  all("[data-status-inv]").forEach(
+    (x) => (x.onclick = () => list(x.dataset.statusInv)),
+  );
+  list();
 }

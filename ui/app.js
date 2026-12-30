@@ -564,6 +564,8 @@ function errorMessage(e) {
     );
   return (
     {
+      "Abre dos inventarios locales o las dos demos y vuelve a comparar.":
+        "Open two local inventories or both demos and compare again.",
       "Inventario CycloneDX JSON no válido.":
         "Invalid CycloneDX JSON inventory.",
       "Usa CycloneDX JSON 1.5 o 1.6.": "Use CycloneDX JSON 1.5 or 1.6.",

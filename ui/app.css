@@ -1072,3 +1072,19 @@ select {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+#invStates [aria-pressed="true"] {
+  border-color: var(--green);
+  color: var(--green);
+}
+.invReport {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  background: var(--bg);
+  padding: 16px;
+  max-height: 320px;
+  overflow: auto;
+  border-radius: 8px;
+}
+#invDiff td {
+  max-width: 215px;
+}

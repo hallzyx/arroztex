@@ -13,3 +13,11 @@ ArrozTex reads a bounded subset of [CycloneDX JSON 1.5](https://cyclonedx.org/do
 Edges point from a component to its dependencies. Repeated directed edges count once. If either endpoint is duplicated, the edge is ambiguous. Otherwise an absent endpoint makes it unresolved. Both are omitted. Unknown sources count dependency records without a unique source, including empty ones, and can overlap edge warnings.
 
 Clusters ignore edge direction and include singletons. An isolated node has no resolved incoming or outgoing edge. A cyclic group is a strongly connected component with multiple nodes or a self-loop. A self-loop counts as one edge. These counts describe the supplied declarations only. A missing edge is never proof that a component has no dependencies.
+
+## Comparing inventories and saving counts
+
+Use two local inputs or the two demos. A is the baseline, B the newer inventory. A case-sensitive tuple of type, group and name is one identity. A renamed component may appear as a removal and addition. This heuristic can conflate packages that share those fields. References, local IDs and array position never establish identity between documents.
+
+Multiple candidates on either side count once as uncertain. Unique identities on one side are added or removed. For unique pairs, missing versions are uncertain. Otherwise, compare version strings exactly. No ordering, package verification or equivalence is inferred. Select any local ID to inspect the corresponding graph.
+
+Preview counts before choosing a new TXT file. The backend rebuilds the summary from both session keys and checks the preview again after the dialog. The output contains static labels and counts only, including omissions. Counts may themselves describe a private project. Keep the file local until reviewed.

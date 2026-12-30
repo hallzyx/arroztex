@@ -12,7 +12,8 @@ const w = dom.window,
   click = (s) => $(s).click(),
   wait = () => new Promise((r) => setTimeout(r, 10));
 w.scrollTo = () => {};
-let closed = 0;
+let closed = 0,
+  exportsDone = [];
 const nodes = Array.from({ length: 30 }, (_, i) => ({
   ID: i + 1,
   Name: i ? "Leaf " + i : "<img src=x>",
@@ -52,6 +53,17 @@ w.go = {
               },
             }
           : { Key: 0 },
+      CompareInventories: async () => ({
+        Rows: [
+          { A: [1], B: [1], Status: "changed" },
+          { A: null, B: [2], Status: "added" },
+        ],
+        Preview: "Counts only <img src=x>",
+      }),
+      ExportInventory: async (...args) => {
+        exportsDone.push(args);
+        return true;
+      },
       CloseInventory: async (k) => (closed = k),
     },
   },
@@ -95,6 +107,21 @@ for (const script of w.document.scripts) {
   assert.equal($("#invSearch").value, "leaf 13");
   click('[data-demo-inv="1"]');
   await wait();
+  click("[data-inv-mode=compare]");
+  await wait();
+  assert.equal($("#invArea img"), null);
+  assert.ok($("#invReport").hidden);
+  click("#invPreview");
+  click("#invCancel");
+  assert.equal(exportsDone.length, 0);
+  click("#invPreview");
+  click("#exportCounts");
+  await wait();
+  assert.deepEqual(exportsDone, [[2, 3, "en", "Counts only <img src=x>"]]);
+  click("[data-status-inv=added]");
+  assert.equal(w.document.querySelectorAll("#invDiff tbody tr").length, 1);
+  click("[data-inspect]");
+  assert.equal($("#invFocus").value, "2");
   click('[data-drop="0"]');
   await wait();
   assert.equal(closed, 2);
