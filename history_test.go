@@ -62,7 +62,7 @@ func TestPrivateAnnotations(t *testing.T) {
 	}
 	rows, _ := a.History(id)
 	restored, e := a.RestoreReview(id, rows[0].ID)
-	if e != nil || restored.Meta.Annotations[0].Note != note || rows[0].High != 3 {
+	if e != nil || restored.Meta.Annotations[0].Note != note || rows[0].Working != 1 || rows[0].High != 3 {
 		t.Fatal(e, rows)
 	}
 	text, _ := a.Preview(restored.Current.Key, 0, "en", 0)

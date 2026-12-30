@@ -716,3 +716,77 @@ select {
 #noteEdit:focus {
   outline: 2px solid var(--green);
 }
+#trend {
+  margin-top: 20px;
+  border-top: 1px solid var(--line);
+  padding-top: 16px;
+}
+#trendScope {
+  width: auto;
+  padding: 5px 12px;
+  font-size: 13px;
+}
+.legend,
+.changeCounts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 15px;
+  font-size: 12px;
+}
+.legend {
+  color: var(--green);
+  margin-bottom: 7px;
+}
+.legend span:first-child {
+  color: var(--amber);
+}
+.legend span:last-child {
+  color: var(--blue);
+}
+.trendBar {
+  display: grid;
+  grid-template-columns: 54px minmax(0, 1fr) 43px;
+  width: 100%;
+  padding: 5px 8px;
+  background: none;
+  border-color: transparent;
+  font-size: 12px;
+  text-align: left;
+}
+.trendBar b {
+  text-align: right;
+}
+.trendBar[aria-pressed="true"] {
+  background: #243141;
+  border-color: #47626c;
+}
+.rail {
+  height: 10px;
+  display: flex;
+  border-radius: 3px;
+  overflow: hidden;
+  background: var(--bg);
+}
+.rail span:first-child {
+  background: var(--green);
+}
+.rail span:nth-child(2) {
+  background: var(--amber);
+}
+.rail span:last-child {
+  background: var(--blue);
+}
+#trendInfo {
+  background: var(--bg);
+  padding: 13px;
+  border-radius: 10px;
+  margin-top: 10px;
+  font-size: 13px;
+}
+.changeCounts {
+  margin: 6px 0 10px;
+  color: var(--muted);
+}
+.changeCounts strong {
+  color: var(--ink);
+}

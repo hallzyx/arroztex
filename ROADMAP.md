@@ -15,7 +15,7 @@ Start with the [maintainer handoff](HANDOFF.md). Versions after the latest compl
 - [x] 04.3 Save and restore a review with its comparison baseline. Preserve file identities without retaining original paths. Test restart and deletion.
 - [x] 04.4 Add finding priority overrides, workflow states and private notes. Persist only on explicit save. Check report and model isolation.
 - [x] 04.5 Import existing SARIF and documented JSON findings offline. Reject unsupported input and bound size. Never resolve links.
-- [ ] 04.6 Show per-project history, progress and coverage limits. Separate human annotations from automated change counts.
+- [x] 04.6 Show per-project history, progress and coverage limits. Separate human annotations from automated change counts.
 - [ ] 04.7 Update bilingual UX, build both platforms, verify artifacts, publish the release checkpoint and point the next contributor to issue #1.
 
 ## 0.5.0 · Supervised AI workflows

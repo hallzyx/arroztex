@@ -106,6 +106,7 @@ async function showHistory(w) {
  <button data-restore="${row.ID}">${t("Abrir", "Open")}</button><button class="danger" data-remove="${row.ID}">${t("Eliminar", "Delete")}</button></div><div id="delete-${row.ID}"></div>`,
    )
    .join("")}`;
+  drawTrend(rows);
   $("#saveReview").onclick = run(async () => {
     const btn = $("#saveReview");
     btn.disabled = true;
@@ -192,4 +193,60 @@ function bindAnnotation(i, f) {
     draw();
   };
   $("#noteEdit").oninput = (e) => (a.Note = e.target.value);
+}
+
+// The timeline shows saved reviews, not a cumulative count of distinct issues.
+function drawTrend(rows) {
+  const panel = $("#trend");
+  if (!rows.length) {
+    panel.innerHTML = `<p class="small">${t("Guarda una revisión para iniciar el historial.", "Save a review to start the timeline.")}</p>`;
+    return;
+  }
+  const scope = (r) => (r.Demo ? "demo" : r.External ? "external" : "local");
+  const groups = [
+    ["local", t("Archivos", "Files")],
+    ["external", t("Informes", "Reports")],
+    ["demo", "Demo"],
+  ].filter(([k]) => rows.some((r) => scope(r) === k));
+  panel.innerHTML = `<div class="line"><h2>${t("Evolución", "Progress")}</h2><select id="trendScope" aria-label="${t("Origen", "Source")}">${opts(groups, scope(rows[0]))}</select></div>
+ <p class="small">${t("Últimas ocho revisiones guardadas · elige una barra", "Last eight saved reviews · select a bar")}</p>
+ <div class="legend">${t("Revisadas", "Reviewed")}<span>${t("En curso", "In progress")}</span><span>${t("Pendientes", "Pending")}</span></div>
+ <div id="trendBars"></div><div id="trendInfo" aria-live="polite"></div>`;
+  const picker = $("#trendScope");
+  function plot() {
+    const latest = rows
+      .filter((r) => scope(r) === picker.value)
+      .slice(0, 8)
+      .reverse();
+    const max = Math.max(1, ...latest.map((r) => r.Total));
+    $("#trendBars").innerHTML = latest
+      .map((r) => {
+        const working = r.Working || 0;
+        const pending = r.Total - working - r.Reviewed;
+        const caption = `#${r.ID} · ${r.Saved} · ${r.Reviewed} ${t("revisadas", "reviewed")} · ${working} ${t("en curso", "in progress")} · ${pending} ${t("pendientes", "pending")}`;
+        return `<button class="trendBar" title="${esc(caption)}" aria-label="${esc(caption)}"><span>#${r.ID}</span>
+ <span class="rail">${[r.Reviewed, working, pending].map((v) => `<span style="width:${(100 * v) / max}%"></span>`).join("")}</span><b>${r.Total}${r.Partial ? " *" : ""}</b></button>`;
+      })
+      .join("");
+    const bars = all(".trendBar");
+    function select(i) {
+      bars.forEach((el, n) => el.setAttribute("aria-pressed", String(n === i)));
+      const r = latest[i];
+      const changes = [
+        [r.New, t("Nuevas", "New")],
+        [r.Persistent, t("Persistentes", "Persistent")],
+        [r.Absent, t("Ya no detectadas", "No longer detected")],
+        [r.Unknown, t("Sin verificar", "Unverified")],
+      ];
+      $("#trendInfo").innerHTML = `<strong>#${r.ID} · ${esc(r.Saved)}</strong>
+ <p>${r.Reviewed} / ${r.Total} ${t("revisadas", "reviewed")} · ${r.Working || 0} ${t("en curso", "in progress")} · ${r.Total - r.Reviewed - (r.Working || 0)} ${t("pendientes", "pending")} · ${r.High || 0} ${t("de prioridad alta", "high priority")}</p>
+ ${r.Pair ? `<b>${t("Comparación guardada", "Saved comparison")}</b><div class="changeCounts">${changes.map(([v, name]) => `<span>${name} <strong>${v}</strong></span>`).join("")}</div>` : ""}
+ ${r.Partial ? `<p class="Media">${t("* Cobertura parcial. Comprueba las omisiones.", "* Partial coverage. Check omissions.")}</p>` : ""}
+ <small>${t("Las marcas de revisión y las señales ausentes no demuestran una corrección.", "Review marks and missing signals do not prove a fix.")}</small>`;
+    }
+    bars.forEach((b, i) => (b.onclick = () => select(i)));
+    select(bars.length - 1);
+  }
+  picker.onchange = plot;
+  plot();
 }

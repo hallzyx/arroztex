@@ -42,7 +42,22 @@ w.go = {
   main: {
     App: {
       History: async () => [
-        { ID: 5, Saved: "2026-01-01", Reviewed: 0, Total: 1 },
+        {
+          ID: 5,
+          Saved: "2026-01-01",
+          Reviewed: 1,
+          Working: 1,
+          High: 1,
+          Total: 3,
+          Pair: true,
+          New: 1,
+          Persistent: 2,
+          Absent: 2,
+          Unknown: 0,
+          Partial: true,
+        },
+        { ID: 4, Saved: "2025-12-30", Reviewed: 0, Total: 0 },
+        { ID: 3, Saved: "2025-12-28", Demo: true, Reviewed: 0, Total: 7 },
       ],
       SaveReview: async (id, key) => {
         assert.equal(id, 1);
@@ -129,6 +144,15 @@ w.eval(
   click("[data-nav=work]");
   await wait();
   assert.ok($("#newWork"));
+  assert.equal(w.document.querySelectorAll(".trendBar").length, 2);
+  assert.ok($("#trendInfo").textContent.includes("Cobertura parcial"));
+  assert.ok($("#trendInfo").textContent.includes("1 en curso"));
+  assert.equal(w.document.querySelectorAll(".changeCounts strong").length, 4);
+  click(".trendBar");
+  assert.ok($("#trendInfo").textContent.includes("0 / 0"));
+  $("#trendScope").value = "demo";
+  $("#trendScope").dispatchEvent(new w.Event("change"));
+  assert.ok($("#trendInfo").textContent.includes("#3"));
   assert.ok($("[data-restore]"));
   click("#saveReview");
   await wait();

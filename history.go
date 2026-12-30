@@ -39,10 +39,10 @@ type snapshot struct {
 	Meta     ReviewMeta
 }
 type Summary struct {
-	ID                                                      int
-	Saved                                                   string
-	Demo, Pair, Partial                                     bool
-	Total, Reviewed, High, New, Persistent, Absent, Unknown int
+	ID                                                               int
+	Saved                                                            string
+	External, Demo, Pair, Partial                                    bool
+	Total, Working, Reviewed, High, New, Persistent, Absent, Unknown int
 }
 type Restored struct {
 	Current  Project
@@ -130,10 +130,13 @@ func (a *App) SaveReview(workspace, k, base int, meta ReviewMeta) error {
 		b := freeze(prev)
 		s.Baseline = &b
 	}
-	summary := Summary{Demo: r.Demo, Total: len(r.Findings), Reviewed: len(meta.Done), Partial: d.Partial || r.Skipped+r.Truncated > 0, Pair: base != 0, New: d.New, Persistent: d.Persistent, Absent: d.Absent, Unknown: d.Unknown}
+	summary := Summary{External: r.External, Demo: r.Demo, Total: len(r.Findings), Reviewed: len(meta.Done), Partial: d.Partial || r.Skipped+r.Truncated > 0, Pair: base != 0, New: d.New, Persistent: d.Persistent, Absent: d.Absent, Unknown: d.Unknown}
 	priorities := map[int]string{}
 	for _, a := range meta.Annotations {
 		priorities[a.Index] = a.Priority
+		if a.Working {
+			summary.Working++
+		}
 	}
 	for i, f := range r.Findings {
 		priority := priorities[i]
