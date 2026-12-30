@@ -7,3 +7,9 @@ ArrozTex reads a bounded subset of [CycloneDX JSON 1.5](https://cyclonedx.org/do
 - Require a name and type. Preserve optional group, version and bom-ref. Limit each of these and each dependency reference to 256 UTF-8 bytes. Reject surrounding whitespace, control and format characters and the Unicode replacement character in those fields.
 - At most 10,000 dependency records and 10,000 combined dependsOn and provides entries. Only dependsOn participates in the graph. Count omitted top-level services and provides entries separately. Other metadata such as licenses, evidence, package URLs and external references is ignored. Keep raw references inside Go.
 - A missing or duplicate component reference leaves the node visible. Never infer an edge from a component name. Import failure returns no partial inventory.
+
+## Reading the graph
+
+Edges point from a component to its dependencies. Repeated directed edges count once. If either endpoint is duplicated, the edge is ambiguous. Otherwise an absent endpoint makes it unresolved. Both are omitted. Unknown sources count dependency records without a unique source, including empty ones, and can overlap edge warnings.
+
+Clusters ignore edge direction and include singletons. An isolated node has no resolved incoming or outgoing edge. A cyclic group is a strongly connected component with multiple nodes or a self-loop. A self-loop counts as one edge. These counts describe the supplied declarations only. A missing edge is never proof that a component has no dependencies.

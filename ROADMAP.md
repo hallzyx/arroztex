@@ -49,7 +49,7 @@ Start with the [maintainer handoff](HANDOFF.md). Versions after the latest compl
 [Issue #3](https://github.com/hallzyx/arroztex/issues/3) · Start **07.1** with a pure Go parser, fixture limits and a documented subset.
 
 - [x] 07.1 Bound and normalize a local CycloneDX JSON inventory.
-- [ ] 07.2 Map dependencies, ambiguity, disconnected nodes and cycles.
+- [x] 07.2 Map dependencies, ambiguity, disconnected nodes and cycles.
 - [ ] 07.3 Build accessible, bilingual table and graph views.
 - [ ] 07.4 Compare inventories and preview an aggregate-only export.
 - [ ] 07.5 Verify packages, document limits and prepare the next handoff.

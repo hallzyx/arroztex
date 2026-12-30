@@ -27,6 +27,9 @@ var (
 )
 
 type Component struct {
+	Incoming, Outgoing                 []int
+	Cluster, Cycle                     int
+	Self, Isolated                     bool
 	ID                                 int
 	Name, Group, Type, Version, Origin string
 	MissingRef, DuplicateRef           bool
@@ -37,6 +40,7 @@ type declaration struct {
 	targets []string
 }
 type Inventory struct {
+	Stats              GraphStats
 	Spec               string
 	Nodes              []Component
 	Services, Provides int
