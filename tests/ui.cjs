@@ -161,6 +161,15 @@ w.eval(
   $("#trendScope").dispatchEvent(new w.Event("change"));
   assert.ok($("#trendInfo").textContent.includes("#3"));
   assert.ok($("[data-restore]"));
+  const save = w.go.main.App.SaveReview;
+  w.go.main.App.SaveReview = async () => {
+    throw new Error("storage");
+  };
+  click("#saveReview");
+  await wait();
+  assert.equal($("#saveRecovery").hidden, false);
+  assert.equal($("#saveReview").disabled, false);
+  w.go.main.App.SaveReview = save;
   click("#saveReview");
   await wait();
   assert.equal($("#page img"), null);

@@ -109,6 +109,7 @@ async function showHistory(w) {
   host.innerHTML = `<div class="notice">${p ? esc(display(p)) + " · " + p.Review.Findings.length + " " + t("señales", "signals") : t("Abre un archivo para guardar su revisión.", "Open a file to save a review.")}</div>
  <p class="small">${t("Se guardan las notas y evidencias sin cifrar, las marcas, los resultados y la comparación activa. Las rutas se sustituyen por identificadores. Vuelve a abrir el HAR original para limpiarlo.", "Unencrypted notes, results, review marks and the active comparison are saved. IDs replace paths. Reopen the original HAR to redact it.")}</p>
  <button class="primary" id="saveReview" ${p ? "" : "disabled"}>${t("Guardar revisión actual", "Save current review")}</button>
+ <p id="saveRecovery" class="notice" role="alert" hidden></p>
  <div id="trend"></div><h3>${t("Historial", "History")} · ${rows.length}</h3>
  ${rows
    .map(
@@ -121,12 +122,21 @@ async function showHistory(w) {
    .join("")}`;
   drawTrend(rows);
   $("#saveReview").onclick = run(async () => {
-    const btn = $("#saveReview");
+    const btn = $("#saveReview"),
+      recovery = $("#saveRecovery");
+    recovery.hidden = true;
     btn.disabled = true;
     try {
       await api().SaveReview(w.ID, p.Key, p.base, reviewMeta(p));
       toast(t("Revisión guardada", "Review saved"));
       if (host.isConnected) render("work");
+    } catch (e) {
+      recovery.textContent = t(
+        "No se confirmó el guardado. Conserva esta revisión abierta. Comprueba el historial, el espacio disponible y los permisos antes de reintentar.",
+        "Save was not confirmed. Keep this review open. Check history, available space and permissions before retrying.",
+      );
+      recovery.hidden = false;
+      throw e;
     } finally {
       btn.disabled = false;
     }
