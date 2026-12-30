@@ -159,6 +159,9 @@ function startView() {
     <p>${t("Empieza sin configurar la IA. El análisis se hace en tu equipo y deja los archivos intactos.", "Start without AI setup. Reviews run locally and leave your files untouched.")}</p>
     <svg class="branches" aria-hidden="true" viewBox="0 0 240 110" fill="none"><g stroke="currentColor" stroke-width="2"><path d="M0 55h240M42 55C74 55 58 19 92 19h86Q198 19 213 55M111 55C143 55 127 91 161 91h79"/><g fill="var(--bg)"><circle cx="42" cy="55" r="6"/><circle cx="111" cy="55" r="6"/><circle cx="213" cy="55" r="6"/><circle cx="93" cy="19" r="6"/><circle cx="164" cy="91" r="6"/></g></g><circle cx="160" cy="19" r="7" fill="var(--green)"/></svg>
    </div>
+   <ol class="steps" id="steps">
+   <li id="step1"></li>
+   <li id="step2"><span class="num" aria-hidden="true">2</span><div><h3>2. ${t("Carga el código que vas a revisar", "Load the code to review")}</h3><p id="step2Text">${cur ? `${t("Abierto", "Open")}: <b>${esc(display(cur))}</b>. ${t("Puedes cargar otro.", "You can load another.")}` : t("Elige una de estas tres formas. Tus archivos quedan intactos.", "Pick one of these three. Your files stay untouched.")}</p>
    ${cur?.source ? `<label class="har-option"><input type="checkbox" id="useBase"> ${t("Comparar con", "Compare with")} ${esc(display(cur))} · ${t("Usa el mismo nombre y origen", "Use the same name and source type")}</label>` : ""}
    <div class="sources">
     ${card("folder", icons.work, t("Abrir carpeta", "Open folder"), t("Proyecto local o repositorio clonado", "Local project or cloned repository"))}
@@ -169,13 +172,17 @@ function startView() {
     <div class="tools"><input type="url" id="repoURL" autocomplete="off" required spellcheck="false" maxlength="180" placeholder="https://github.com/owner/repo"><button class="primary">${t("Descargar y revisar", "Download and review")}</button></div>
     <small>${t("Al confirmar, se solicita una copia a GitHub sin credenciales (64 MiB máx.). Para repositorios privados, abre la carpeta local. No pegues claves.", "Confirming requests a copy from GitHub without credentials (64 MiB max). For private repositories open the local folder. Never paste keys.")}</small></form>
    <div id="importStatus" role="status"></div>
+   </div></li>
+   <li id="step3"></li>
+   </ol>
    <div class="resume"><button class="link" id="resume">${t("Ver proyectos guardados", "Open saved projects")} →</button>${cur ? `<button id="backReview">${t("Volver a", "Back to")} ${esc(display(cur))}</button>` : ""}</div>
    <section class="practice"><div class="caps">${t("PRÁCTICA GUIADA", "GUIDED PRACTICE")}</div><h2>${t("Laboratorio Atlas", "Atlas Lab")}</h2>
    <p>${t("Practica con 12 archivos ficticios. Abre una señal para entender qué se detectó y sigue el plan para comprobar la corrección.", "Practice with 12 synthetic files. Open a signal to understand the match and follow the plan to check the fix.")}</p>
-   <div class="route"><span>01 · ${t("Hallazgos", "Findings")}</span> → <span>02 · ${t("Plan supervisado", "Guided review")}</span> → <span>03 · ${t("Remediación", "Remediation")}</span></div>
+   <div class="route"><span>01 · ${t("Hallazgos", "Findings")}</span> → <span>02 · ${t("Guía de corrección", "Fix guide")}</span> → <span>03 · ${t("Remediación", "Remediation")}</span></div>
    <button id="demo">${t("Probar Atlas", "Try Atlas")} →</button></section>
   </div>`;
   $("#resume").onclick = () => render("work");
+  run(showSteps)();
   if (cur) $("#backReview").onclick = () => render("home");
   $("#file").onclick = run(loadFile);
   $("#demo").onclick = run(async () => add(await api().Demo()));
@@ -235,6 +242,9 @@ $("#save").onclick = run(async () => {
 function sidebar() {
   // Review screens only exist while a review is open.
   $("#reviewNav").hidden = !cur;
+  $("#reviewKind").textContent = cur?.Review.Demo
+    ? t("PRÁCTICA (DEMO)", "PRACTICE (DEMO)")
+    : t("CÓDIGO ABIERTO", "OPEN CODE");
   // A session lives inside its project.
   const place = view === "plan" ? "work" : view;
   all("[data-nav]").forEach((b) => {
@@ -323,7 +333,7 @@ function home() {
         Number(cur.done.has(a)) - Number(cur.done.has(b)) ||
         levels.indexOf(fs[a].Level) - levels.indexOf(fs[b].Level),
     );
-  page.innerHTML = `<div class="heading"><div><h1>${esc(display(cur))}${r.Demo ? '<span class="pill tag">DEMO</span>' : ""}</h1><p>${r.Demo ? t("Datos ficticios · Abre un archivo para iniciar tu revisión", "Synthetic data · Open a file to start your review") : t("Revisión local · ", "Local review · ") + r.When}</p></div><div class="tools"><button class="primary" id="guide">${t("Abrir plan", "Open plan")} →</button><button class="link" id="close">${t("Cerrar análisis", "Close review")}</button></div></div>
+  page.innerHTML = `<div class="next"><span><b>${t("Siguiente paso", "Next step")}:</b> ${t("crea una sesión para investigar este código.", "create a session to investigate this code.")}</span><button class="primary" id="nextStep">${t("Crear sesión", "Create session")}</button></div><div class="heading"><div><h1>${esc(display(cur))}${r.Demo ? '<span class="pill tag">DEMO</span>' : ""}</h1><p>${r.Demo ? t("Datos ficticios · Abre un archivo para iniciar tu revisión", "Synthetic data · Open a file to start your review") : t("Revisión local · ", "Local review · ") + r.When}</p></div><div class="tools"><button class="primary" id="guide">${t("Guía de corrección", "Fix guide")} →</button><button class="link" id="close">${t("Cerrar análisis", "Close review")}</button></div></div>
  ${r.Truncated || r.Skipped ? `<p class="notice">${t("Cobertura parcial", "Partial coverage")} · ${r.Skipped} ${t("archivos o carpetas omitidos", "files or folders skipped")} · ${r.Truncated} ${t("coincidencias fuera del límite. Consulta la guía.", "omitted matches. See guide.")}</p>` : ""}
  <div class="cards">${[
    [t("Archivos leídos", "Files read"), r.Files, ""],
@@ -381,6 +391,7 @@ function home() {
     (b) => (b.onclick = () => goList(-1, b.dataset.lev)),
   );
   all(".row").forEach((b) => (b.onclick = () => goList(+b.dataset.idx)));
+  $("#nextStep").onclick = () => render("start");
 }
 function list() {
   page.innerHTML = `<div class="heading"><h1>${t("Hallazgos", "Findings")}</h1><button id="reset" class="link">${t("Limpiar filtros", "Clear filters")}</button></div><div class="tools"><input aria-label="${t("Buscar", "Search")}" id="query" placeholder="${t("Buscar archivo o señal…", "Search file or signal…")}" value="${esc(q)}"><select id="level" aria-label="${t("Prioridad", "Priority")}">${opts([["", t("Prioridad", "Priority")], ...levels.map((l) => [l, label(l)])], level)}</select><select id="area" aria-label="${t("Categoría", "Category")}">${opts([["", t("Categoría", "Category")], ...(cur.Review.External ? ["Externo"] : areas).map((l) => [l, label(l)])], area)}</select><select id="state" aria-label="${t("Estado", "Status")}">${opts(
@@ -520,7 +531,7 @@ function providerLimit() {
 async function ai() {
   const project = cur,
     requested = lang;
-  page.innerHTML = `<h1>${t("Agente IA", "AI agent")}</h1><p>${t("Preparando la vista previa local…", "Preparing local preview…")}</p>`;
+  page.innerHTML = `<h1>${t("Resumen con IA", "AI summary")}</h1><p>${t("Preparando la vista previa local…", "Preparing local preview…")}</p>`;
   const preview = await api().Preview(
     project.Key,
     project.mode,
@@ -529,7 +540,7 @@ async function ai() {
   );
   if (lang !== requested || view !== "ai" || cur !== project) return;
   let needs = !cfg.Key && ["vercel", "openai"].includes(cfg.Kind);
-  page.innerHTML = `<div class="heading"><div><h1>${t("Agente IA", "AI agent")}</h1><p>${cfg.Kind === "custom" ? t("Compatible con OpenAI", "OpenAI compatible") : esc(presets[cfg.Kind][0])} · ${esc(cfg.Model)}</p></div><button id="configure">${t("Configurar", "Configure")}</button></div>
+  page.innerHTML = `<div class="heading"><div><h1>${t("Resumen con IA", "AI summary")}</h1><p>${cfg.Kind === "custom" ? t("Compatible con OpenAI", "OpenAI compatible") : esc(presets[cfg.Kind][0])} · ${esc(cfg.Model)}</p></div><button id="configure">${t("Configurar", "Configure")}</button></div>
  <div class="cols"><div class="panel"><h2>${t("Consulta", "Request")}</h2><label class="field" for="mode">${t("Qué necesitas", "Task")}</label><select id="mode">${opts(
    [
      [0, t("Priorizar señales", "Prioritize signals")],
@@ -580,7 +591,7 @@ async function ai() {
   });
 }
 function help() {
-  page.innerHTML = `<div class="heading"><h1>${t("Ayuda y aprendizaje", "Help & learning")}</h1><button id="demo">${t("Cargar ejemplo", "Load demo")}</button></div><div class="panel guide"><p class="green">ArrozTex 1.1.0 · ArrozTek</p><h2>${t("Revisión en tres pasos", "Review in three steps")}</h2>
+  page.innerHTML = `<div class="heading"><h1>${t("Ayuda y aprendizaje", "Help & learning")}</h1><button id="showTour">${t("Ver recorrido", "Show the tour")}</button><button id="demo">${t("Cargar ejemplo", "Load demo")}</button></div><div class="panel guide"><p class="green">ArrozTex 1.1.0 · ArrozTek</p><h2>${t("Revisión en tres pasos", "Review in three steps")}</h2>
  <p>${t("Para practicar sin conexión, carga el ejemplo Atlas Lab y elige Remediación → Probar segunda versión. Verás una señal nueva, tres persistentes y cuatro que ya no se detectan.", "To practice offline, load Atlas Lab and choose Remediation → Try second version. Expect one new signal, three persistent signals and four no longer detected.")}</p>
  <h3>${t("1. Abre una copia de tus datos", "1. Open a copy")}</h3><p>${t("Elige un proyecto ZIP, un archivo HAR o un texto UTF-8. ArrozTex procesa la copia en memoria. No descomprime en disco, ejecuta scripts ni abre páginas del archivo.", "Choose a ZIP project, HAR file or UTF-8 text. ArrozTex reads in memory without extracting to disk, running scripts or opening embedded pages.")}</p>
  <h3>${t("2. Investiga cada señal", "2. Investigate each signal")}</h3><p>${t("Selecciona una categoría del mapa o una prioridad. Busca el archivo y la ubicación indicada en tu editor de confianza. Las reglas son orientativas. Un ejemplo en documentación puede generar una alerta y un archivo peligroso puede pasar desapercibido.", "Choose a map category or priority. Check the location in a trusted editor. Examples can trigger alerts and unsafe files can go undetected.")}</p>
@@ -596,7 +607,7 @@ function help() {
  <p>${t("Abre dos archivos CycloneDX JSON 1.5 o 1.6, o prueba las demos A y B. Pulsa un componente para explorar el grafo. Compara A con B y revisa los recuentos antes de exportar. Los inventarios se conservan solo en memoria.", "Open two CycloneDX JSON 1.5 or 1.6 files, or try demos A and B. Choose a component to explore the graph. Compare A with B and review counts before exporting. Inventories stay in memory only.")}</p>
  <h3>${t("Limpiar texto", "Redact text")}</h3>
  <p>${t("Prueba con datos ficticios. Revisa las sustituciones y autoriza una copia con nombre nuevo. El programa vuelve a leerla y compara señales. Los campos no reconocidos conservan su contenido. Revisa la copia antes de compartirla.", "Try synthetic data. Review the replacements and approve a copy with a new name. The app reads it back and compares signals. Unrecognized fields retain their contents. Inspect the copy before sharing.")}</p>
- <h3>${t("Plan supervisado", "Guided review")}</h3>
+ <h3>${t("Guía de corrección", "Fix guide")}</h3>
  <p>${t("Puedes priorizar, corregir y verificar con las guías locales. Revisa el modelo, el destino y el texto antes de confirmar cada consulta opcional. Hay un intento por etapa. Para repetir, inicia otro plan y confirma de nuevo. El asistente de consultas individuales funciona por separado.", "Use the offline guides for triage, remediation and verification. Check the model, destination and text before confirming each optional request. Each stage allows one attempt. Start another plan and confirm again to retry. The single-query assistant works separately.")}</p>
  <p>${t("Solo se conserva la evidencia que guardes en Proyectos. Las sugerencias nunca se ejecutan. Cancelar descarta la respuesta, pero el proveedor podría cobrar una petición enviada.", "Only evidence explicitly saved in Projects persists. Suggestions are never executed. Cancellation discards the answer, but the provider may bill an existing request.")}</p>
  <h3>${t("Solución de problemas", "Troubleshooting")}</h3>
@@ -605,6 +616,7 @@ function help() {
  <h3>${t("Límites de esta versión", "Review limits")}</h3><p>${t("Hasta 64 MiB de ZIP, 8.000 entradas, 32 MiB de lectura total y 3 MiB por archivo. Se omiten binarios, enlaces dentro del ZIP, archivos ZIP anidados y entradas ilegibles. Se guardan hasta 500 señales agrupadas, con la primera línea por regla y archivo. En HAR se agrupan entradas de sesión y se indica la primera.", "ZIP up to 64 MiB, 8,000 entries, 32 MiB total read and 3 MiB per file. Binaries, links inside archives, nested archives and unreadable entries are skipped. Up to 500 groups show the first line per rule and file or the first matching HAR entry.")}</p>
  <p>${t("Las revisiones sin guardar se pierden al salir. El análisis por patrones no es un antivirus ni una certificación de seguridad. No instales software basándote únicamente en este resultado.", "Unsaved reviews expire when you exit. Pattern checks cannot certify safety or replace antivirus software. Use additional checks before installing software.")}</p><p class="notice">${t("La vista previa de IA se construye con los títulos de las reglas y los recuentos. Las recomendaciones no se ejecutan. Cancelar no retira los datos que ya recibió el proveedor.", "AI previews use rule titles and counts. Suggestions are never executed. Cancellation cannot withdraw data already received by the provider.")}</p></div>`;
   $("#demo").onclick = run(async () => add(await api().Demo()));
+  $("#showTour").onclick = () => startTour();
 }
 async function boot() {
   for (let n = 0; n < 100; n++) {
@@ -621,6 +633,7 @@ async function boot() {
       } catch {}
       $("#lang").value = ["es", "en"].includes(saved) ? saved : "auto";
       setLanguage();
+      firstRunTour();
       $("#lang").onchange = () => {
         try {
           localStorage.setItem("language", $("#lang").value);

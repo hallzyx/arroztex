@@ -28,7 +28,7 @@ function inventoryView() {
   $("#crumb").textContent = "ArrozTex / " + t("Inventarios", "Inventories");
   const b = inv.slots[inv.active];
   page.innerHTML = `<div class="heading"><div><h1>${t("Inventarios", "Inventories")}</h1>
- <p>CycloneDX JSON 1.5 / 1.6 · ${t("Solo en memoria", "Memory only")}</p></div><span class="pill green">${t("Sin conexión", "Offline")}</span></div>
+ <p>${t("Herramienta aparte: compara listas de componentes (CycloneDX JSON 1.5 / 1.6). No depende de tu proyecto ni del código abierto. Demo A y B son listas de ejemplo.", "A separate tool: it compares component lists (CycloneDX JSON 1.5 / 1.6). It does not depend on your project or open code. Demo A and B are sample lists.")} ${t("Solo en memoria", "Memory only")}.</p></div><span class="pill green">${t("Sin conexión", "Offline")}</span></div>
  <div id="invArea"><div class="cols">${inv.slots
    .map(
      (

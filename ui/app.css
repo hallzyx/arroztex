@@ -1937,3 +1937,85 @@ pre {
     white-space: nowrap;
   }
 }
+/* Linear steps */
+.steps {
+  list-style: none;
+  margin: 0 0 18px;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+}
+.steps li {
+  display: flex;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.steps li.current {
+  border-color: var(--green);
+}
+.steps li > div {
+  flex: 1;
+  min-width: 0;
+}
+.steps h3 {
+  margin: 0 0 4px;
+}
+.steps .num {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  display: grid;
+  place-items: center;
+  flex: none;
+}
+.steps .done .num,
+.steps .current .num {
+  border-color: var(--green);
+  color: var(--green);
+}
+.steps select {
+  margin-bottom: 8px;
+}
+.next {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  border: 1px solid var(--green);
+  border-radius: 8px;
+  padding: 12px 14px;
+  margin-bottom: 14px;
+}
+#tour {
+  position: fixed;
+  right: 20px;
+  bottom: 20px;
+  width: min(380px, calc(100vw - 40px));
+  background: #1d2024;
+  border: 1px solid var(--green);
+  border-radius: 10px;
+  padding: 18px;
+  z-index: 40;
+  box-shadow: 0 16px 48px #0009;
+}
+.tour-mark {
+  outline: 2px solid var(--green) !important;
+  outline-offset: 2px;
+}
+#step2 .sources {
+  margin-bottom: 0;
+}
+.steps .work-form {
+  margin-bottom: 0;
+}
+.steps .work-form button {
+  white-space: nowrap;
+}
+.steps summary {
+  cursor: pointer;
+  margin-top: 8px;
+}

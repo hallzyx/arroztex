@@ -82,8 +82,8 @@ async function planView() {
 
   page.innerHTML = `<button class="link" id="backProject">← ${esc(space.Name)}</button>
  <div class="heading"><div><h1>${esc(session.Title)}</h1><p>${t("Sesión del proyecto", "Session in project")} ${esc(space.Name)}. ${t("Define qué investigar, con qué alcance y en qué orden.", "Define what to investigate, its scope and the order.")}</p></div></div>
- <section class="panel">${sessionForm(session)}</section>
- ${manual ? "" : `<div class="panel gap" id="agentPlan">${agentPanel()}</div>`}${board(session)}${manual ? "" : `<div class="panel gap" id="agentRead">${readPanel()}</div>`}`;
+ <section class="panel"><h2>${t("1. Objetivo y alcance", "1. Goal and scope")}</h2>${sessionForm(session)}</section>
+ ${manual ? "" : `<div class="panel gap" id="agentPlan">${agentPanel()}</div>`}<h2 class="gap">${t("2. Plan de tareas", "2. Task plan")}</h2>${board(session)}${manual ? "" : `<div class="panel gap" id="agentRead">${readPanel()}</div>`}`;
   $("#crumb").textContent =
     `ArrozTex   /   ${space.Name}   /   ${session.Title}`;
   $("#backProject").onclick = backToProject;
@@ -131,7 +131,7 @@ function modeChoice(current) {
 }
 
 function agentPanel() {
-  const head = `<h2>${t("Proponer tareas con el agente", "Propose tasks with the agent")}</h2>`;
+  const head = `<h2>${t("¿Quieres que el agente proponga las tareas?", "Should the agent propose the tasks?")}</h2>`;
   if (planSending && planSending === planSession)
     return `${head}<p role="status"><span class="spin" aria-hidden="true"></span> ${t("El agente está preparando el plan…", "The agent is preparing the plan…")}</p><button id="cancelTasks">${t("Cancelar", "Cancel")}</button>`;
   if (planProposal?.session === planSession)
@@ -350,7 +350,7 @@ const toolNames = () => ({
 });
 
 function readPanel() {
-  const head = `<h2>${t("Investigar con el agente", "Investigate with the agent")}</h2>`;
+  const head = `<h2>${t("3. Investiga con el agente", "3. Investigate with the agent")}</h2>`;
   const state = agentState?.session === planSession ? agentState : null;
   if (agentBusy && agentBusy === planSession)
     return `${head}<p role="status"><span class="spin" aria-hidden="true"></span> ${t("El agente está analizando…", "The agent is analyzing…")}</p><button id="stopAgent">${t("Detener", "Stop")}</button>`;
@@ -361,7 +361,7 @@ function readPanel() {
  ${agentPreview.auto ? `<p class="notice">${t("Modo autónomo: los resultados se envían sin que los revises antes. La ocultación de secretos puede fallar. Úsalo con material que puedas compartir con el proveedor.", "Autonomous mode: results are sent without your review. Secret hiding can miss things. Use it with material you may share with the provider.")}</p>` : ""}
  <div class="tools"><button class="primary" id="startAgent">${agentPreview.auto ? t("Iniciar en autónomo", "Start autonomously") : t("Iniciar investigación", "Start investigation")}</button><button id="closeAgent">${t("No iniciar", "Do not start")}</button></div>`;
   return `${head}<p>${t("El agente puede listar, buscar y leer el texto de la revisión abierta. No puede escribir ni ejecutar nada, y ves cada resultado antes de enviarlo.", "The agent can list, search and read the text of the open review. It cannot write or run anything, and you see each result before it is sent.")}</p>
- ${cur ? `<p class="small">${t("Leerá la revisión abierta", "It will read the open review")}: <b>${esc(display(cur))}</b></p><button id="previewAgent">${t("Preparar investigación", "Prepare investigation")}</button>` : `<p class="notice">${t("Abre una carpeta o un repositorio desde Inicio para que el agente tenga algo que leer.", "Open a folder or repository from Home so the agent has something to read.")}</p>`}`;
+ ${cur ? `<p class="small">${t("Leerá la revisión abierta", "It will read the open review")}: <b>${esc(display(cur))}</b></p><button id="previewAgent">${t("Preparar investigación", "Prepare investigation")}</button>` : `<p class="notice">${t("Para este paso falta cargar el código que vas a revisar.", "This step needs the code you want to review.")}</p><button id="loadCode">${t("Cargar código", "Load code")}</button>`}`;
 }
 
 function agentSteps(v) {
@@ -397,6 +397,10 @@ function bindRead(session, draft) {
       await redraw();
     }
   };
+  on("#loadCode", async () => {
+    workspaceID = planSpace;
+    render("start");
+  });
   on("#previewAgent", async () => {
     const input = await api().SaveSession(draft());
     const review = cur.Key,

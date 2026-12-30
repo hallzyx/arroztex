@@ -38,9 +38,13 @@ nav() {
   xdotool key Return
   sleep 0.7
 }
+shot Recorrido
+click 600 32
+xdotool key Escape
+sleep 0.5
 shot Inicio
 click 600 32
-xdotool key --delay 140 F6 F6 Tab Tab Tab Tab Tab Return
+xdotool key --delay 140 F6 F6 Tab Tab Tab Tab Tab Tab Tab Return
 sleep 1
 shot Resumen
 nav 4

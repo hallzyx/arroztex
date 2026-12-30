@@ -138,6 +138,7 @@ w.eval(
     "activity.js",
     "sessions.js",
     "voice.js",
+    "guide.js",
     "projects.js",
     "workflow.js",
     "redact.js",

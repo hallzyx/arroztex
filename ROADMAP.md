@@ -143,6 +143,7 @@ Start with the [maintainer handoff](HANDOFF.md). Versions after the latest compl
 - [x] 12.11 Ship Nieves Sans and Nieves Mono with their license.
 - [ ] 12.12 Walk through the three user profiles on a real installation and record friction.
 - [x] 12.13 Keep sessions inside their project and hide review screens until a review is open.
+- [x] 12.14 Walk one path on Home (project, code, session) and explain it in a first-run tour.
 
 ## 1.3.0 · Execution and evidence (planned)
 
@@ -150,3 +151,4 @@ Start with the [maintainer handoff](HANDOFF.md). Versions after the latest compl
 - [ ] 13.2 Run one board task with the agent and leave it for review.
 - [ ] 13.3 Record the files and lines behind each task and let the person confirm findings.
 - [ ] 13.4 Export a session report.
+- [ ] 13.5 Keep the open code with its project and merge the three AI screens into the session.

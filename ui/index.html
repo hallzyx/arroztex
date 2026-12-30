@@ -8,6 +8,7 @@
     <script defer src="activity.js"></script>
     <script defer src="sessions.js"></script>
     <script defer src="voice.js"></script>
+    <script defer src="guide.js"></script>
     <script defer src="projects.js"></script>
     <script defer src="workflow.js"></script>
     <script defer src="redact.js"></script>
@@ -25,14 +26,14 @@
         <button data-nav="work"><span data-es="Proyectos" data-en="Projects">Proyectos</span></button>
       </nav>
       <div id="reviewNav" hidden>
-      <p class="caps group"><span data-es="REVISIÓN ABIERTA" data-en="OPEN REVIEW">REVISIÓN ABIERTA</span><b id="activeName"></b></p>
+      <p class="caps group"><span id="reviewKind"></span><b id="activeName"></b></p>
       <nav>
         <button data-nav="home"><span data-es="Vista general" data-en="Overview">Vista general</span></button>
-        <button data-nav="ai"><span data-es="Agente IA" data-en="AI agent">Agente IA</span></button>
+        <button data-nav="ai"><span data-es="Resumen con IA" data-en="AI summary">Resumen con IA</span></button>
         <button data-nav="list"><span data-es="Hallazgos" data-en="Findings">Hallazgos</span> <span id="num"></span></button>
         <button data-nav="fix"><span data-es="Remediación" data-en="Remediation">Remediación</span></button>
         <button data-nav="reports"><span data-es="Informes" data-en="Reports">Informes</span></button>
-        <button data-nav="workflow"><span data-es="Plan supervisado" data-en="Guided review">Plan supervisado</span></button>
+        <button data-nav="workflow"><span data-es="Guía de corrección" data-en="Fix guide">Guía de corrección</span></button>
       </nav>
       </div>
       <p class="caps group"><span data-es="HERRAMIENTAS" data-en="TOOLS">HERRAMIENTAS</span></p>

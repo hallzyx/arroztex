@@ -103,6 +103,8 @@ const submit = async (form) => {
 };
 (async () => {
   await wait();
+  assert.ok($("#tour"), "first run shows the tour");
+  click("#tourSkip");
   assert.equal($("#reviewNav").hidden, true, "no review, no review screens");
   click("[data-nav=work]");
   await wait();
@@ -256,6 +258,19 @@ const submit = async (form) => {
   assert.equal(heard.length, 1);
   await goSession();
   assert.equal($("#reviewNav").hidden, false);
+  // The tour runs once and can be reopened from Help.
+  assert.equal($("#tour"), null, "dismissed earlier");
+  click("[data-nav=help]");
+  click("#showTour");
+  assert.ok($("#tour"));
+  click("#tourNext");
+  assert.ok($("#tourBack"));
+  click("#tourSkip");
+  assert.equal($("#tour"), null);
+  // Home walks the same path.
+  click("[data-nav=start]");
+  await wait();
+  assert.equal($(".steps").children.length, 3);
   console.log("Sessions UI OK");
 })()
   .catch((e) => {

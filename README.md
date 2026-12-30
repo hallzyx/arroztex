@@ -16,6 +16,10 @@ Built in Go with Wails. The desktop app runs with embedded SQLite and without Do
 
 [Explore the workspace and Kanban](docs/1.1.md#desktop-gallery) · Ubuntu 24.04 · Synthetic data
 
+## Start here
+
+**Home** walks one path: create or choose a project, load the code, create a session. A short tour explains it on first launch. Reopen it from **Help & learning**.
+
 ## Release candidate
 
 [Windows x64 test installer](https://github.com/hallzyx/arroztex/actions/runs/52785338182/artifacts/18254518709) · [Linux amd64 package](https://github.com/hallzyx/arroztex/actions/runs/52785338182/artifacts/18254989555) · [Checksums](docs/1.1.md#candidate-downloads)
@@ -101,7 +105,7 @@ Open **Guided review** (Spanish **Plan supervisado**) on Atlas, an imported repo
 4. Choose **Open** on a snapshot to restore the results and, if present, its comparison baseline. The active review's annotations are restored. To compare two independent snapshots, open the older one first and choose it in **Remediation** on the newer one.
 5. Delete a snapshot or its entire project with confirmation. Open in-memory copies remain available until closed or evicted.
 
-**Privacy** · SQLite storage is local and unencrypted. The app opens its database when you visit Projects. On Windows the default location is `%LOCALAPPDATA%\ArrozTex\projects.sqlite3`. On Linux it is `$XDG_CONFIG_HOME/ArrozTex/projects.sqlite3` or `~/.config/ArrozTex/projects.sqlite3`. Uninstalling leaves user data in place. Delete saved projects in the app before uninstalling if needed. Backups may retain earlier copies.
+**Privacy** · SQLite storage is local and unencrypted. The app opens its database on the start screen, which lists your projects. On Windows the default location is `%LOCALAPPDATA%\ArrozTex\projects.sqlite3`. On Linux it is `$XDG_CONFIG_HOME/ArrozTex/projects.sqlite3` or `~/.config/ArrozTex/projects.sqlite3`. Uninstalling leaves user data in place. Delete saved projects in the app before uninstalling if needed. Backups may retain earlier copies.
 
 Snapshots store review counts, file fingerprints, rule categories, line numbers, the save time, selected baseline results, annotations and project name. A fingerprint can link the same path across reviews. Original filenames, file contents, external messages, HAR data, provider keys and model responses are excluded. Reopen the original if you need to see names, inspect source text or redact a capture. Markdown exports show review marks and original priorities. Notes and priority overrides stay local.
 
