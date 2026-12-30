@@ -73,6 +73,7 @@ function runName(kind) {
       assistant: t("Consulta al modelo", "Model request"),
       stage: t("Etapa del plan", "Plan stage"),
       har: t("Copia HAR", "HAR copy"),
+      plan: t("Plan propuesto por el agente", "Plan proposed by the agent"),
     }[kind] || kind
   );
 }
@@ -85,7 +86,7 @@ function runState(r) {
 }
 
 const isReview = (kind) => ["demo", "file", "folder", "github"].includes(kind);
-const isModel = (kind) => kind === "assistant" || kind === "stage";
+const isModel = (kind) => ["assistant", "stage", "plan"].includes(kind);
 const seconds = (ms) =>
   ms < 1000 ? `${ms} ms` : `${(ms / 1000).toFixed(1)} s`;
 

@@ -218,9 +218,13 @@ flowchart TD
 - Up to 500 groups are retained per review. Text rules report the first matching line per file. Structured session checks report the first matching HAR entry and a count. Pattern matches can miss problems or flag harmless examples.
 - Unsaved reviews and provider keys last for the session. Language preference, project names and explicitly saved snapshots persist. OS and webview storage policies still apply. There is no telemetry or automatic updater.
 
+## Sessions and plan
+
+Open **Execution plan**, pick a saved project and create a session with a goal and a scope. **See what will be sent** shows the exact request: your goal, your scope and the signal types and counts of the open review. After you confirm, the model proposes tasks. Only the ones you accept are saved. Sessions are stored unencrypted in `sessions.sqlite3`, separate from projects, so earlier releases still open your projects.
+
 ## AI providers
 
-The Vercel preset requests up to 1,024 output tokens for each confirmed message. This is a request parameter. Input and other charges depend on your account and model. Set a provider-side budget before testing. If the model rejects this parameter, the app does not retry without it. Other presets keep their existing request format.
+The Vercel preset requests up to 4,096 output tokens for each confirmed message. Reasoning models spend part of that budget before answering. This is a request parameter. Input and other charges depend on your account and model. Set a provider-side budget before testing. If the model rejects this parameter, the app does not retry without it. Other presets keep their existing request format.
 
 In **AI provider**, select the service, check its destination, enter the model ID and apply the settings. Open **AI assistant**, review the exact message and press **Confirm and send** only if you agree to the provider's processing and possible charges.
 

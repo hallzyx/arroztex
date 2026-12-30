@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"net/http"
 	"os"
 	"path/filepath"
 	"strings"
@@ -13,22 +14,24 @@ import (
 )
 
 type App struct {
-	packMu      sync.Mutex
-	packDraft   *packDraft
-	inventories [2]*Inventory
-	copyDraft   *copySession
-	flows       map[int]*flow
-	links       map[int]map[int]int
-	sequence    int
-	store       storage
-	ctx         context.Context
-	mu          sync.Mutex
-	reports     map[int]Report
-	next        int
-	runs        []Run
-	runID       int
-	notify      func(Progress)
-	stopImport  context.CancelFunc
+	packMu       sync.Mutex
+	packDraft    *packDraft
+	inventories  [2]*Inventory
+	copyDraft    *copySession
+	flows        map[int]*flow
+	links        map[int]map[int]int
+	sequence     int
+	store        storage
+	ctx          context.Context
+	mu           sync.Mutex
+	reports      map[int]Report
+	next         int
+	runs         []Run
+	runID        int
+	notify       func(Progress)
+	stopImport   context.CancelFunc
+	stopProposal context.CancelFunc
+	transport    http.RoundTripper // nil outside tests
 }
 type Project struct {
 	Key    int

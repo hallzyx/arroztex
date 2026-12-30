@@ -134,6 +134,7 @@ Start with the [maintainer handoff](HANDOFF.md). Versions after the latest compl
 - [x] 12.4 Group navigation into general, active project, tools and system.
 - [x] 12.5 Record executions in the engine and show them under Recent sessions. History is in memory and holds codes and counts only.
 - [x] 12.6 Show real import phases and cancel a GitHub download.
-- [ ] 12.7 Persist sessions per project with a versioned schema migration and a rollback fixture.
-- [ ] 12.8 Define plan, scope and permissions with a tool-using agent. Treat imported content as untrusted.
+- [x] 12.7 Persist sessions per project in a separate `sessions.sqlite3`, leaving the project schema at version 1 for rollback.
+- [x] 12.8 Write a goal and scope, ask the model for tasks after previewing the exact message and keep only the accepted ones on a four-column board.
+- [ ] 12.8b Give the agent read-only tools with explicit permissions. Treat imported content as untrusted.
 - [ ] 12.9 Optional local voice dictation.

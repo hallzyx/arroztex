@@ -16,6 +16,10 @@ import (
 const vercel = "https://ai-gateway.vercel.sh/v1"
 const localHost = "http://127.0.0.1:11434/v1"
 
+// Reasoning models spend output tokens before writing. At 1,024, DeepSeek often
+// stopped with an empty answer on a plan request.
+const maxAnswerTokens = 4096
+
 type Provider struct{ Kind, Base, Model, Key string }
 type Message struct {
 	Role    string `json:"role"`
@@ -118,7 +122,7 @@ func consult(ctx context.Context, p Provider, s string, transport http.RoundTrip
 	}
 	body := requestBody{Model: p.Model, Messages: []Message{{"user", s}}}
 	if p.Kind == "vercel" {
-		body.MaxTokens = 1024
+		body.MaxTokens = maxAnswerTokens
 	}
 	data, _ := json.Marshal(body)
 	req, e := http.NewRequestWithContext(ctx, "POST", target, bytes.NewReader(data))
@@ -142,11 +146,16 @@ func consult(ctx context.Context, p Provider, s string, transport http.RoundTrip
 	var answer struct {
 		Choices []struct {
 			Message Message `json:"message"`
+			Finish  string  `json:"finish_reason"`
 		} `json:"choices"`
 	}
 	const maxAnswer = 1 << 20
 	raw, err := io.ReadAll(io.LimitReader(resp.Body, maxAnswer+1))
-	if err != nil || len(raw) > maxAnswer || json.Unmarshal(raw, &answer) != nil || len(answer.Choices) == 0 || strings.TrimSpace(answer.Choices[0].Message.Content) == "" {
+	decoded := err == nil && len(raw) <= maxAnswer && json.Unmarshal(raw, &answer) == nil && len(answer.Choices) > 0
+	if decoded && answer.Choices[0].Finish == "length" && strings.TrimSpace(answer.Choices[0].Message.Content) == "" {
+		return "", errors.New("El modelo agotó el límite de salida antes de responder. Vuelve a intentarlo.")
+	}
+	if !decoded || strings.TrimSpace(answer.Choices[0].Message.Content) == "" {
 		return "", errors.New("Respuesta incompatible o vacía. Se requiere Chat Completions sin streaming.")
 	}
 	return answer.Choices[0].Message.Content, nil

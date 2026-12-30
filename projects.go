@@ -83,6 +83,7 @@ func (a *App) DeleteWorkspace(id int, name string) error {
 	e = changed(db.Exec("DELETE FROM workspaces WHERE id=? AND name=? COLLATE BINARY", id, name))
 	if e == nil {
 		a.unlinkSaved(id, 0)
+		e = a.dropSessions(id)
 	}
 	return e
 }

@@ -1,0 +1,280 @@
+"use strict";
+/* Sessions and their plan. A session belongs to a saved project. The agent only
+   proposes tasks; the person decides which ones enter the plan. */
+let planSpace = 0,
+  planSession = 0,
+  planEpoch = 0,
+  planPreview = null,
+  planProposal = null,
+  planSending = 0,
+  returnToPlan = false;
+
+const lanes = () => [
+  ["todo", t("Pendiente", "To do")],
+  ["doing", t("En curso", "In progress")],
+  ["review", t("Por revisar", "To review")],
+  ["done", t("Hecha", "Done")],
+];
+
+function leavePlan() {
+  planEpoch++;
+  planPreview = null;
+}
+
+async function planView() {
+  const epoch = ++planEpoch;
+  const spaces = (await api().Workspaces()) || [];
+  if (view !== "plan" || epoch !== planEpoch) return;
+  if (!spaces.some((w) => w.ID === planSpace)) planSpace = spaces[0]?.ID || 0;
+  const sessions = planSpace ? (await api().Sessions(planSpace)) || [] : [];
+  if (view !== "plan" || epoch !== planEpoch) return;
+  const session = sessions.find((s) => s.ID === planSession) || sessions[0];
+  if (session?.ID !== planSession) planPreview = null;
+  planSession = session?.ID || 0;
+
+  const heading = `<div class="heading"><div><h1>${t("Plan de ejecución", "Execution plan")}</h1><p>${t("Define qué investigar, con qué alcance y en qué orden.", "Define what to investigate, its scope and the order.")}</p></div></div>`;
+  if (!planSpace) {
+    page.innerHTML = `${heading}<div class="panel"><h2>${t("Primero, un proyecto", "First, a project")}</h2><p>${t("Las sesiones se guardan dentro de un proyecto. Usa un nombre sin información privada.", "Sessions are saved inside a project. Use a name without private data.")}</p>
+ <form class="work-form" id="planProject"><input required maxlength="80" autocomplete="off" aria-label="${t("Nombre del proyecto", "Project name")}" placeholder="${t("Nombre del proyecto", "Project name")}"><button class="primary">${t("Crear proyecto", "Create project")}</button></form></div>`;
+    $("#planProject").onsubmit = (e) => {
+      e.preventDefault();
+      run(async () => {
+        planSpace = await api().SaveWorkspace(0, $("#planProject input").value);
+        await planView();
+      })();
+    };
+    return;
+  }
+
+  page.innerHTML = `${heading}<div class="work-grid"><section class="panel">
+ <label class="field" for="planSpace">${t("Proyecto", "Project")}</label><select id="planSpace">${opts(
+   spaces.map((w) => [w.ID, w.Name]),
+   planSpace,
+ )}</select>
+ <h2 class="gap">${t("Sesiones", "Sessions")} · ${sessions.length}</h2>
+ ${sessions.map((s) => `<button class="workspace ${s === session ? "chosen" : ""}" data-session="${s.ID}"><span>${esc(s.Title)}</span><small>${s.Tasks.filter((v) => v.Status === "done").length}/${s.Tasks.length}</small></button>`).join("")}
+ <form id="newSession"><label class="field" for="newTitle">${t("Nueva sesión", "New session")}</label><div class="work-form"><input id="newTitle" required maxlength="80" autocomplete="off" placeholder="${t("Título", "Title")}"><button class="primary">${t("Crear", "Create")}</button></div></form></section>
+ <section class="panel">${session ? sessionForm(session) : `<h2>${t("Crea tu primera sesión", "Create your first session")}</h2><p>${t("Una sesión responde a una pregunta: ¿qué queremos investigar?", "A session answers one question: what do we want to investigate?")}</p>`}</section></div>
+ ${session ? `<div class="panel gap" id="agentPlan">${agentPanel()}</div>${board(session)}` : ""}`;
+
+  $("#planSpace").onchange = (e) => {
+    planSpace = +e.target.value;
+    planSession = 0;
+    run(planView)();
+  };
+  all("[data-session]").forEach(
+    (b) =>
+      (b.onclick = run(async () => {
+        planSession = +b.dataset.session;
+        await planView();
+      })),
+  );
+  $("#newSession").onsubmit = (e) => {
+    e.preventDefault();
+    run(async () => {
+      const saved = await api().SaveSession({
+        Workspace: planSpace,
+        Title: $("#newTitle").value,
+        Tasks: [],
+      });
+      planSession = saved.ID;
+      await planView();
+    })();
+  };
+  if (session) bindSession(session);
+}
+
+function sessionForm(s) {
+  return `<form id="sessionForm"><label class="field" for="sTitle">${t("Título", "Title")}</label><input id="sTitle" required maxlength="80" value="${esc(s.Title)}">
+ <label class="field" for="sGoal">${t("Objetivo", "Goal")}</label><textarea id="sGoal" maxlength="600" rows="3" placeholder="${t("Ejemplo: revisar secretos expuestos antes de publicar", "Example: check for exposed secrets before publishing")}">${esc(s.Goal)}</textarea>
+ <label class="field" for="sScope">${t("Alcance", "Scope")}</label><textarea id="sScope" maxlength="600" rows="2" placeholder="${t("Qué se revisa y qué queda fuera", "What is reviewed and what is left out")}">${esc(s.Scope)}</textarea>
+ <p class="small">${t("Se guarda en tu equipo sin cifrar. No escribas claves.", "Saved on your device without encryption. Do not type keys.")}</p>
+ <div class="line"><button class="primary">${t("Guardar", "Save")}</button><button type="button" class="danger" id="deleteSession">${t("Eliminar sesión", "Delete session")}</button></div></form><div id="confirmSession"></div>`;
+}
+
+function agentPanel() {
+  const head = `<h2>${t("Proponer tareas con el agente", "Propose tasks with the agent")}</h2>`;
+  if (planSending && planSending === planSession)
+    return `${head}<p role="status"><span class="spin" aria-hidden="true"></span> ${t("El agente está preparando el plan…", "The agent is preparing the plan…")}</p><button id="cancelTasks">${t("Cancelar", "Cancel")}</button>`;
+  if (planProposal?.session === planSession)
+    return `${head}<p>${t("Es una propuesta sin verificar. Elige lo que entra en tu plan.", "This is an unverified proposal. Choose what enters your plan.")}</p>
+ ${planProposal.tasks.map((title, i) => `<label class="har-option"><input type="checkbox" data-pick="${i}" checked> ${esc(title)}</label>`).join("")}
+ <div class="tools"><button class="primary" id="acceptTasks">${t("Añadir seleccionadas", "Add selected")}</button><button id="dropTasks">${t("Descartar", "Discard")}</button></div>`;
+  if (planPreview?.session === planSession)
+    return `${head}<h3>${t("Texto que se enviará", "Text to be sent")}</h3><div class="info">${esc(planPreview.text)}</div>
+ <p class="small">${t("Destino", "Destination")}: <span class="mono">${esc(cfg.Base)}</span> · ${esc(cfg.Model)}</p>${providerLimit()}
+ <div class="tools"><button class="primary" id="sendPlan">${t("Confirmar y enviar", "Confirm and send")}</button><button id="closePreview">${t("No enviar", "Do not send")}</button></div>`;
+  return `${head}<p>${t("Envía tu objetivo, tu alcance y los tipos de señal de la revisión abierta. No envía archivos, nombres ni rutas.", "Sends your goal, scope and the signal types of the open review. No files, names or paths.")}</p><button id="previewPlan">${t("Ver lo que se enviará", "See what will be sent")}</button>`;
+}
+
+function board(s) {
+  const names = lanes();
+  return `<div class="gap"><form class="work-form" id="newTask"><input required maxlength="160" autocomplete="off" aria-label="${t("Nueva tarea", "New task")}" placeholder="${t("Añadir una tarea propia", "Add your own task")}" ${s.Tasks.length >= 20 ? "disabled" : ""}><button ${s.Tasks.length >= 20 ? "disabled" : ""}>${t("Añadir", "Add")}</button></form>
+ <div class="board">${names
+   .map(
+     ([id, name]) =>
+       `<section class="lane" data-lane="${id}"><h3>${name} · ${s.Tasks.filter((v) => v.Status === id).length}</h3>${s.Tasks.map(
+         (v, i) =>
+           v.Status !== id
+             ? ""
+             : `<article class="task"><p>${esc(v.Title)}</p><small>${v.Source === "agent" ? t("Propuesta del agente", "Agent proposal") : t("Tuya", "Yours")}</small>
+ <div class="line"><select data-move="${i}" aria-label="${t("Estado", "Status")}">${opts(names, v.Status)}</select><button class="link" data-remove="${i}">${t("Quitar", "Remove")}</button></div></article>`,
+       ).join("")}</section>`,
+   )
+   .join("")}</div></div>`;
+}
+
+function bindSession(session) {
+  const space = session.Workspace;
+  const draft = () => ({
+    ...session,
+    Title: $("#sTitle").value,
+    Goal: $("#sGoal").value,
+    Scope: $("#sScope").value,
+  });
+  // Every change saves the form too, so typed text is never lost on redraw.
+  const save = async (tasks) => {
+    await api().SaveSession({ ...draft(), Tasks: tasks });
+    if (view === "plan") await planView();
+  };
+  $("#sessionForm").onsubmit = (e) => {
+    e.preventDefault();
+    run(async () => {
+      planPreview = null;
+      await save(session.Tasks);
+      toast(t("Sesión guardada.", "Session saved."));
+    })();
+  };
+  // A preview no longer matches once the text changes.
+  $("#sessionForm").oninput = () => {
+    if (!planPreview) return;
+    planPreview = null;
+    redrawAgent(session, draft);
+  };
+  $("#deleteSession").onclick = () =>
+    confirmDelete(
+      $("#confirmSession"),
+      t(
+        "¿Eliminar esta sesión y su plan?",
+        "Delete this session and its plan?",
+      ),
+      async () => {
+        await api().DeleteSession(space, session.ID);
+        planSession = 0;
+        await planView();
+      },
+    );
+  $("#newTask").onsubmit = (e) => {
+    e.preventDefault();
+    const title = $("#newTask input").value;
+    run(() =>
+      save([
+        ...session.Tasks,
+        { Title: title, Status: "todo", Source: "user" },
+      ]),
+    )();
+  };
+  all("[data-move]").forEach(
+    (el) =>
+      (el.onchange = run(() =>
+        save(
+          session.Tasks.map((v, i) =>
+            i === +el.dataset.move ? { ...v, Status: el.value } : v,
+          ),
+        ),
+      )),
+  );
+  all("[data-remove]").forEach(
+    (el) =>
+      (el.onclick = run(() =>
+        save(session.Tasks.filter((_, i) => i !== +el.dataset.remove)),
+      )),
+  );
+  bindAgent(session, draft);
+}
+
+function redrawAgent(session, draft) {
+  const host = $("#agentPlan");
+  if (!host) return;
+  host.innerHTML = agentPanel();
+  bindAgent(session, draft);
+}
+
+function bindAgent(session, draft) {
+  const redraw = () => redrawAgent(session, draft);
+  const on = (id, fn) => {
+    const el = $(id);
+    if (el) el.onclick = run(fn);
+  };
+  on("#previewPlan", async () => {
+    const input = draft(),
+      review = cur?.Key || 0,
+      requested = lang,
+      epoch = planEpoch;
+    const text = await api().PreviewTasks(input, review, requested);
+    if (epoch !== planEpoch) return;
+    planPreview = {
+      session: session.ID,
+      input,
+      review,
+      lang: requested,
+      text,
+    };
+    redraw();
+  });
+  on("#closePreview", async () => {
+    planPreview = null;
+    redraw();
+  });
+  on("#sendPlan", async () => {
+    if (!cfg.Key && ["vercel", "openai"].includes(cfg.Kind)) {
+      returnToPlan = true;
+      return render("settings");
+    }
+    if (planSending) return;
+    const sent = planPreview;
+    planPreview = null;
+    planSending = sent.session;
+    redraw();
+    try {
+      const tasks = await api().ProposeTasks(
+        sent.input,
+        sent.review,
+        { ...cfg },
+        sent.text,
+        sent.lang,
+      );
+      planProposal = { session: sent.session, tasks };
+    } finally {
+      planSending = 0;
+      if (view === "plan") await planView();
+    }
+  });
+  on("#cancelTasks", () => api().CancelTasks());
+  on("#dropTasks", async () => {
+    planProposal = null;
+    redraw();
+  });
+  on("#acceptTasks", async () => {
+    const picked = all("[data-pick]")
+      .filter((b) => b.checked)
+      .map((b) => ({
+        Title: planProposal.tasks[+b.dataset.pick],
+        Status: "todo",
+        Source: "agent",
+      }));
+    if (session.Tasks.length + picked.length > 20)
+      return toast(
+        t(
+          "El plan admite hasta 20 tareas. Desmarca o quita algunas.",
+          "A plan holds up to 20 tasks. Deselect or remove some.",
+        ),
+      );
+    await api().SaveSession({
+      ...draft(),
+      Tasks: [...session.Tasks, ...picked],
+    });
+    planProposal = null;
+    await planView();
+  });
+}

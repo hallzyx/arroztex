@@ -6,7 +6,7 @@ ArrozTex stores local projects and optional display packs separately. These file
 
 1. Save each review you need in Projects. Check the latest saved entry and write down the project and review counts. Session-only answers, raw imports and unsaved drafts are outside the backup.
 2. Close every ArrozTex window. Use the same OS account that saved the data. On Windows, open `%LOCALAPPDATA%\ArrozTex`. On Linux use `$XDG_CONFIG_HOME/ArrozTex` or `~/.config/ArrozTex`. The Windows application directory under Programs is separate.
-3. Copy the closed data directory into a fresh, private backup location. Include `projects.sqlite3`, `display-packs.sqlite3` if present and any matching journal, WAL or SHM sidecars. Never mix files from separate backups. Do not copy the database while the application is running.
+3. Copy the closed data directory into a fresh, private backup location. Include `projects.sqlite3`, `display-packs.sqlite3` and `sessions.sqlite3` if present and any matching journal, WAL or SHM sidecars. Never mix files from separate backups. Do not copy the database while the application is running.
 4. Compare sizes and SHA-256 hashes of the source and backup files. Keep the backup protected. Only restore a backup you trust.
 
 ## Restore without overwriting existing data

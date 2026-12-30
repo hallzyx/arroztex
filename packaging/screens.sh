@@ -45,7 +45,7 @@ sleep 1
 shot Resumen
 nav 6
 shot Senales
-nav 5
+nav 12
 shot Plan
 nav 4
 shot Asistente

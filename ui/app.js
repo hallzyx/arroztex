@@ -12,6 +12,7 @@ const esc = (s) =>
       ],
   );
 const icons = {
+  plan: "M4 4h5v16H4zM10.5 4h5v10h-5zM17 4h3v13h-3z",
   start: "M3 11l9-8 9 8M5 10v11h14V10M10 21v-6h4v6",
   activity: "M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5M12 8v5l3 2",
   reports: "M6 2h8l5 5v15H6zM14 2v6h5M9 13h7M9 17h5",
@@ -178,7 +179,7 @@ function startView() {
    <div class="resume"><button class="link" id="resume">${t("Ver proyectos guardados", "Open saved projects")} →</button>${cur ? `<button id="backReview">${t("Volver a", "Back to")} ${esc(display(cur))}</button>` : ""}</div>
    <section class="practice"><div class="caps">${t("PRÁCTICA GUIADA", "GUIDED PRACTICE")}</div><h2>${t("Laboratorio Atlas", "Atlas Lab")}</h2>
    <p>${t("Practica con 12 archivos ficticios. Abre una señal para entender qué se detectó y sigue el plan para comprobar la corrección.", "Practice with 12 synthetic files. Open a signal to understand the match and follow the plan to check the fix.")}</p>
-   <div class="route"><span>01 · ${t("Hallazgos", "Findings")}</span> → <span>02 · ${t("Plan de ejecución", "Execution plan")}</span> → <span>03 · ${t("Remediación", "Remediation")}</span></div>
+   <div class="route"><span>01 · ${t("Hallazgos", "Findings")}</span> → <span>02 · ${t("Plan supervisado", "Guided review")}</span> → <span>03 · ${t("Remediación", "Remediation")}</span></div>
    <button id="demo">${t("Probar Atlas", "Try Atlas")} →</button></section>
   </div>`;
   $("#resume").onclick = () => render("work");
@@ -275,7 +276,8 @@ function render(v) {
   if (view === "redact" && v !== "redact") leaveCopy();
   if (view === "workflow") leaveWorkflow();
   if (view === "activity") leaveActivity();
-  if (v !== "settings") returnToWorkflow = false;
+  if (view === "plan") leavePlan();
+  if (v !== "settings") returnToWorkflow = returnToPlan = false;
 
   view = v;
   sidebar();
@@ -288,6 +290,7 @@ function render(v) {
   if (v === "har") return harView();
   if (v === "settings") return settings();
   if (v === "activity") return run(activityView)();
+  if (v === "plan") return run(planView)();
   if (!cur || v === "start") return startView();
   if (v === "reports") return reportsView();
   if (v === "workflow") return run(workflow)();
@@ -506,12 +509,13 @@ function settings() {
         "Settings applied to this session.",
       ),
     );
+    if (returnToPlan) return render("plan");
     render(cur ? (returnToWorkflow ? "workflow" : "ai") : "home");
   };
 }
 function providerLimit() {
   if (cfg.Kind !== "vercel") return "";
-  return `<p class="small">${t("Se solicitan hasta 1024 tokens de respuesta. Revisa el presupuesto en Vercel antes de enviar.", "Requests up to 1024 output tokens. Check your Vercel budget before sending.")}</p>`;
+  return `<p class="small">${t("Se solicitan hasta 4096 tokens de respuesta. Revisa el presupuesto en Vercel antes de enviar.", "Requests up to 4096 output tokens. Check your Vercel budget before sending.")}</p>`;
 }
 async function ai() {
   const project = cur,
@@ -592,7 +596,7 @@ function help() {
  <p>${t("Abre dos archivos CycloneDX JSON 1.5 o 1.6, o prueba las demos A y B. Pulsa un componente para explorar el grafo. Compara A con B y revisa los recuentos antes de exportar. Los inventarios se conservan solo en memoria.", "Open two CycloneDX JSON 1.5 or 1.6 files, or try demos A and B. Choose a component to explore the graph. Compare A with B and review counts before exporting. Inventories stay in memory only.")}</p>
  <h3>${t("Limpiar texto", "Redact text")}</h3>
  <p>${t("Prueba con datos ficticios. Revisa las sustituciones y autoriza una copia con nombre nuevo. El programa vuelve a leerla y compara señales. Los campos no reconocidos conservan su contenido. Revisa la copia antes de compartirla.", "Try synthetic data. Review the replacements and approve a copy with a new name. The app reads it back and compares signals. Unrecognized fields retain their contents. Inspect the copy before sharing.")}</p>
- <h3>${t("Plan de ejecución", "Execution plan")}</h3>
+ <h3>${t("Plan supervisado", "Guided review")}</h3>
  <p>${t("Puedes priorizar, corregir y verificar con las guías locales. Revisa el modelo, el destino y el texto antes de confirmar cada consulta opcional. Hay un intento por etapa. Para repetir, inicia otro plan y confirma de nuevo. El asistente de consultas individuales funciona por separado.", "Use the offline guides for triage, remediation and verification. Check the model, destination and text before confirming each optional request. Each stage allows one attempt. Start another plan and confirm again to retry. The single-query assistant works separately.")}</p>
  <p>${t("Solo se conserva la evidencia que guardes en Proyectos. Las sugerencias nunca se ejecutan. Cancelar descarta la respuesta, pero el proveedor podría cobrar una petición enviada.", "Only evidence explicitly saved in Projects persists. Suggestions are never executed. Cancellation discards the answer, but the provider may bill an existing request.")}</p>
  <h3>${t("Solución de problemas", "Troubleshooting")}</h3>
