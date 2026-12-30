@@ -77,6 +77,8 @@ for (const script of w.document.scripts) {
 }
 (async () => {
   await wait();
+  click("#demo");
+  await wait();
   click("[data-nav=redact]");
   click("#demoCopy");
   await wait();

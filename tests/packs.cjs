@@ -71,6 +71,8 @@ for (const script of w.document.scripts) {
 }
 (async () => {
   await wait();
+  click("#demo");
+  await wait();
   click("[data-nav=packs]");
   click("#packOpen");
   await wait();

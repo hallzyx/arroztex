@@ -87,6 +87,8 @@ for (const script of w.document.scripts) {
 }
 (async () => {
   await wait();
+  click("#demo");
+  await wait();
   click("[data-nav=workflow]");
   await wait();
   assert.equal($("h1").textContent, "Plan supervisado");

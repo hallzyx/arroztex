@@ -51,7 +51,8 @@ document.addEventListener("keydown", (event) => {
   if (event.key !== "F6" || event.altKey || event.ctrlKey || event.metaKey)
     return;
   event.preventDefault();
-  if ($("aside").contains(document.activeElement)) page.focus();
+  if ($("aside").contains(document.activeElement) || !$("[data-nav].active"))
+    page.focus();
   else $("[data-nav].active")?.focus();
 });
 let projects = [],
@@ -135,7 +136,90 @@ async function loadFile(base = 0) {
     btn.disabled = false;
   }
 }
-$("#open").onclick = run(loadFile);
+$("#open").onclick = () => render("start");
+function startView() {
+  const mark = (path) =>
+    `<svg aria-hidden="true" width="25" height="25" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="${path}"/></svg>`;
+  const card = (id, icon, title, body) =>
+    `<button id="${id}" class="source">${mark(icon)}<span><strong>${title}</strong><small>${body}</small></span><span class="arrow">↗</span></button>`;
+  $("#crumb").textContent = "ArrozTex  /  " + t("Inicio", "Start");
+  $("#save").disabled = true;
+  page.innerHTML = `<div class="launch">
+   <div class="intro">
+    <div class="caps">${t("ESPACIO DE TRABAJO", "WORKSPACE")}</div>
+    <h1>${t("¿Qué quieres revisar?", "What would you like to review?")}</h1>
+    <p>${t("Empieza sin configurar la IA. El análisis se hace en tu equipo y deja los archivos intactos.", "Start without AI setup. Reviews run locally and leave your files untouched.")}</p>
+    <svg class="branches" aria-hidden="true" viewBox="0 0 240 110" fill="none"><g stroke="currentColor" stroke-width="2"><path d="M0 55h240M42 55C74 55 58 19 92 19h86Q198 19 213 55M111 55C143 55 127 91 161 91h79"/><g fill="var(--bg)"><circle cx="42" cy="55" r="6"/><circle cx="111" cy="55" r="6"/><circle cx="213" cy="55" r="6"/><circle cx="93" cy="19" r="6"/><circle cx="164" cy="91" r="6"/></g></g><circle cx="160" cy="19" r="7" fill="var(--green)"/></svg>
+   </div>
+   ${cur?.source ? `<label class="har-option"><input type="checkbox" id="useBase"> ${t("Comparar con", "Compare with")} ${esc(display(cur))} · ${t("Usa el mismo nombre y origen", "Use the same name and source type")}</label>` : ""}
+   <div class="sources">
+    ${card("folder", icons.work, t("Abrir carpeta", "Open folder"), t("Proyecto local o repositorio clonado", "Local project or cloned repository"))}
+    ${card("github", "M6 3v12a3 3 0 1 0 1 0M6 3a2 2 0 1 0 .01 0M6 13C18 13 18 9 18 7M18 3a2 2 0 1 0 .01 0", t("Importar de GitHub", "Import from GitHub"), t("URL pública · Rama predeterminada", "Public URL · Default branch"))}
+    ${card("file", "M6 2h8l5 5v15H6zM14 2v6h5M9 12h7M9 16h5", t("Abrir archivo", "Open file"), t("ZIP, texto o captura HAR", "ZIP, text or HAR capture"))}
+   </div>
+   <form id="gitForm" hidden class="panel"><label for="repoURL">${t("URL del repositorio público", "Public repository URL")}</label>
+    <div class="tools"><input type="url" id="repoURL" autocomplete="off" required spellcheck="false" maxlength="180" placeholder="https://github.com/owner/repo"><button class="primary">${t("Descargar y revisar", "Download and review")}</button></div>
+    <small>${t("Al confirmar, se solicita una copia a GitHub sin credenciales (64 MiB máx.). Para repositorios privados, abre la carpeta local. No pegues claves.", "Confirming requests a copy from GitHub without credentials (64 MiB max). For private repositories open the local folder. Never paste keys.")}</small></form>
+   <div id="importStatus" role="status"></div>
+   <div class="resume"><button class="link" id="resume">${t("Ver proyectos guardados", "Open saved projects")} →</button>${cur ? `<button id="backReview">${t("Volver a", "Back to")} ${esc(display(cur))}</button>` : ""}</div>
+   <section class="practice"><div class="caps">${t("PRÁCTICA GUIADA", "GUIDED PRACTICE")}</div><h2>${t("Laboratorio Atlas", "Atlas Lab")}</h2>
+   <p>${t("Practica con 12 archivos ficticios. Abre una señal para entender qué se detectó y sigue el plan para comprobar la corrección.", "Practice with 12 synthetic files. Open a signal to understand the match and follow the plan to check the fix.")}</p>
+   <div class="route"><span>01 · ${t("Señales", "Signals")}</span> → <span>02 · ${t("Plan supervisado", "Guided review")}</span> → <span>03 · ${t("Correcciones", "Remediation")}</span></div>
+   <button id="demo">${t("Probar Atlas", "Try Atlas")} →</button></section>
+  </div>`;
+  $("#resume").onclick = () => render("work");
+  if (cur) $("#backReview").onclick = () => render("home");
+  $("#file").onclick = run(loadFile);
+  $("#demo").onclick = run(async () => add(await api().Demo()));
+  $("#github").onclick = () => {
+    $("#gitForm").hidden = false;
+    $("#repoURL").focus();
+  };
+  async function readSource(remote) {
+    if (busy) return;
+    const previous = cur;
+    const status = $("#importStatus");
+    const url = $("#repoURL").value.trim();
+    busy = true;
+    const buttons = all(".launch button, #open, #repoURL");
+    buttons.forEach((b) => (b.disabled = true));
+    status.textContent = remote
+      ? t("Descargando y revisando…", "Downloading and reviewing…")
+      : t(
+          "Selecciona una carpeta para revisarla…",
+          "Choose a folder to review…",
+        );
+    try {
+      const project = await (remote
+        ? api().ImportGitHub(url, lang)
+        : api().ImportFolder(lang));
+      status.textContent = "";
+      if (project?.Key) {
+        project.source = remote ? "github" : "folder";
+        const base =
+          previous?.source === project.source &&
+          previous.Review.Name === project.Review.Name &&
+          $("#useBase")?.checked
+            ? previous.Key
+            : 0;
+        add(project, base);
+      }
+    } catch (e) {
+      status.textContent = errorMessage(e);
+      if (!status.isConnected) toast(status.textContent);
+    } finally {
+      buttons.forEach((b) => (b.disabled = false));
+      busy = false;
+      restoreOpen();
+    }
+  }
+  $("#folder").onclick = () => readSource(false);
+  $("#gitForm").onsubmit = (e) => {
+    e.preventDefault();
+    readSource(true);
+  };
+}
+
 $("#save").onclick = run(async () => {
   if (cur && (await api().Export(cur.Key, [...cur.done], lang, cur.base)))
     toast(
@@ -204,11 +288,7 @@ function render(v) {
   if (v === "redact") return copyView();
   if (v === "har") return harView();
   if (v === "settings") return settings();
-  if (!cur) {
-    page.innerHTML = `<div class="panel"><h1>${t("Empieza una revisión", "Start a review")}</h1><p>${t("Abre un ZIP, un HAR o un documento de texto. Puedes practicar con datos ficticios.", "Open a ZIP, HAR or text file. Try the demo with synthetic data.")}</p><button id="demo">${t("Cargar ejemplo", "Load demo")}</button></div>`;
-    $("#demo").onclick = run(async () => add(await api().Demo()));
-    return;
-  }
+  if (!cur || v === "start") return startView();
   if (v === "workflow") return run(workflow)();
   if (v === "fix") return run(fixes)();
   if (v === "home") return home();
@@ -243,8 +323,8 @@ function home() {
         Number(cur.done.has(a)) - Number(cur.done.has(b)) ||
         levels.indexOf(fs[a].Level) - levels.indexOf(fs[b].Level),
     );
-  page.innerHTML = `<div class="heading"><div><h1>${esc(display(cur))}${r.Demo ? '<span class="pill tag">DEMO</span>' : ""}</h1><p>${r.Demo ? t("Datos ficticios · Abre un archivo para iniciar tu revisión", "Synthetic data · Open a file to start your review") : t("Revisión local · ", "Local review · ") + r.When}</p></div><button class="link" id="close">${t("Cerrar análisis", "Close review")}</button></div>
- ${r.Truncated || r.Skipped ? `<p class="notice">${t("Cobertura parcial", "Partial coverage")} · ${r.Skipped} ${t("archivos omitidos", "files skipped")} · ${r.Truncated} ${t("coincidencias fuera del límite. Consulta la guía.", "omitted matches. See guide.")}</p>` : ""}
+  page.innerHTML = `<div class="heading"><div><h1>${esc(display(cur))}${r.Demo ? '<span class="pill tag">DEMO</span>' : ""}</h1><p>${r.Demo ? t("Datos ficticios · Abre un archivo para iniciar tu revisión", "Synthetic data · Open a file to start your review") : t("Revisión local · ", "Local review · ") + r.When}</p></div><div class="tools"><button class="primary" id="guide">${t("Abrir plan", "Open plan")} →</button><button class="link" id="close">${t("Cerrar análisis", "Close review")}</button></div></div>
+ ${r.Truncated || r.Skipped ? `<p class="notice">${t("Cobertura parcial", "Partial coverage")} · ${r.Skipped} ${t("archivos o carpetas omitidos", "files or folders skipped")} · ${r.Truncated} ${t("coincidencias fuera del límite. Consulta la guía.", "omitted matches. See guide.")}</p>` : ""}
  <div class="cards">${[
    [t("Archivos leídos", "Files read"), r.Files, ""],
    [t("Señales", "Signals"), n, ""],
@@ -277,6 +357,7 @@ function home() {
   if ($("#extResults")) $("#extResults").onclick = () => goList();
   $("#all").onclick = () => goList();
   $("#plan").onclick = () => render("fix");
+  $("#guide").onclick = () => render("workflow");
   $("#close").onclick = run(async () => {
     let p = cur;
     await api().CloseReview(p.Key);
@@ -542,7 +623,7 @@ async function boot() {
         render(view);
       };
       await restorePacks();
-      add(await api().Demo());
+      render("start");
       return;
     }
     await new Promise((resolve) => setTimeout(resolve, 50));
@@ -571,7 +652,7 @@ function display(p) {
     : p.Review.Name;
 }
 function restoreOpen() {
-  $("#open").textContent = t("＋ Abrir archivo", "＋ Open file");
+  $("#open").textContent = t("＋ Nueva revisión", "＋ New review");
 }
 function setLanguage() {
   lang = $("#lang").value === "auto" ? system : $("#lang").value;
@@ -734,7 +815,7 @@ async function fixes() {
  <p>${r.CopyPair ? t("Estas revisiones se vinculan por copia. La evidencia manual está en el resumen de la copia.", "These reviews are paired by copy. Manual evidence is in the copy overview.") : t("Aplica los cambios en otra copia y ábrela aquí. Conserva los nombres y las rutas internas. El análisis no modifica archivos.", "Apply changes to a separate copy and open it here. Preserve filenames and internal paths. Reviews leave files unchanged.")}</p>
  <label class="field" for="baseReview">${t("Comparar con una revisión anterior", "Compare with an earlier review")}</label>
  <div class="line"><select id="baseReview">${opts([[0, t("Sin comparación", "No comparison")], ...prior.map((x) => [x.Key, "#" + x.Key + " · " + display(x) + " · " + x.Review.When])], base)}</select>
- <button class="primary" id="recheck">${r.CopyPair ? t("Limpiar otro archivo", "Redact another file") : r.Demo ? t("Probar segunda versión", "Try second version") : t("Abrir nueva copia", "Open revised copy")}</button></div></div>
+ <button class="primary" id="recheck">${r.CopyPair ? t("Limpiar otro archivo", "Redact another file") : r.Demo ? t("Probar segunda versión", "Try second version") : p.source ? t("Importar otra versión", "Import another version") : t("Abrir nueva copia", "Open revised copy")}</button></div></div>
  ${
    delta
      ? `<div class="cards gap">${Object.entries(states)
@@ -753,6 +834,7 @@ async function fixes() {
   };
   $("#recheck").onclick = run(async () => {
     if (r.CopyPair) return render("redact");
+    if (p.source) return render("start");
     if (!r.Demo) return loadFile(p.Key);
     add(await api().RecheckDemo(), p.Key);
   });

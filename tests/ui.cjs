@@ -146,6 +146,8 @@ w.eval(
 );
 (async () => {
   await wait();
+  click("#demo");
+  await wait();
   assert.equal($("#num").textContent, "1");
   assert.ok($(".map"));
   const key = (target, key) =>
@@ -231,6 +233,7 @@ w.eval(
   await wait();
   assert.deepEqual(exported, [1, 0]);
   click("#open");
+  click("#file");
   await wait();
   assert.equal($("#page img"), null);
   click("#plan");

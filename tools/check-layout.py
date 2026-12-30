@@ -23,6 +23,7 @@ with sync_playwright() as pw:
         page.route("http://**/*",lambda route:route.abort())
         page.add_init_script(mock)
         page.goto(url)
+        page.locator("#demo").click()
         page.wait_for_selector("[data-area]")
         page.locator('[data-nav="home"]').focus()
         page.keyboard.press("ArrowDown")
@@ -35,6 +36,10 @@ with sync_playwright() as pw:
         for lang in ("en","es"):
             page.locator("#lang").select_option(lang)
             assert page.locator("html").get_attribute("lang")==lang
+            page.locator("#open").click()
+            page.locator("#github").click()
+            assert page.locator("#repoURL").is_visible()
+            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
             for name in ("home","work","list","fix","inventory","packs","redact","har","settings","help"):
                 page.locator(f"[data-nav={name}]").click()
                 page.wait_for_selector("#page h1")

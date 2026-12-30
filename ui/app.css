@@ -1258,3 +1258,280 @@ select {
     min-height: auto;
   }
 }
+/* Obsidian */
+:root {
+  --bg: #101113;
+  --panel: #17191c;
+  --line: #2b2e32;
+  --muted: #a5adb6;
+  --ink: #edf0f2;
+  --green: #63ebdb;
+  --blue: #81bdfe;
+  --red: #ff9589;
+  --amber: #edbb78;
+}
+body {
+  font-family: "Segoe UI", Inter, system-ui, sans-serif;
+}
+aside,
+header {
+  background: #141517;
+}
+header {
+  padding-block: 10px;
+}
+button,
+input,
+textarea,
+select {
+  border-radius: 6px;
+  border-color: #393e43;
+  background: #202327;
+}
+button:hover {
+  background: #303439;
+}
+nav button,
+.project {
+  background: none;
+}
+nav button.active,
+.project.active {
+  background: #1a302f;
+  color: var(--green);
+  box-shadow: inset 2px 0 var(--green);
+}
+aside .caps {
+  color: #969fa7;
+}
+aside .primary {
+  background: #203534;
+  color: var(--green);
+  border: 1px solid #355450;
+  padding-inline: 6px;
+}
+aside .primary:hover {
+  background: #274644;
+}
+.panel,
+.card,
+.info,
+.answer,
+.notice,
+.row,
+.invSlot,
+.invTitle {
+  border-radius: 7px;
+}
+.cards {
+  gap: 0;
+  margin-block: 16px;
+  border-block: 1px solid var(--line);
+  padding-block: 15px;
+}
+.cards .card {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding-block: 0;
+  border-left: 1px solid var(--line);
+}
+.cards .card:first-child {
+  border-left: 0;
+  padding-left: 0;
+}
+.card div {
+  font-variant-numeric: tabular-nums;
+}
+.row small,
+.mono {
+  font-family: Consolas, monospace;
+}
+.row.on {
+  box-shadow: inset 2px 0 var(--green);
+  background: #1c2b2b;
+}
+.map {
+  background-color: var(--panel);
+}
+.heading,
+.heading .tools {
+  flex-wrap: wrap;
+}
+.heading > div {
+  min-width: 0;
+}
+#crumb {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.launch {
+  max-width: 990px;
+  margin: clamp(5px, 5vh, 72px) auto 0;
+}
+.launch .caps {
+  margin: 0 0 13px;
+  color: var(--green);
+  font-size: 11px;
+  letter-spacing: 1.8px;
+}
+.intro {
+  position: relative;
+  padding: 10px 240px 25px 0;
+}
+.intro h1 {
+  font-size: clamp(27px, 3vw, 40px);
+  letter-spacing: -1.4px;
+}
+.intro p {
+  max-width: 520px;
+  margin-top: 12px;
+  font-size: 15px;
+}
+.branches {
+  position: absolute;
+  right: 0;
+  top: 14px;
+  width: 210px;
+  color: #388d89;
+}
+.sources {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 13px;
+}
+.source {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 20px;
+  padding: 21px;
+  position: relative;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  text-align: left;
+  justify-content: flex-start;
+}
+.source svg,
+.source:hover .arrow {
+  color: var(--green);
+}
+.source .arrow {
+  position: absolute;
+  top: 14px;
+  right: 18px;
+  font-size: 17px;
+  color: var(--muted);
+}
+.source strong {
+  font-size: 16px;
+  display: block;
+}
+.source small,
+#gitForm small {
+  font-size: 13px;
+  color: var(--muted);
+  font-weight: 400;
+  display: block;
+  margin-top: 5px;
+  overflow-wrap: anywhere;
+}
+.source:hover {
+  background: #192525;
+  border-color: #408781;
+}
+#gitForm {
+  margin-top: 14px;
+}
+#gitForm .tools {
+  margin: 10px 0;
+  flex-wrap: wrap;
+}
+#repoURL {
+  flex: 1 1 220px;
+}
+#importStatus:not(:empty) {
+  padding: 14px 0 0;
+  color: var(--amber);
+}
+.resume {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 15px 0 25px;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+#backReview {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.practice {
+  padding: 26px 175px 22px 0;
+  border-top: 1px solid var(--line);
+  position: relative;
+}
+.practice h2 {
+  font-size: 21px;
+}
+.practice p {
+  max-width: 570px;
+}
+.route {
+  font-size: 12px;
+  color: var(--muted);
+  display: flex;
+  flex-wrap: wrap;
+  gap: 9px;
+  align-items: center;
+}
+.route span {
+  color: #d2dbdf;
+}
+.practice #demo {
+  position: absolute;
+  right: 0;
+  top: 49px;
+  color: var(--green);
+}
+@media (max-width: 1030px) {
+  .intro,
+  .practice {
+    padding-right: 0;
+  }
+  .branches {
+    display: none;
+  }
+  .practice #demo {
+    position: static;
+    margin-top: 15px;
+  }
+  .source {
+    padding: 15px;
+  }
+  .launch {
+    margin-top: 0;
+  }
+}
+@media (max-width: 880px) {
+  .sources {
+    grid-template-columns: 1fr;
+  }
+  .source {
+    flex-direction: row;
+    align-items: center;
+    padding-right: 32px;
+  }
+  .source svg {
+    flex: none;
+  }
+  .source .arrow {
+    right: 10px;
+  }
+  .source small {
+    margin: 0;
+  }
+  .cards .card {
+    padding-inline: 9px;
+  }
+}

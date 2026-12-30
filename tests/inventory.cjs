@@ -76,6 +76,8 @@ for (const script of w.document.scripts) {
 }
 (async () => {
   await wait();
+  click("#demo");
+  await wait();
   click("[data-nav=inventory]");
   assert.ok($("#save").disabled);
   click('[data-demo-inv="0"]');
