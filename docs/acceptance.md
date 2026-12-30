@@ -22,7 +22,7 @@ Run each row separately. Hosted server checks are recorded in the [candidate not
 
 This requires owner consent, a controlled account with an approved spending limit, and a compatible model. Stop if these are missing. Enter credentials directly in the app. Keep logs, screen capture and clipboard sharing off while entering secrets.
 
-1. Use only Atlas Lab. In Guided review, check that the offline guide works first. Preview Vercel, verify the model, fixed gateway destination, 4,096 output-token request and exact message. Confirm no path, note, credentials or raw input appears. Cancel before sending and check the attempt remains available.
+1. Use only Atlas Lab. In Fix guide, check that the offline guide works first. Preview Vercel, verify the model, fixed gateway destination, 4,096 output-token request and exact message. Confirm no path, note, credentials or raw input appears. Cancel before sending and check the attempt remains available.
 2. Authorize a single synthetic request within the agreed budget. Record the outcome and provider usage separately. Do not retry automatically or spend additional credit without authorization. Cancellation after transmission can still incur charges.
 3. Inspect the local report for private fields or provider text. Clear the configuration and confirm offline operation. Record only redacted results in the ticket. A simulated transport covers cancellation during a request without billing.
 

@@ -67,6 +67,7 @@ func (a *App) get(k int) (Report, error) {
 func (a *App) Demo() Project {
 	done := a.track("demo")
 	p := a.keep(sample())
+	a.setOrigin(p.Key, "demo", "")
 	done(reviewed(p, nil))
 	return p
 }
@@ -86,6 +87,7 @@ func (a *App) Import(lang string) (Project, error) {
 		done(outcome{err: e})
 		return Project{}, e
 	}
+	r.origin = origin{"file", p}
 	kept := a.keep(r)
 	done(reviewed(kept, nil))
 	return kept, nil

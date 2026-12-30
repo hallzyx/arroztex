@@ -18,13 +18,11 @@ const icons = {
   packs: "M3 7l9-5 9 5v10l-9 5-9-5zM3 7l9 5 9-5M12 12v10",
   inventory: "M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4",
   redact: "M4 4h16M4 9h9M4 14h16v5H4zM7 16.5h10",
-  workflow: "M3 5l2 2 4-4M12 5h9M3 13l2 2 4-4M12 13h9M3 21h6M12 21h9",
   work: "M3 6V4h7l2 3h9v13H3zM3 10h18",
   har: "M12 2 3 6v6q0 6 9 10 9-4 9-10V6zM8 12l3 3 5-6",
   fix: "M5 4h14v16H5z M8 11l3 3 5-6",
   home: "M3 3h7v7H3z M14 3h7v7h-7z M3 14h7v7H3z M14 14h7v7h-7z",
   list: "M3 6h2m4 0h12M3 12h2m4 0h12M3 18h2m4 0h12",
-  ai: "M10 3Q10 11 2 12Q10 13 10 21Q11 13 18 12Q11 11 10 3ZM19 2v6M16 5h6",
   settings: "M3 7h6m4 0h8M3 17h10m4 0h4M9 4h4v6H9zM13 14h4v6h-4z",
   help: "M12 2a10 10 0 1 1-.01 0M9 9c0-5 8-4 6 0-1 2-3 2-3 5m0 3v1",
 };
@@ -103,6 +101,10 @@ function reset() {
   q = level = area = pending = "";
   selected = -1;
 }
+async function linkCode(p, workspace) {
+  p.project = workspace;
+  await api().RememberSource(p.Key, workspace);
+}
 function add(p, base = 0, show = true) {
   if (!p?.Key) return;
   p.done = new Set(p.meta?.Done || []);
@@ -113,6 +115,7 @@ function add(p, base = 0, show = true) {
   projects.unshift(p);
   if (projects.length > 12) projects.pop();
   cur = p;
+  if (workspaceID) run(() => linkCode(p, workspaceID))();
   checkBases();
   reset();
   if (show) render(base ? "fix" : "home");
@@ -245,8 +248,19 @@ function sidebar() {
   $("#reviewKind").textContent = cur?.Review.Demo
     ? t("PRÁCTICA (DEMO)", "PRACTICE (DEMO)")
     : t("CÓDIGO ABIERTO", "OPEN CODE");
-  // A session lives inside its project.
-  const place = view === "plan" ? "work" : view;
+  // A session lives inside its project, and so do the helpers opened from it.
+  const helper = view === "ai" || view === "workflow";
+  const place =
+    view === "plan" || (helper && fromSession)
+      ? "work"
+      : helper
+        ? "home"
+        : view;
+  const back = $("#backFrom");
+  back.hidden = !helper;
+  back.textContent = fromSession
+    ? t("← Volver a la sesión", "← Back to session")
+    : t("← Volver a la vista general", "← Back to overview");
   all("[data-nav]").forEach((b) => {
     b.classList.toggle("active", place === b.dataset.nav);
     if (place === b.dataset.nav) b.setAttribute("aria-current", "page");
@@ -256,6 +270,7 @@ function sidebar() {
   $("#activeName").textContent = cur ? display(cur) : "";
   $("#activeName").title = cur ? display(cur) : "";
   $("#save").disabled = !cur;
+  back.onclick = () => render(fromSession ? "plan" : "home");
   $("#crumb").textContent =
     "ArrozTex   /   " +
     (cur ? display(cur) : t("Sin revisión abierta", "No open review"));
@@ -285,6 +300,7 @@ function render(v) {
   if (view === "plan") leavePlan();
   if (v !== "settings") returnToWorkflow = returnToPlan = false;
 
+  if (!["ai", "workflow", "settings", "list"].includes(v)) fromSession = false;
   view = v;
   sidebar();
   window.scrollTo(0, 0);
@@ -333,7 +349,7 @@ function home() {
         Number(cur.done.has(a)) - Number(cur.done.has(b)) ||
         levels.indexOf(fs[a].Level) - levels.indexOf(fs[b].Level),
     );
-  page.innerHTML = `<div class="next"><span><b>${t("Siguiente paso", "Next step")}:</b> ${t("crea una sesión para investigar este código.", "create a session to investigate this code.")}</span><button class="primary" id="nextStep">${t("Crear sesión", "Create session")}</button></div><div class="heading"><div><h1>${esc(display(cur))}${r.Demo ? '<span class="pill tag">DEMO</span>' : ""}</h1><p>${r.Demo ? t("Datos ficticios · Abre un archivo para iniciar tu revisión", "Synthetic data · Open a file to start your review") : t("Revisión local · ", "Local review · ") + r.When}</p></div><div class="tools"><button class="primary" id="guide">${t("Guía de corrección", "Fix guide")} →</button><button class="link" id="close">${t("Cerrar análisis", "Close review")}</button></div></div>
+  page.innerHTML = `<div class="next"><span><b>${t("Siguiente paso", "Next step")}:</b> ${t("continúa o crea una sesión para investigar este código.", "continue or create a session to investigate this code.")}</span><button class="primary" id="nextStep">${t("Ir a la sesión", "Go to the session")}</button></div><div class="heading"><div><h1>${esc(display(cur))}${r.Demo ? '<span class="pill tag">DEMO</span>' : ""}</h1><p>${r.Demo ? t("Datos ficticios · Abre un archivo para iniciar tu revisión", "Synthetic data · Open a file to start your review") : t("Revisión local · ", "Local review · ") + r.When}</p></div><div class="tools"><button id="guide">${t("Guía de corrección", "Fix guide")} →</button><button class="link" id="close">${t("Cerrar análisis", "Close review")}</button></div></div>
  ${r.Truncated || r.Skipped ? `<p class="notice">${t("Cobertura parcial", "Partial coverage")} · ${r.Skipped} ${t("archivos o carpetas omitidos", "files or folders skipped")} · ${r.Truncated} ${t("coincidencias fuera del límite. Consulta la guía.", "omitted matches. See guide.")}</p>` : ""}
  <div class="cards">${[
    [t("Archivos leídos", "Files read"), r.Files, ""],
@@ -391,7 +407,10 @@ function home() {
     (b) => (b.onclick = () => goList(-1, b.dataset.lev)),
   );
   all(".row").forEach((b) => (b.onclick = () => goList(+b.dataset.idx)));
-  $("#nextStep").onclick = () => render("start");
+  $("#nextStep").onclick = () => {
+    toSession = true;
+    render("start");
+  };
 }
 function list() {
   page.innerHTML = `<div class="heading"><h1>${t("Hallazgos", "Findings")}</h1><button id="reset" class="link">${t("Limpiar filtros", "Clear filters")}</button></div><div class="tools"><input aria-label="${t("Buscar", "Search")}" id="query" placeholder="${t("Buscar archivo o señal…", "Search file or signal…")}" value="${esc(q)}"><select id="level" aria-label="${t("Prioridad", "Priority")}">${opts([["", t("Prioridad", "Priority")], ...levels.map((l) => [l, label(l)])], level)}</select><select id="area" aria-label="${t("Categoría", "Category")}">${opts([["", t("Categoría", "Category")], ...(cur.Review.External ? ["Externo"] : areas).map((l) => [l, label(l)])], area)}</select><select id="state" aria-label="${t("Estado", "Status")}">${opts(
@@ -787,6 +806,12 @@ function errorMessage(e) {
       "No se pudo verificar la copia. No la compartas.":
         "Copy verification failed. Do not share the file.",
       "No se pudo abrir el selector.": "Cannot open file picker.",
+      "No se pudo recordar el origen del código en este proyecto.":
+        "Could not remember where the code came from.",
+      "Este proyecto todavía no recuerda ningún código.":
+        "This project does not remember any code yet.",
+      "La sesión está llena. Quita algún resultado antes de guardar más.":
+        "The session is full. Remove a result before saving more.",
       "Usa un nombre nuevo en una carpeta con permiso de escritura.":
         "Use a new filename in a writable folder.",
       "No se pudo completar el informe.":

@@ -30,6 +30,7 @@ type AgentView struct {
 	ID                 int
 	Status, Answer     string
 	Calls              []AgentCall
+	Refs               []string
 	Used, Limit, Files int
 	Destination, Model string
 }
@@ -254,6 +255,7 @@ func (a *App) askAgent(run *agentRun, p Provider) (AgentView, error) {
 	run.view.Calls = append(run.view.Calls, calls...)
 	if len(calls) == 0 {
 		run.view.Status, run.view.Answer = "done", reply.Content
+		run.view.Refs = run.references(reply.Content)
 	}
 	return run.snapshot(), nil
 }
@@ -262,6 +264,45 @@ func (r *agentRun) snapshot() AgentView {
 	v := r.view
 	v.Calls = append([]AgentCall{}, v.Calls...)
 	return v
+}
+
+// references lists the files and lines behind an answer: the places it cites
+// and the files the agent actually read. Names it did not get from the review
+// are never added.
+func (r *agentRun) references(answer string) []string {
+	refs, seen := []string{}, map[string]bool{}
+	add := func(ref string) {
+		if len(refs) < maxRefs && !seen[ref] {
+			seen[ref] = true
+			refs = append(refs, ref)
+		}
+	}
+	read := map[string]bool{}
+	for _, c := range r.view.Calls {
+		var in struct{ Path string }
+		if c.Tool == "read_file" && json.Unmarshal([]byte(c.Input), &in) == nil {
+			read[in.Path] = true
+		}
+	}
+	for _, f := range r.files {
+		cited := false
+		for rest := answer; ; {
+			i := strings.Index(rest, f.name+":")
+			if i < 0 {
+				break
+			}
+			rest = rest[i+len(f.name)+1:]
+			digits := rest[:len(rest)-len(strings.TrimLeft(rest, "0123456789"))]
+			if digits != "" && len(digits) < 8 {
+				add(f.name + ":" + digits)
+				cited = true
+			}
+		}
+		if !cited && read[f.name] {
+			add(f.name)
+		}
+	}
+	return refs
 }
 
 // tool runs one read-only request against the masked copy.

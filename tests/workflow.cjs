@@ -28,6 +28,8 @@ w.go = {
         Key: 1,
         Review: { Demo: true, Name: "Atlas", Files: 1, Findings: [] },
       }),
+      ProjectSource: async () => ({}),
+      RememberSource: async () => ({}),
       Sessions: async () => [],
       Workspaces: async () => [{ Name: "Demo", ID: 2, Reviews: 0 }],
       History: async () => [],
@@ -90,7 +92,8 @@ for (const script of w.document.scripts) {
   await wait();
   click("#demo");
   await wait();
-  click("[data-nav=workflow]");
+  click("[data-nav=home]");
+  click("#guide");
   await wait();
   assert.equal($("h1").textContent, "Guía de corrección");
   assert.equal(w.document.querySelectorAll("[data-step]").length, 3);

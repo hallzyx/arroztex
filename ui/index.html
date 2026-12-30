@@ -29,11 +29,9 @@
       <p class="caps group"><span id="reviewKind"></span><b id="activeName"></b></p>
       <nav>
         <button data-nav="home"><span data-es="Vista general" data-en="Overview">Vista general</span></button>
-        <button data-nav="ai"><span data-es="Resumen con IA" data-en="AI summary">Resumen con IA</span></button>
         <button data-nav="list"><span data-es="Hallazgos" data-en="Findings">Hallazgos</span> <span id="num"></span></button>
         <button data-nav="fix"><span data-es="Remediación" data-en="Remediation">Remediación</span></button>
         <button data-nav="reports"><span data-es="Informes" data-en="Reports">Informes</span></button>
-        <button data-nav="workflow"><span data-es="Guía de corrección" data-en="Fix guide">Guía de corrección</span></button>
       </nav>
       </div>
       <p class="caps group"><span data-es="HERRAMIENTAS" data-en="TOOLS">HERRAMIENTAS</span></p>
@@ -52,12 +50,13 @@
       <div class="version">
         <i></i>
         <span data-es="Motor local" data-en="Local engine">Motor local</span>
-        <span>v1.2.0</span>
+        <span>v1.3.0</span>
       </div>
     </aside>
     <main>
       <header>
         <div id="crumb"></div>
+        <button class="link" id="backFrom" hidden></button>
         <select id="lang" aria-label="Idioma / Language">
           <option value="auto">Sistema</option>
           <option value="es">Español</option>

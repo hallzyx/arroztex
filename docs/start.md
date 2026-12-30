@@ -4,7 +4,7 @@
 
 1. Launch ArrozTex. Use the header selector for **English** or **Español**. Choose **Try Atlas** on the start screen to practice with 12 synthetic files. Use **Home** to return to this screen at any time.
 2. Open **Signals**, inspect a sample and mark it reviewed. This tracks a manual decision. It does not modify the source.
-3. Choose **Remediation → Try second version**. Check for one new, three persistent and four no longer detected signals. Use **Guided review** to decide what to verify. All three stages work without a provider. Open **Triage** and read the local guidance. Mark the manual checkbox and watch the card move to **Reviewed**. You can undo it. AI responses require your own review.
+3. Choose **Remediation → Try second version**. Check for one new, three persistent and four no longer detected signals. Use **Fix guide** to decide what to verify. All three stages work without a provider. Open **Triage** and read the local guidance. Mark the manual checkbox and watch the card move to **Reviewed**. You can undo it. AI responses require your own review.
 4. In **Projects**, create `Practice` and choose **Save current review**. Confirm there is a new row, exit, reopen the project and choose **Open** on that row. Return to **Remediation** to verify the comparison.
 5. Choose **Export report** and a fresh Markdown filename. Read the counts before sharing. Keep the file private even when identifiers have replaced paths.
 6. In **Projects** choose **Delete project** and confirm the exact project name. Verify it disappears. Close any remaining session reviews separately. Delete the exported report and backups separately if no longer needed.

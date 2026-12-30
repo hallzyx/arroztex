@@ -30,6 +30,9 @@ func (a *App) ImportFolder(lang string) (Project, error) {
 		done(outcome{err: err})
 		return Project{}, err
 	}
+	if abs, err := filepath.Abs(dir); err == nil {
+		r.origin = origin{"folder", abs}
+	}
 	kept := a.keep(r)
 	done(reviewed(kept, nil))
 	return kept, nil

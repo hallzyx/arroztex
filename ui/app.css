@@ -2019,3 +2019,61 @@ pre {
   cursor: pointer;
   margin-top: 8px;
 }
+.trail {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+.trail b {
+  color: var(--green);
+}
+.code small {
+  display: block;
+  color: #969fa7;
+}
+.code > span:first-child {
+  min-width: 0;
+  flex: 1 1 260px;
+  overflow-wrap: anywhere;
+}
+#s1,
+#s2,
+#s3,
+#s4 {
+  scroll-margin-top: 80px;
+}
+#s3 .border {
+  margin-top: 16px;
+}
+.task [data-investigate] {
+  margin: 6px 0;
+}
+.result {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  padding: 14px;
+  margin: 10px 0;
+}
+.result.confirmed {
+  border-color: var(--green);
+}
+.result.discarded .info {
+  opacity: 0.55;
+}
+.result .info {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#backFrom {
+  margin-right: auto;
+  margin-left: 14px;
+}
+#s3 .border .tools {
+  justify-content: flex-start;
+}
+#s4 .tools .har-option {
+  background: none;
+  border: 0;
+  margin: 0;
+}

@@ -23,6 +23,21 @@ import (
 const (
 	maxTasks    = 20
 	maxSessions = 100
+	maxResults  = 5
+	maxRefs     = 20
+)
+
+// Result is one agent answer kept with its session. The person decides whether
+// it is confirmed; nothing is marked verified automatically.
+type Result struct {
+	Task, Answer, Status, When string
+	Refs                       []string
+}
+
+var resultStatus = map[string]bool{"pending": true, "confirmed": true, "discarded": true}
+
+const (
+	answerChars = 3000
 )
 
 type Task struct{ Title, Status, Source string }
@@ -31,8 +46,9 @@ type Session struct {
 	ID, Workspace               int
 	Title, Goal, Scope, Updated string
 	// Mode sets how much the agent may do: "manual", "assist" or "auto".
-	Mode  string
-	Tasks []Task
+	Mode    string
+	Tasks   []Task
+	Results []Result
 }
 
 var (
@@ -81,8 +97,40 @@ func (s Session) normalize() (Session, error) {
 		tasks = append(tasks, Task{title, t.Status, t.Source})
 	}
 	s.Tasks = tasks
+	if len(s.Results) > maxResults {
+		return s, errSession
+	}
+	results := make([]Result, 0, len(s.Results))
+	for _, r := range s.Results {
+		if runes := []rune(r.Answer); len(runes) > answerChars {
+			r.Answer = string(runes[:answerChars-1]) + "…"
+		}
+		answer, ok := text(r.Answer, answerChars)
+		task, tok := text(strings.ReplaceAll(r.Task, "\n", " "), 160)
+		when, wok := text(r.When, 20)
+		if !ok || !tok || !wok || answer == "" || !resultStatus[r.Status] || len(r.Refs) > maxRefs {
+			return s, errSession
+		}
+		refs := []string{}
+		for _, ref := range r.Refs {
+			ref, ok := text(strings.ReplaceAll(ref, "\n", " "), 200)
+			if !ok {
+				return s, errSession
+			}
+			refs = append(refs, ref)
+		}
+		results = append(results, Result{task, answer, r.Status, when, refs})
+	}
+	s.Results = results
 	return s, nil
 }
+
+// sourcesTable was added in 1.3. Earlier releases ignore it, so the version
+// stays at 1 and a rollback still opens the sessions.
+const sourcesTable = `CREATE TABLE IF NOT EXISTS sources(
+ workspace INTEGER PRIMARY KEY,
+ kind TEXT NOT NULL,
+ location TEXT NOT NULL CHECK(length(location)<=4096));`
 
 func (a *App) sessionDB() (*sql.DB, error) {
 	dir, e := a.store.configDir()
@@ -115,12 +163,14 @@ CREATE TABLE IF NOT EXISTS sessions(
  updated TEXT NOT NULL,
  data BLOB NOT NULL CHECK(length(data)<=65536));
 PRAGMA user_version=1;
-COMMIT;`)
+COMMIT;` + sourcesTable)
 			if e == nil {
 				return db, nil
 			}
 		case 1:
-			return db, nil
+			if _, e = db.Exec(sourcesTable); e == nil {
+				return db, nil
+			}
 		}
 	}
 	db.Close()
@@ -185,6 +235,9 @@ func (a *App) SaveSession(s Session) (Session, error) {
 	if e != nil {
 		return Session{}, errSessions
 	}
+	if len(blob) > 65536 {
+		return Session{}, errors.New("La sesión está llena. Quita algún resultado antes de guardar más.")
+	}
 	if s.ID != 0 {
 		if changed(db.Exec("UPDATE sessions SET updated=?,data=? WHERE id=? AND workspace=?", s.Updated, blob, s.ID, s.Workspace)) != nil {
 			return Session{}, errSessions
@@ -233,6 +286,9 @@ func (a *App) dropSessions(workspace int) error {
 		return e
 	}
 	defer db.Close()
+	if _, e = db.Exec("DELETE FROM sources WHERE workspace=?", workspace); e != nil {
+		return errSessions
+	}
 	if _, e = db.Exec("DELETE FROM sessions WHERE workspace=?", workspace); e != nil {
 		return errSessions
 	}

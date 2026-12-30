@@ -1,5 +1,6 @@
 "use strict";
 /* One linear path: project, code, session. Plus a first-run tour of it. */
+let toSession = false;
 
 async function showSteps() {
   const host = $("#steps");
@@ -17,6 +18,7 @@ async function showSteps() {
   if (!spaces.some((w) => w.ID === workspaceID))
     workspaceID = spaces.length === 1 ? spaces[0].ID : 0;
   const space = spaces.find((w) => w.ID === workspaceID);
+  if (cur && space && !cur.project) await linkCode(cur, space.ID);
   const sessions = space ? (await api().Sessions(space.ID)) || [] : [];
   if (!host.isConnected) return;
   const fill = (n, done, current, title, body) => {
@@ -50,6 +52,25 @@ async function showSteps() {
   if (space && !cur) two.setAttribute("aria-current", "step");
   else two.removeAttribute("aria-current");
   two.querySelector(".num").textContent = cur ? "✓" : "2";
+  const source = space ? await api().ProjectSource(space.ID) : {};
+  if (!host.isConnected) return;
+  const text = $("#step2Text");
+  if (cur && space && cur.project !== space.ID)
+    text.innerHTML = `${t("Abierto", "Open")}: <b>${esc(display(cur))}</b>. ${t("Es de otro proyecto: carga el de este.", "It belongs to another project: load this one's code.")}`;
+  if (source.Kind && !(cur && cur.project === space.ID)) {
+    text.insertAdjacentHTML(
+      "beforeend",
+      ` <button class="primary" id="reloadHome">${t("Volver a cargar", "Load again")} ${esc(source.Name)}</button>`,
+    );
+    $("#reloadHome").onclick = run(async () => {
+      $("#reloadHome").disabled = true;
+      const p = await api().ReloadSource(space.ID, lang);
+      if (!p?.Key) return showSteps();
+      add(p, 0, false);
+      await linkCode(p, space.ID);
+      render("start");
+    });
+  }
   fill(
     3,
     false,
@@ -82,6 +103,11 @@ async function showSteps() {
   host
     .querySelectorAll("[data-resume]")
     .forEach((b) => (b.onclick = () => open(+b.dataset.resume)));
+  if (toSession) {
+    toSession = false;
+    $("#step3").scrollIntoView?.(true);
+    q("#stepSession input")?.focus();
+  }
   if (q("#stepSession"))
     q("#stepSession").onsubmit = (e) => {
       e.preventDefault();
@@ -125,8 +151,8 @@ const tourSteps = () => [
   [
     t("3. Crea una sesión", "3. Create a session"),
     t(
-      "En la sesión escribes el objetivo, armas el plan y, si quieres, el agente investiga. Nada se envía a un modelo sin que lo apruebes.",
-      "In a session you write the goal, build the plan and, if you wish, the agent investigates. Nothing is sent to a model without your approval.",
+      "La sesión tiene cuatro pasos: objetivo, plan, investigar y resultados. Nada se envía a un modelo sin que lo apruebes.",
+      "A session has four steps: goal, plan, investigate and results. Nothing is sent to a model without your approval.",
     ),
     "work",
   ],

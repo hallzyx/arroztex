@@ -56,6 +56,7 @@ type Report struct {
 	Archive                          bool
 	// Masked text for the agent, in memory only. Unexported: never serialized.
 	source     []sourceFile
+	origin     origin
 	sourceSize int
 	// Only a single successfully read entry can establish absence. Zero is skipped and values above one are ambiguous.
 	covered map[[32]byte]int

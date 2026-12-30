@@ -62,6 +62,8 @@ w.go = {
           },
         };
       },
+      ProjectSource: async () => ({}),
+      RememberSource: async () => ({}),
       Sessions: async () => [],
       Workspaces: async () => [{ ID: 7, Name: "Practice" }],
       History: async () => [],

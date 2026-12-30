@@ -10,7 +10,8 @@ window.go={main:{App:{
  DisplayPacks:async()=>({}), Workspaces:async()=>[{ID:1,Name:"Atlas",Reviews:0}],
  History:async()=>[],
  Speech:async()=>({Engine:false,Source:"",Size:527797280,ModelName:"Cohere Transcribe 2 Nano",ModelLicense:"Apache 2.0",DownloadOwner:"handy-computer · Hugging Face"}),
- Sessions:async()=>[{ID:1,Workspace:1,Title:"Synthetic session",Goal:"Review",Scope:"Sample",Tasks:[{Title:"Check the synthetic configuration for exposed values",Status:"todo",Source:"agent"},{Title:"Verify",Status:"done",Source:"user"}]}],
+ RememberSource:async()=>({}), ProjectSource:async()=>({Kind:"folder",Name:"a-rather-long-project-folder-name-for-wrapping"}),
+ Sessions:async()=>[{ID:1,Workspace:1,Title:"Synthetic session",Goal:"Review",Scope:"Sample",Results:[{Task:"Check the synthetic configuration",Answer:"Observed a value in a-long/path/to/some/configuration-file.example.yaml:12. Needs checking.",Status:"pending",When:"2026-01-01 10:00",Refs:["a-long/path/to/some/configuration-file.example.yaml:12"]}],Tasks:[{Title:"Check the synthetic configuration for exposed values",Status:"todo",Source:"agent"},{Title:"Verify",Status:"done",Source:"user"}]}],
  Activity:async()=>[{ID:1,Kind:"demo",Status:"done",Review:1,Count:1,Skipped:0,Millis:40,Started:"2026-01-01T10:00:00Z"}],
  Demo:async()=>({Key:1, Review:{Demo:true,Name:"Atlas",Files:1,Findings:[
  {ID:"S01",Area:"Privacidad",Title:"Synthetic",Level:"Alta",Why:"Example",Fix:"Example",Line:1,File:"sample.txt"}
@@ -34,7 +35,7 @@ with sync_playwright() as pw:
         page.locator("#tourSkip").click()
         page.locator("#demo").click()
         page.wait_for_selector("[data-area]")
-        page.locator('[data-nav="ai"]').focus()
+        page.locator('[data-nav="home"]').focus()
         page.keyboard.press("ArrowDown")
         assert page.locator("[data-nav=list]").evaluate("e=>e===document.activeElement")
         page.keyboard.press("F6")
@@ -49,12 +50,9 @@ with sync_playwright() as pw:
             page.locator("#github").click()
             assert page.locator("#repoURL").is_visible()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
-            for name in ("home","work","activity","reports","list","fix","inventory","packs","redact","har","settings","help","workflow"):
+            for name in ("home","work","activity","reports","list","fix","inventory","packs","redact","har","settings","help"):
                 page.locator(f"[data-nav={name}]").click()
                 page.wait_for_selector("#page h1")
-                if name=="workflow":
-                    page.locator("#checkedStage").check()
-                    page.wait_for_selector('[data-lane="3"] [data-step="0"]')
                 overflow = page.evaluate("""() => {
                   const root = document.documentElement
                   const aside = document.querySelector('aside')
@@ -62,6 +60,12 @@ with sync_playwright() as pw:
                 }""")
                 if overflow>1:
                     failures.append((width,lang,name,overflow))
+            page.locator("[data-nav=home]").click()
+            page.locator("#guide").click()
+            page.locator("#checkedStage").check()
+            page.wait_for_selector('[data-lane="3"] [data-step="0"]')
+            if page.evaluate("document.documentElement.scrollWidth-document.documentElement.clientWidth")>1:
+                failures.append((width,lang,"workflow"))
             page.locator("[data-nav=work]").click()
             page.locator("#sessions [data-session]").click()
             page.wait_for_selector(".board")

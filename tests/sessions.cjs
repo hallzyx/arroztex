@@ -19,7 +19,9 @@ const spaces = [],
 let stopped = 0,
   continued = 0,
   released = 0;
-const heard = [];
+const heard = [],
+  linkedCode = [],
+  exported = [];
 const speech = {
   Engine: true,
   Source: "",
@@ -35,6 +37,7 @@ const step = (n) => ({
   Used: n,
   Limit: 8,
   Model: "example",
+  Refs: n === 1 ? [] : ["src/key.js:3"],
   Calls: [
     {
       Tool: "search",
@@ -53,6 +56,18 @@ w.go = {
       Workspaces: async () => copy(spaces),
       SaveWorkspace: async (_, Name) => (spaces.push({ ID: 1, Name }), 1),
       History: async () => [],
+      ProjectSource: async () =>
+        linkedCode.length ? { Kind: "demo", Name: "Atlas" } : {},
+      RememberSource: async (review, workspace) => (
+        linkedCode.push([review, workspace]),
+        { Kind: "demo", Name: "Atlas" }
+      ),
+      ReloadSource: async () => ({
+        Key: 2,
+        Review: { Name: "Atlas", Demo: true, Files: 1, Findings: [] },
+      }),
+      ForgetSource: async () => (linkedCode.length = 0),
+      ExportSession: async (...args) => (exported.push(args), true),
       Sessions: async () => copy(sessions),
       SaveSession: async (s) => {
         const saved = copy({ Goal: "", Scope: "", ...s, ID: s.ID || 1 });
@@ -157,13 +172,21 @@ const submit = async (form) => {
   click('[data-remove="0"]');
   await wait();
   assert.equal(sessions[0].Tasks.length, 1);
-  // The agent needs an open review.
+  // The agent needs the code of this project.
   assert.equal($("#previewAgent"), null);
+  assert.ok($(".code").textContent.includes("Falta el código"));
+  click("[data-investigate]");
+  await wait();
+  assert.equal($("#startAgent"), null);
   await w.eval(
     "api().Demo().then(p => { cur = { ...p, statuses: {}, mode: 0, base: 0 }; })",
   );
   await goSession();
+  assert.equal($("#previewAgent"), null, "code of no project is not read");
+  click("#useCode");
   await wait();
+  assert.deepEqual(linkedCode.at(-1), [1, 1]);
+  assert.ok($("#previewAgent"));
   click("#previewAgent");
   await wait();
   assert.ok($("#agentRead .info").textContent.startsWith("AGENT Buscar"));
@@ -174,12 +197,49 @@ const submit = async (form) => {
   assert.equal($("#agentRead img"), null, "tool output stays text");
   click("#continueAgent");
   await wait();
-  assert.ok($("#agentRead .info").textContent.includes("answer"));
+  assert.ok($("#s4 .result .info").textContent.includes("answer"));
   assert.equal($("#agentRead img"), null);
+  // The answer stays with the session, unverified.
+  assert.equal(sessions[0].Results.length, 1);
+  assert.equal(sessions[0].Results[0].Status, "pending");
+  assert.equal($("#s4 img"), null);
+  assert.ok($("#s4").textContent.includes("src/key.js:3"));
+  const verdict = $("[data-verdict]");
+  verdict.value = "confirmed";
+  verdict.dispatchEvent(new w.Event("change"));
+  await wait();
+  assert.equal(sessions[0].Results[0].Status, "confirmed");
+  click("#exportSession");
+  await wait();
+  assert.equal(exported[0][2], false, "file names are opt-in");
   click("#endAgent");
   await wait();
   assert.equal(stopped, 1);
   assert.ok($("#previewAgent"));
+  // One task from the board goes to review, never straight to done.
+  $("#newTask input").value = "Revisar claves";
+  await submit("#newTask");
+  click(`[data-investigate="${sessions[0].Tasks.length - 1}"]`);
+  await wait();
+  assert.ok($("#agentRead .info").textContent.includes("Revisar claves"));
+  click("#startAgent");
+  await wait();
+  assert.equal(sessions[0].Tasks.at(-1).Status, "doing");
+  click("#continueAgent");
+  await wait();
+  assert.equal(sessions[0].Tasks.at(-1).Status, "review");
+  assert.equal(sessions[0].Results[0].Task, "Revisar claves");
+  click("#endAgent");
+  await wait();
+  // Other helpers open from the session and lead back to it.
+  click('[data-helper="workflow"]');
+  await wait();
+  assert.equal($("#backFrom").hidden, false);
+  assert.equal($("[aria-current=page]").dataset.nav, "work");
+  click("#backFrom");
+  await wait();
+  assert.ok($("#s3"));
+  assert.equal($("#backFrom").hidden, true);
   // Autonomous mode warns once, then continues without further clicks.
   const choose = async (mode) => {
     const radio = $(`input[value="${mode}"]`);
@@ -199,7 +259,7 @@ const submit = async (form) => {
   await wait();
   await wait();
   assert.equal(continued, 1);
-  assert.ok($("#agentRead .info").textContent.includes("answer"));
+  assert.ok($("#s4 .result .info").textContent.includes("answer"));
   await choose("manual");
   assert.equal($("#agentRead"), null);
   assert.equal($("#agentPlan"), null);
@@ -256,6 +316,13 @@ const submit = async (form) => {
   await new Promise((resolve) => setTimeout(resolve, 700));
   assert.equal(released, 2);
   assert.equal(heard.length, 1);
+  // A project brings its code back with one click.
+  await w.eval("cur = undefined");
+  await goSession();
+  click("#reload");
+  await wait();
+  await wait();
+  assert.ok($(".code").textContent.includes("Cambiar"));
   await goSession();
   assert.equal($("#reviewNav").hidden, false);
   // The tour runs once and can be reopened from Help.

@@ -31,6 +31,9 @@ func (a *App) importGitHub(raw, lang string, rt http.RoundTripper) (Project, err
 	a.mu.Lock()
 	a.stopImport = nil
 	a.mu.Unlock()
+	if err == nil {
+		a.setOrigin(p.Key, "github", strings.TrimSpace(raw))
+	}
 	o := reviewed(p, err)
 	if err != nil && ctx.Err() != nil {
 		o.canceled = true

@@ -2,31 +2,27 @@
 
 # ArrozTex
 
-**1.2.0** · Windows 10/11 x64 and Linux amd64 · English and Spanish · [MIT](LICENSE) · By **ArrozTek**
+**1.3.0** · Windows 10/11 x64 and Linux amd64 · English and Spanish · [MIT](LICENSE) · By **ArrozTek**
 
 ArrozTex helps you review a project or browser capture before sharing it. Open a local copy, follow a signal to its source, and compare your revised copy with the original. An optional AI assistant can turn the results into a prioritized checklist.
 
 Built in Go with Wails. The desktop app runs with embedded SQLite and without Docker, a database server, a dedicated GPU or an AI account.
 
-[Display packs](#display-packs) · [Inventories](#explore-an-inventory) · [Guided review](#guided-review) · [Projects](#projects-and-history) · [Import findings](#import-existing-findings) · [Try the demo](#try-the-demo) · [Redact text](#redact-text-and-json) · [Redact HAR](#redact-a-har-capture) · [Data flow](#data-flow) · [AI providers](#ai-providers) · [Build](#build) · [Signing](#windows-signing) · [Roadmap](#roadmap)
+[Display packs](#display-packs) · [Inventories](#explore-an-inventory) · [Sessions](#sessions-and-plan) · [Fix guide](#fix-guide) · [Projects](#projects-and-history) · [Import findings](#import-existing-findings) · [Try the demo](#try-the-demo) · [Redact text](#redact-text-and-json) · [Redact HAR](#redact-a-har-capture) · [Data flow](#data-flow) · [AI providers](#ai-providers) · [Build](#build) · [Signing](#windows-signing) · [Roadmap](#roadmap)
 
-[1.2.0 release notes](docs/1.2.md) · [First offline review](docs/start.md) · [Support and security](SECURITY.md)
+[1.3.0 release notes](docs/1.3.md) · [First offline review](docs/start.md) · [Support and security](SECURITY.md)
 
-[![ArrozTex 1.1.0 workspace in Spanish](docs/v11/Inicio.png)](docs/1.1.md#desktop-gallery)
+![ArrozTex 1.3.0 start screen in Spanish: project, code and session](docs/v13/inicio.png)
 
-[Explore the workspace and Kanban](docs/1.1.md#desktop-gallery) · Ubuntu 24.04 · Synthetic data
+[Session](docs/v13/sesion.png) · [Confirmed result](docs/v13/resultado.png) · Browser capture of the app interface with a simulated engine and synthetic data
 
 ## Start here
 
-**Home** walks one path: create or choose a project, load the code, create a session. A short tour explains it on first launch. Reopen it from **Help & learning**.
+**Home** walks one path: create or choose a project, load the code, create a session. A session then has four steps: goal and scope, task plan, investigation and results. A short tour explains it on first launch. Reopen it from **Help & learning**.
 
-## Release candidate
+## Installers
 
-[Windows x64 test installer](https://github.com/hallzyx/arroztex/actions/runs/52785338182/artifacts/18254518709) · [Linux amd64 package](https://github.com/hallzyx/arroztex/actions/runs/52785338182/artifacts/18254989555) · [Checksums](docs/1.1.md#candidate-downloads)
-
-Sign in to GitHub and extract the downloaded archive. These Actions downloads expire after 30 days. Windows is unsigned.
-
-The 1.1.0 candidate introduces a graphite and cyan workspace, folder and public GitHub imports and a supervised Kanban board. Back up private data before upgrading.
+Unsigned development installers for Windows and Linux are attached to each successful run of the [native workflow](https://github.com/hallzyx/arroztex/actions/workflows/native.yml). Sign in to GitHub and extract the downloaded archive. Actions downloads expire. See the [1.3.0 notes](docs/1.3.md).
 
 - [Performance measurements](docs/performance.md) for five synthetic workloads
 - [Backup and recovery](docs/recovery.md) with compatibility checks from 0.4 through 0.9
@@ -81,9 +77,9 @@ For your own material, choose **Home → Open file**. Review a ZIP, UTF-8 text f
 
 A review mark records your progress. Only reopening a copy runs the checks again. Comparison follows rule, path and signal type, so two different values at one location can produce the same result.
 
-## Guided review
+## Fix guide
 
-Open **Guided review** (Spanish **Plan supervisado**) on Atlas, an imported report or a reopened project. All three checklists work offline. Switch between stages without calling a model.
+Open **Fix guide** (Spanish **Guía de corrección**) from the overview or from step 3 of a session, on Atlas, an imported report or a reopened project. All three checklists work offline. Switch between stages without calling a model.
 
 | Stage | Offline guide | Optional AI request |
 | --- | --- | --- |
@@ -224,7 +220,14 @@ flowchart TD
 
 ## Sessions and plan
 
-Open **Projects**, pick or create a project and create a session with a goal and a scope. **See what will be sent** shows the exact request: your goal, your scope and the signal types and counts of the open review. After you confirm, the model proposes tasks. Only the ones you accept are saved. Sessions are stored unencrypted in `sessions.sqlite3`, separate from projects, so earlier releases still open your projects.
+A session belongs to a project. Create one from step 3 on **Home** or from **Projects**.
+
+1. **Goal and scope** in your own words, typed or dictated.
+2. **Task plan** on a four-column board. Ask the model to propose tasks after previewing the exact request (your goal, your scope and the signal types and counts of the open code). Only the ones you accept are saved.
+3. **Investigate** the whole goal, or one task from its card. A task being investigated moves to *In progress* and then to *To review*, never straight to *Done*. The AI summary, the fix guide and the findings open from here too.
+4. **Results** keep the 5 most recent answers with the files and lines behind them. Each starts *Unverified* until you confirm or discard it. **Export session report** writes Markdown. File names are replaced by identifiers unless you include them; the model text may still mention them.
+
+**The code of a project** · Loading code while a project is selected links them. The project remembers the folder, file or public URL, on this device only, so **Load again** is one click. **Forget** removes it. Contents are never stored. Sessions and these locations are unencrypted in `sessions.sqlite3`, separate from projects, so earlier releases still open your projects.
 
 ### Read-only investigation
 
@@ -311,16 +314,16 @@ The [native workflow](.github/workflows/native.yml) builds unsigned development 
 For a signed build, run the following on a **disposable Windows profile** containing the build outputs. The test installs the app twice, checks publisher identity and timestamps on the installer, installed app and uninstaller, checks registration, opens and closes the app, then uninstalls it. The script refuses to touch an existing installation.
 
 ```powershell
-.\packaging\test-windows.ps1 -Installer .\dist\ArrozTex-1.1.0-Windows-x64.exe -Thumbprint 'REPLACE_WITH_YOUR_CERTIFICATE_THUMBPRINT'
+.\packaging\test-windows.ps1 -Installer .\dist\ArrozTex-1.3.0-Windows-x64.exe -Thumbprint 'REPLACE_WITH_YOUR_CERTIFICATE_THUMBPRINT'
 ```
 
 Windows displays the identity established by the certificate issuer. Changing company metadata cannot establish publisher trust. A trusted signature alone does not guarantee the absence of [SmartScreen warnings](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation). Keep system protections enabled.
 
 ## Roadmap
 
-**1.1.0** is a release candidate. The remaining 1.0 checks include Windows 10 and 11, production signing and an authorized provider test.
+**1.3.0** is an unsigned development build. The remaining 1.0 checks include Windows 10 and 11, production signing and an authorized provider test.
 
-Read the [maintainer handoff](HANDOFF.md), [roadmap](ROADMAP.md) and [1.1 acceptance checks](https://github.com/hallzyx/arroztex/issues/7) before starting a new milestone.
+Read the [maintainer handoff](HANDOFF.md), [roadmap](ROADMAP.md) and [acceptance checks](https://github.com/hallzyx/arroztex/issues/7) before starting a new milestone.
 
 ## Contributing
 

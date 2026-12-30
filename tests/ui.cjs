@@ -75,6 +75,8 @@ w.go = {
           ],
         },
       }),
+      ProjectSource: async () => ({}),
+      RememberSource: async () => ({}),
       Sessions: async () => [],
       Workspaces: async () => [{ ID: 1, Name: "<img src=x>", Reviews: 0 }],
       Language: async () => "es",
@@ -161,7 +163,7 @@ w.eval(
     );
   key(w.document, "F6");
   assert.equal(w.document.activeElement, $("[data-nav=home]"));
-  $("[data-nav=ai]").focus();
+  $("[data-nav=home]").focus();
   key(w.document.activeElement, "ArrowDown");
   assert.equal(w.document.activeElement, $("[data-nav=list]"));
   key(w.document.activeElement, "F6");
