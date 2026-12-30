@@ -1,24 +1,24 @@
 # ArrozTex maintainer handoff
 
-**Current checkpoint** · 0.4.0 complete on main. Start [issue #1](https://github.com/hallzyx/arroztex/issues/1) with **05.1** in [docs/0.5.md](docs/0.5.md). Read [ROADMAP.md](ROADMAP.md) for the longer plan.
+**Current checkpoint** · 0.5.0 complete on main. Start **06.1** in [issue #2](https://github.com/hallzyx/arroztex/issues/2). Review the [roadmap](ROADMAP.md) before choosing fixtures.
 
 ## Last completed milestones
 
 | Commit | Change |
 | --- | --- |
-| `408ddaf` | SQLite and migration tests |
-| `7d8f825` | Project management |
-| `f197f65` | Explicit saves and restored comparison baselines |
-| `000330c` | Notes, states and local priority overrides |
-| `4eb1227` | Offline report import and synthetic examples |
-| `6af330f` | Interactive progress and coverage chart |
-| `5eb9078` | Single active deletion confirmation |
+| `bbc8f66` | 0.4 project history and external reports |
+| `deb95a1` | Versioned local aggregates and preview identity |
+| `3301315` | Offline triage, remediation and verification checklists |
+| `5195e9c` | Single-use approval, cancellation, failure and budget tests |
+| `19293b3` | Bilingual workflow and private manual evidence |
 
-Locate the release checkpoint with `git log -1 --format=%H --grep='^chore(release): prepare ArrozTex 0.4.0' origin/main`. The working tree is disposable. Commit each tested step and confirm its remote SHA.
+Find the exact 0.5 release commit with `git log -1 --format=%H --grep='^chore(release): prepare ArrozTex 0.5.0' origin/main`. Check the verified milestones in [issue #1](https://github.com/hallzyx/arroztex/issues/1).
 
-**Start 05.1 here** · Add a pure Go plan type and tests using `sample()` and `sampleVersion(true)`. Reuse counts from `compare.go` and the trusted catalog in `imports.go`. Do not serialize the full Report, ReviewMeta or Restored types into model requests. Preserve the existing single-request assistant until the new workflow has its own tests. Keep the SQLite schema at version 1 unless a tested migration is needed.
+**Start 06.1 here** · Add a pure Go proposal type for a local redacted copy. Begin with synthetic text and config fixtures. Bind the proposal to the exact selected source bytes, transformation and expected result. Design stale-input and repeat-approval rejection tests before any file writes. Reuse the exclusive output and read-back patterns in `har.go`. Keep paths, source bytes and diffs out of model requests and stored metadata. Do not run suggestions. Defer the desktop diff view to 06.2.
 
-**0.4 checks** · Go tests, module verification, Linux and Windows vet, mock DOM flows, Linux build and Windows cross-build. Package checks compare extracted files with compiled binaries. The project storage tests use temporary directories. The demo has seven original signals and the comparison has one new, three persistent and four absent. Browser tests use a mocked Wails bridge. Native desktop, signing and live billing checks remain open.
+**0.5 boundaries** · `plan.go` owns approval identity, `stages.go` creates bilingual offline guidance, `workflow.go` coordinates cancellation and limits under the app mutex, and `ui/workflow.js` owns session-only replies. `history.go` persists optional manual evidence in the existing version 1 snapshot, keeping old snapshots readable. Do not serialize reports or annotations into requests. The separate single-query assistant has no plan budget.
+
+**0.5 verification** · Go tests including the race detector, module verification, Linux and Windows vet, two mocked desktop suites, Linux build and Windows cross-build. Package checks compare extracted files with compiled binaries. No real provider, signature or native UI installation was tested. The next release still needs clean-system checks.
 
 ## Resume without chat history
 
@@ -42,10 +42,11 @@ The user chooses local copies. The reviewer never executes input, follows embedd
 
 ```sh
 go mod verify
-go test -count=1 -tags webkit2_41 ./...
+go test -race -count=1 -tags webkit2_41 ./...
 go vet -tags webkit2_41 ./...
 GOOS=windows GOARCH=amd64 CGO_ENABLED=0 go vet -tags production ./...
 node tests/ui.cjs
+node tests/workflow.cjs
 ```
 
 For releases update the README, notices, UI, HAR creator, NSIS, PowerShell, Windows manifest and version resources, and Linux package together. Extract packages, compare binaries, verify SHA-256 and test install, upgrade and removal on clean systems when available. Report unsigned artifacts explicitly. Never commit keys, real captures, private databases or installers.

@@ -2,13 +2,13 @@
 
 # ArrozTex
 
-**0.4.0** · Windows 10/11 x64 and Linux amd64 · English and Spanish · [MIT](LICENSE) · By **ArrozTek**
+**0.5.0** · Windows 10/11 x64 and Linux amd64 · English and Spanish · [MIT](LICENSE) · By **ArrozTek**
 
 ArrozTex helps you review a project or browser capture before sharing it. Open a local copy, follow a signal to its source, and compare your revised copy with the original. An optional AI assistant can turn the results into a prioritized checklist.
 
 Built in Go with Wails. The desktop app runs with embedded SQLite and without Docker, a database server, a dedicated GPU or an AI account.
 
-[Projects](#projects-and-history) · [Import findings](#import-existing-findings) · [Try the demo](#try-the-demo) · [Redact HAR](#redact-a-har-capture) · [Data flow](#data-flow) · [AI providers](#ai-providers) · [Build](#build) · [Signing](#windows-signing) · [Roadmap](#roadmap)
+[Guided review](#guided-review) · [Projects](#projects-and-history) · [Import findings](#import-existing-findings) · [Try the demo](#try-the-demo) · [Redact HAR](#redact-a-har-capture) · [Data flow](#data-flow) · [AI providers](#ai-providers) · [Build](#build) · [Signing](#windows-signing) · [Roadmap](#roadmap)
 
 ## Try the demo
 
@@ -27,6 +27,22 @@ For your own material, choose **Open file**. Review a ZIP, UTF-8 text file or HA
 | Unverified | The comparison lacks evidence, for example when a file is missing, duplicated or skipped. |
 
 A review mark records your progress. Only reopening a copy runs the checks again. Comparison follows rule, path and signal type, so two different values at one location can produce the same result.
+
+## Guided review
+
+Open **Guided review** (Spanish **Plan supervisado**) on Atlas, an imported report or a reopened project. All three checklists work offline. Switch between stages without calling a model.
+
+| Stage | Offline guide | Optional AI request |
+| --- | --- | --- |
+| Triage | Group signals by original priority and trusted rule ID. | Explain which claims need attention first. |
+| Remediation | Read local recommendations for each group. | Suggest reversible defensive steps requiring human approval. |
+| Verification | Check observable evidence and missing coverage. | Propose manual checks and record uncertainty. |
+
+**Requests** · Configure a provider under AI provider. Choose **Preview request** to see the exact model, destination and message. Only **Confirm and send** starts a request. Each stage uses trusted counts and labels. Other replies, imported instructions, paths, private evidence and API keys are excluded from the message. A configured key authenticates the request. An answer is displayed as text and cannot run tasks or mark a review complete.
+
+**Limits** · Each plan permits three attempts, one per stage, with a 90-second timeout and a 1 MiB response limit. Canceling a preview costs no attempt. Canceling after sending, a timeout or another failure consumes the attempt. Changing screens stops waiting and discards late replies. A provider may still bill a sent request. There are no automatic retries. **Start another plan** clears prior answers and grants three fresh attempts after confirmation. These are per-plan limits, not an account spending cap. A different review pair or reopened snapshot gets a new plan. The separate single-request AI assistant remains available outside this workflow.
+
+**Manual evidence** · Select a stage, record up to 1,000 characters of non-sensitive evidence and mark your own review progress. Use **Go to Projects → Save current review** to persist it in the unencrypted local database. Notes and checks survive a plan restart. Responses and acceptance of suggestions last only in memory. A review mark does not confirm that an issue was fixed.
 
 ## Projects and history
 
@@ -73,7 +89,7 @@ Even a sequence of methods and status codes can reveal activity. Check what you 
 
 Close ArrozTex before upgrading. Windows setup offers English and Spanish. The application uses the Windows UI language or Linux message locale. Other languages fall back to English. The header selector remembers your preference separately from the installer.
 
-**Builds labeled `unsigned` have no verified Windows publisher.** Check provenance and hashes before installation. Keep platform protections enabled. On Debian-compatible systems, install a trusted build from its download folder with `sudo apt install ./ArrozTex-0.4.0-Linux-amd64.deb`.
+**Builds labeled `unsigned` have no verified Windows publisher.** Check provenance and hashes before installation. Keep platform protections enabled. On Debian-compatible systems, install a trusted build from its download folder with `sudo apt install ./ArrozTex-0.5.0-Linux-amd64.deb`.
 
 ## Data flow
 
@@ -95,7 +111,9 @@ flowchart TD
   E --> G[Markdown report]
   F --> G
   E --> H[Aggregate preview]
-  F --> H
+  F --> S[Three offline checklists]
+  S -->|Optional stage preview| H
+  S -->|Save manual evidence| Q
   H --> I{User confirms?}
   I -->|Yes| J[Selected provider]
   I -->|No| K[Stay local]
@@ -110,6 +128,7 @@ flowchart TD
 | [store.go](store.go), [projects.go](projects.go) and [history.go](history.go) | Local schema, project operations, snapshots and history. |
 | [imports.go](imports.go) | Bounded offline report imports. |
 | [app.go](app.go) | Native dialogs, up to 12 in-memory reviews and exclusive creation of redacted reports. |
+| [plan.go](plan.go), [stages.go](stages.go) and [workflow.go](workflow.go) | Build independent checklists and control per-stage approvals and request budgets. |
 | [assistant.go](assistant.go) | Builds the request again before sending, checks the preview, rejects redirects and limits responses. |
 | [ui](ui) | Embedded HTML, CSS and JavaScript. No external UI assets or Node build step. |
 
@@ -137,7 +156,7 @@ ArrozTex adds `/chat/completions`. The request includes the model, a fixed task,
 
 Use Go 1.27.5 and the dependencies pinned in [go.mod](go.mod). Windows requires NSIS 3 with Unicode support. Linux needs a C compiler, GTK 3 and WebKitGTK 4.1 development packages, pkg-config and dpkg-deb.
 
-For the optional UI smoke test, use Node.js 24 with jsdom 31.3.0 installed in your test environment. Run `node tests/ui.cjs` to exercise both languages, comparison and consent with a mock desktop bridge.
+For the optional UI smoke test, use Node.js 24 with jsdom 31.3.0 installed in your test environment. Run `node tests/ui.cjs` and `node tests/workflow.cjs` to exercise both languages, comparison and consent with a mock desktop bridge.
 
 ### Windows PowerShell
 
@@ -178,7 +197,7 @@ The thumbprint selects the certificate. SignTool uses SHA-256 for file signature
 
 ## Roadmap
 
-**0.4.0** includes local projects, review history, annotations, offline report imports and progress charts. The next milestone is [0.5.0 supervised review workflows](https://github.com/hallzyx/arroztex/issues/1).
+**0.5.0** adds guided reviews, explicit stage approvals and manual verification notes. Next is [0.6.0 local change proposals](https://github.com/hallzyx/arroztex/issues/2).
 
 Read the [maintainer handoff](HANDOFF.md), [roadmap through 1.0](ROADMAP.md) and [0.5 acceptance checklist](docs/0.5.md) before starting a new milestone.
 

@@ -26,9 +26,11 @@ Start with the [maintainer handoff](HANDOFF.md). Versions after the latest compl
 - [x] 05.2 Independent local checklists and stage prompts.
 - [x] 05.3 Single-use approval, cancellation and request limits.
 - [x] 05.4 Bilingual workflow and private manual evidence.
-- [ ] 05.5 Release checks, packages and handoff.
+- [x] 05.5 Release checks, packages and handoff.
 
 ## 0.6.0 · Review proposed changes
+
+[Issue #2](https://github.com/hallzyx/arroztex/issues/2) · Next task **06.1**, a local proposal contract and synthetic tests.
 
 1. Define a local change proposal with source identity, expected version, rationale and a reversible before/after view. Begin with synthetic configuration and redaction examples.
 2. Show a diff, reject stale proposals, require explicit per-file approval and write only a fresh copy. Never run generated code or shell instructions.
