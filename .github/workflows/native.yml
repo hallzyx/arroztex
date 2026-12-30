@@ -19,7 +19,7 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          ref: 70f54905f7bfa4ded24614ef3d48b3ba3f536699
+          ref: 822e25e90948fbd41c51fbd578dbd116ca9de95c
           path: previous
       - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5
         with:
@@ -35,7 +35,7 @@ jobs:
             if ($LASTEXITCODE -ne 0) { throw 'NSIS install failed' }
           }
           $env:Path = "$nsis;$env:Path"
-          $env:ARROZTEX_FIXTURE_DIR = Join-Path $env:RUNNER_TEMP 'fixture08'
+          $env:ARROZTEX_FIXTURE_DIR = Join-Path $env:RUNNER_TEMP 'fixture09'
           .\previous\packaging\windows.ps1
           Copy-Item packaging\seed_test.go.txt previous\seed_test.go
           Push-Location previous
@@ -46,6 +46,15 @@ jobs:
           $old = Get-Item previous\dist\*-Windows-x64-unsigned.exe
           .\packaging\windows.ps1
           $file = Get-Item dist\*-Windows-x64-unsigned.exe
+          $rejected = $false
+          try {
+            .\packaging\test-windows.ps1 -Installer $file.FullName -Thumbprint ('0' * 40)
+          } catch {
+            if ($_.Exception.Message -notlike 'Missing trusted signature*') { throw }
+            $rejected = $true
+          }
+          if (!$rejected) { throw 'Signed-only test accepted an unsigned installer.' }
+          Write-Host 'Signed-only policy rejected unsigned package before installation.'
           .\packaging\test-windows.ps1 -Installer $file.FullName -AllowUnsignedTest -UpgradeFrom $old.FullName
           Write-Host "Tested SHA256 $((Get-FileHash $file.FullName).Hash)"
       - name: Keep the tested Windows-unsigned installer
@@ -68,7 +77,7 @@ jobs:
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
-          ref: 70f54905f7bfa4ded24614ef3d48b3ba3f536699
+          ref: 822e25e90948fbd41c51fbd578dbd116ca9de95c
           path: previous
       - uses: actions/setup-go@d35c59abb061a4a6fb18e82ac0862c26744d6ab5
         with:
@@ -80,7 +89,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y libgtk-3-dev libwebkit2gtk-4.1-dev xvfb xauth x11-utils
           sh tools/notices.sh
-          export ARROZTEX_FIXTURE_DIR="$RUNNER_TEMP/fixture08"
+          export ARROZTEX_FIXTURE_DIR="$RUNNER_TEMP/fixture09"
           export XDG_CONFIG_HOME="$RUNNER_TEMP/config-test"
           cp packaging/seed_test.go.txt previous/seed_test.go
           (
@@ -91,7 +100,7 @@ jobs:
             sh packaging/linux.sh
             sudo apt-get install -y ./dist/*-Linux-amd64.deb
           )
-          test "$(dpkg-query -W -f='${Version}' arroztex)" = 0.8.0
+          test "$(dpkg-query -W -f='${Version}' arroztex)" = 0.9.0
           mkdir -p "$XDG_CONFIG_HOME"
           cp -r "$ARROZTEX_FIXTURE_DIR" "$XDG_CONFIG_HOME/ArrozTex"
           check_profile() {
@@ -113,7 +122,7 @@ jobs:
           test ! -e /usr/bin/arroztex
           test ! -e /usr/share/applications/arroztex.desktop
           check_profile
-          echo "0.8 upgrade and uninstall preserved both databases"
+          echo "0.9 upgrade and uninstall preserved both databases"
           sha256sum dist/*-Linux-amd64.deb
       - name: Keep the tested Linux installer
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -123,3 +132,18 @@ jobs:
           if-no-files-found: error
           retention-days: 7
           compression-level: 0
+      - name: Install on a clean profile and capture the Spanish desktop
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y xdotool imagemagick locales ./dist/*-Linux-amd64.deb
+          sudo locale-gen es_ES.UTF-8
+          cmp dist/arroztex /usr/bin/arroztex
+          xvfb-run -a -s "-screen 0 1440x1024x24" sh packaging/screens.sh
+          sudo apt-get remove -y arroztex
+      - name: Keep native screenshots separately
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: ArrozTex-Screens
+          path: screens/*.png
+          if-no-files-found: error
+          retention-days: 7

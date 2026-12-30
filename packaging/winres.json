@@ -2,12 +2,12 @@
   "RT_GROUP_ICON": {"APP":{"0000":"ArrozTex.ico"}},
   "RT_MANIFEST": {"#1":{"0409":"ArrozTex.manifest"}},
   "RT_VERSION": {"#1":{"0000":{
-    "fixed":{"file_version":"0.9.0.0","product_version":"0.9.0.0"},
+    "fixed":{"file_version":"1.0.0.0","product_version":"1.0.0.0"},
     "info":{"0409":{
       "CompanyName":"ArrozTek",
       "FileDescription":"ArrozTex Desktop Privacy Review",
-      "FileVersion":"0.9.0",
-      "ProductVersion":"0.9.0",
+      "FileVersion":"1.0.0",
+      "ProductVersion":"1.0.0",
       "ProductName":"ArrozTex",
       "OriginalFilename":"ArrozTex.exe",
       "InternalName":"ArrozTex",

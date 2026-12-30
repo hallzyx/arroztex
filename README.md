@@ -2,7 +2,7 @@
 
 # ArrozTex
 
-**0.9.0** · Windows 10/11 x64 and Linux amd64 · English and Spanish · [MIT](LICENSE) · By **ArrozTek**
+**1.0.0** · Windows 10/11 x64 and Linux amd64 · English and Spanish · [MIT](LICENSE) · By **ArrozTek**
 
 ArrozTex helps you review a project or browser capture before sharing it. Open a local copy, follow a signal to its source, and compare your revised copy with the original. An optional AI assistant can turn the results into a prioritized checklist.
 
@@ -14,7 +14,7 @@ Built in Go with Wails. The desktop app runs with embedded SQLite and without Do
 
 ## Release candidate
 
-This release adds F6 navigation between the sidebar and main content, arrow-key navigation in the sidebar, compact layouts and a persistent recovery message after a failed project save. Use Enter or Space to open a category from the map. Back up private data before an upgrade.
+The 1.0.0 candidate checks data compatibility through 0.9, includes bilingual troubleshooting and previews the requested Vercel output limit. Back up private data before upgrading.
 
 - [Performance measurements](docs/performance.md) for five synthetic workloads
 - [Backup and recovery](docs/recovery.md) with compatibility checks from 0.4 through 0.9
@@ -134,7 +134,7 @@ Even a sequence of methods and status codes can reveal activity. Check what you 
 
 Close ArrozTex before upgrading. Windows setup offers English and Spanish. The application uses the Windows UI language or Linux message locale. Other languages fall back to English. The header selector remembers your preference separately from the installer.
 
-**Builds labeled `unsigned` have no verified Windows publisher.** Check provenance and hashes before installation. Keep platform protections enabled. On Debian-compatible systems, install a trusted build from its download folder with `sudo apt install ./ArrozTex-0.9.0-Linux-amd64.deb`.
+**Builds labeled `unsigned` have no verified Windows publisher.** Check provenance and hashes before installation. Keep platform protections enabled. On Debian-compatible systems, install a trusted build from its download folder with `sudo apt install ./ArrozTex-1.0.0-Linux-amd64.deb`.
 
 ## Data flow
 
@@ -262,19 +262,19 @@ The thumbprint selects the certificate. SignTool uses SHA-256 for file signature
 
 ### Native installation checks
 
-The [native workflow](.github/workflows/native.yml) builds unsigned development packages for Windows Server 2022 and Ubuntu 24.04 on packaging changes. Inspect [job results](https://github.com/hallzyx/arroztex/actions/workflows/native.yml) for the exact commit. It checks installation, a second installation, native window startup and removal. CI builds the previous 0.8.0 release from a pinned commit and upgrades it in place. It checks that project and display pack databases remain byte-identical across the upgrade and removal. Windows 10 and 11 still need their own test matrix.
+The [native workflow](.github/workflows/native.yml) builds unsigned development packages for Windows Server 2022 and Ubuntu 24.04 on packaging changes. Inspect [job results](https://github.com/hallzyx/arroztex/actions/workflows/native.yml) for the exact commit. It checks installation, a second installation, native window startup and removal. CI builds the previous 0.9.0 release from a pinned commit and upgrades it in place. It checks that project and display pack databases remain byte-identical across the upgrade and removal. Windows 10 and 11 still need their own test matrix.
 
 For a signed build, run the following on a **disposable Windows profile** containing the build outputs. The test installs the app twice, checks publisher identity and timestamps on the installer, installed app and uninstaller, checks registration, opens and closes the app, then uninstalls it. The script refuses to touch an existing installation.
 
 ```powershell
-.\packaging\test-windows.ps1 -Installer .\dist\ArrozTex-0.9.0-Windows-x64.exe -Thumbprint 'REPLACE_WITH_YOUR_CERTIFICATE_THUMBPRINT'
+.\packaging\test-windows.ps1 -Installer .\dist\ArrozTex-1.0.0-Windows-x64.exe -Thumbprint 'REPLACE_WITH_YOUR_CERTIFICATE_THUMBPRINT'
 ```
 
 Windows displays the identity established by the certificate issuer. Changing company metadata cannot establish publisher trust. A trusted signature alone does not guarantee the absence of [SmartScreen warnings](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation). Keep system protections enabled.
 
 ## Roadmap
 
-**0.9.0** is a release candidate. The remaining 1.0 checks include Windows 10 and 11, production signing and an authorized provider test.
+**1.0.0** is a release candidate. The remaining 1.0 checks include Windows 10 and 11, production signing and an authorized provider test.
 
 Read the [maintainer handoff](HANDOFF.md), [roadmap through 1.0](ROADMAP.md) and [0.9 acceptance checks](https://github.com/hallzyx/arroztex/issues/5) before starting a new milestone.
 

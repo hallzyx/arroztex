@@ -50,7 +50,7 @@ if ($UpgradeFrom) {
     $old = (Resolve-Path -LiteralPath $UpgradeFrom).Path
     Confirm-ReleaseFile $old
     Invoke-Setup $old
-    if ((Get-ItemProperty -LiteralPath $reg).DisplayVersion -ne '0.8.0') { throw 'Wrong baseline' }
+    if ((Get-ItemProperty -LiteralPath $reg).DisplayVersion -ne '0.9.0') { throw 'Wrong baseline' }
     $profileDir = Join-Path $env:LOCALAPPDATA 'ArrozTex'
     New-Item -ItemType Directory -Path $profileDir | Out-Null
     foreach ($name in 'projects.sqlite3','display-packs.sqlite3') {
@@ -58,7 +58,7 @@ if ($UpgradeFrom) {
         Copy-Item -LiteralPath (Join-Path $env:ARROZTEX_FIXTURE_DIR $name) -Destination $dest
         $priorHashes[$dest] = (Get-FileHash -LiteralPath $dest).Hash
     }
-    Write-Host "Baseline 0.8.0 installed with project and pack fixtures"
+    Write-Host "Baseline 0.9.0 installed with project and pack fixtures"
 }
 foreach ($pass in 1,2) {
     Invoke-Setup $setup
@@ -94,5 +94,5 @@ foreach ($path in @($app,$uninstall,$reg,$link)) {
 Confirm-RetainedData
 Write-Host 'Install, reinstall, desktop startup and uninstall passed.'
 if ($UpgradeFrom) {
-    Write-Host '0.8 upgrade and uninstall preserved both databases.'
+    Write-Host '0.9 upgrade and uninstall preserved both databases.'
 }
