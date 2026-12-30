@@ -100,5 +100,5 @@ func (a *App) Compare(base, k int) (Changes, error) {
 func (a *App) RecheckDemo() Project { return a.keep(sampleVersion(true)) }
 
 func canCompare(old, now Report, base, k int) bool {
-	return !(base >= k || old.External != now.External || old.Archive != now.Archive || old.Demo != now.Demo)
+	return !(base >= k || old.CopyPair != now.CopyPair || (now.CopyPair != "" && (old.Redactions != 0 || now.Redactions == 0)) || old.External != now.External || old.Archive != now.Archive || old.Demo != now.Demo)
 }

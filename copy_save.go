@@ -13,7 +13,11 @@ import (
 var errCopyCreate = errors.New("Elige un nombre nuevo. No se reemplazan archivos existentes.")
 var errCopyFailed = errors.New("No se pudo completar la copia. No compartas ningún archivo parcial.")
 
-type SavedCopy struct{ Saved bool }
+type SavedCopy struct {
+	Saved         bool
+	Before, After Project
+	Changes       Changes
+}
 
 func (a *App) takeCopy(ticket int) (*copySession, error) {
 	a.mu.Lock()
@@ -108,9 +112,13 @@ func (a *App) approveCopy(ticket int, choose func(string) (string, error)) (Save
 	if e != nil {
 		return result, e
 	}
-	if _, e = createCopy(path, out); e != nil {
+	created, e := createCopy(path, out)
+	if e != nil {
 		return result, e
 	}
-	result.Saved = true
-	return result, nil
+	b, e := verifyCopy(path, created, out, s.plan.json)
+	if e != nil {
+		return result, e
+	}
+	return a.copyResults(s, original, b), nil
 }

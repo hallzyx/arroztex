@@ -15,10 +15,10 @@ var errCopyPath = errors.New("Usa un archivo local normal sin enlaces ni rutas r
 const demoConfig = "mode=demo\r\nAPI_KEY=EXAMPLE_NOT_REAL\r\nretries=2\r\npassword=synthetic_value\r\nAuthorization: Bearer synthetic\r\n"
 
 type copySession struct {
-	plan   proposal
-	file   os.FileInfo
-	ticket int
-	demo   bool
+	plan          proposal
+	file          os.FileInfo
+	ticket, edits int
+	demo          bool
 }
 
 // Pin each parent directory and reject links and navigation components.
@@ -118,7 +118,7 @@ func (a *App) prepareCopy(path string, demo bool) (RedactionPreview, error) {
 	defer a.mu.Unlock()
 	a.sequence++
 	if len(edits) > 0 {
-		a.copyDraft = &copySession{plan, info, a.sequence, demo}
+		a.copyDraft = &copySession{plan, info, a.sequence, len(edits), demo}
 	}
 	return RedactionPreview{proposalVersion, a.sequence, demo, isJSON, edits}, nil
 }

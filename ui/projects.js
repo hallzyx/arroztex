@@ -94,6 +94,7 @@ async function workspaceView() {
 function reviewMeta(p) {
   return {
     Done: [...p.done],
+    CopyNote: p.copyNote ?? p.meta?.CopyNote ?? "",
     Evidence: evidenceFor(p).filter((v) => v.Checked || v.Note),
     Annotations: [...p.annotations.values()].filter(
       (a) => a.Priority || a.Note || a.Working,
@@ -114,7 +115,7 @@ async function showHistory(w) {
      (
        row,
      ) => `<div class="savedRow"><div><b>#${row.ID} · ${esc(row.Saved)}</b> ${row.Demo ? "· DEMO" : ""}
- <small>${row.Reviewed} / ${row.Total} ${t("revisadas", "reviewed")} ${row.Pair ? t("· Con comparación", "· Comparison included") : ""} ${row.Partial ? t("· Cobertura parcial", "· Partial coverage") : ""}</small></div>
+ <small>${row.Redactions ? row.Redactions + t(" sustituciones · ", " replacements · ") : ""}${row.Reviewed} / ${row.Total} ${t("revisadas", "reviewed")} ${row.Pair ? t("· Con comparación", "· Comparison included") : ""} ${row.Partial ? t("· Cobertura parcial", "· Partial coverage") : ""}</small></div>
  <button data-restore="${row.ID}">${t("Abrir", "Open")}</button><button class="danger" data-remove="${row.ID}">${t("Eliminar", "Delete")}</button></div><div id="delete-${row.ID}"></div>`,
    )
    .join("")}`;

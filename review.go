@@ -44,6 +44,8 @@ type Finding struct {
 	key                                    [32]byte
 }
 type Report struct {
+	CopyPair                         string
+	Redactions                       int
 	External                         bool
 	Details                          []string
 	Capture                          *Capture

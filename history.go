@@ -18,6 +18,8 @@ type coverage struct {
 	N   int
 }
 type storedReview struct {
+	CopyPair                  string
+	Redactions                int
 	Demo, Archive, External   bool
 	Files, Skipped, Truncated int
 	Findings                  []storedFinding
@@ -34,6 +36,7 @@ type Evidence struct {
 	Note    string
 }
 type ReviewMeta struct {
+	CopyNote    string
 	Evidence    []Evidence
 	Done        []int
 	Annotations []Annotation
@@ -45,6 +48,7 @@ type snapshot struct {
 	Meta     ReviewMeta
 }
 type Summary struct {
+	Redactions                                                       int
 	ID                                                               int
 	Saved                                                            string
 	External, Demo, Pair, Partial                                    bool
@@ -57,7 +61,7 @@ type Restored struct {
 }
 
 func freeze(r Report) storedReview {
-	s := storedReview{External: r.External, Demo: r.Demo, Archive: r.Archive, Files: r.Files, Skipped: r.Skipped, Truncated: r.Truncated}
+	s := storedReview{CopyPair: r.CopyPair, Redactions: r.Redactions, External: r.External, Demo: r.Demo, Archive: r.Archive, Files: r.Files, Skipped: r.Skipped, Truncated: r.Truncated}
 	for _, f := range r.Findings {
 		s.Findings = append(s.Findings, storedFinding{f.ID, f.key, f.Line, f.Count})
 	}
@@ -69,6 +73,10 @@ func freeze(r Report) storedReview {
 func (s storedReview) restore(name, when string) (Report, error) {
 	r := fresh(name)
 	r.When = when
+	if s.Redactions < 0 || s.Redactions > maxEdits || (s.Redactions > 0 && s.CopyPair == "") || len(s.CopyPair) > 64 {
+		return r, errStorage
+	}
+	r.CopyPair, r.Redactions = s.CopyPair, s.Redactions
 	r.External = s.External
 	r.Archive, r.Demo = s.Archive, s.Demo
 	r.Files, r.Skipped, r.Truncated = s.Files, s.Skipped, s.Truncated
@@ -94,6 +102,9 @@ func (s storedReview) restore(name, when string) (Report, error) {
 	return r, nil
 }
 func (m ReviewMeta) valid(n int) bool {
+	if len([]rune(m.CopyNote)) > 1000 {
+		return false
+	}
 	stages := [stageCount]bool{}
 	for _, v := range m.Evidence {
 		if v.Stage < 0 || v.Stage >= stageCount || stages[v.Stage] || len([]rune(v.Note)) > 1000 {
@@ -127,7 +138,7 @@ func (a *App) SaveReview(workspace, k, base int, meta ReviewMeta) error {
 	if e != nil {
 		return e
 	}
-	if !meta.valid(len(r.Findings)) {
+	if meta.CopyNote != "" && r.Redactions == 0 || !meta.valid(len(r.Findings)) {
 		return errStorage
 	}
 	s := snapshot{Version: 1, Current: freeze(r), Meta: meta}
@@ -143,7 +154,7 @@ func (a *App) SaveReview(workspace, k, base int, meta ReviewMeta) error {
 		b := freeze(prev)
 		s.Baseline = &b
 	}
-	summary := Summary{External: r.External, Demo: r.Demo, Total: len(r.Findings), Reviewed: len(meta.Done), Partial: d.Partial || r.Skipped+r.Truncated > 0, Pair: base != 0, New: d.New, Persistent: d.Persistent, Absent: d.Absent, Unknown: d.Unknown}
+	summary := Summary{Redactions: r.Redactions, External: r.External, Demo: r.Demo, Total: len(r.Findings), Reviewed: len(meta.Done), Partial: d.Partial || r.Skipped+r.Truncated > 0, Pair: base != 0, New: d.New, Persistent: d.Persistent, Absent: d.Absent, Unknown: d.Unknown}
 	priorities := map[int]string{}
 	for _, a := range meta.Annotations {
 		priorities[a.Index] = a.Priority
@@ -238,9 +249,12 @@ func (a *App) RestoreReview(workspace, id int) (Restored, error) {
 	if e != nil {
 		return out, e
 	}
+	if s.Meta.CopyNote != "" && r.Redactions == 0 {
+		return out, errStorage
+	}
 	if s.Baseline != nil {
 		prev, err := s.Baseline.restore(name+" (A)", saved)
-		if err != nil || prev.External != r.External || prev.Demo != r.Demo || prev.Archive != r.Archive {
+		if err != nil || !canCompare(prev, r, 1, 2) {
 			return out, errStorage
 		}
 		p := a.keep(prev)

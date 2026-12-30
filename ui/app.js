@@ -75,7 +75,7 @@ function reset() {
   q = level = area = pending = "";
   selected = -1;
 }
-function add(p, base = 0) {
+function add(p, base = 0, show = true) {
   if (!p?.Key) return;
   p.done = new Set(p.meta?.Done || []);
   setupAnnotations(p);
@@ -87,7 +87,7 @@ function add(p, base = 0) {
   cur = p;
   checkBases();
   reset();
-  render(base ? "fix" : "home");
+  if (show) render(base ? "fix" : "home");
 }
 async function loadFile(base = 0) {
   if (busy) return;
@@ -244,6 +244,7 @@ function home() {
     b.onclick = () => render("har");
     $("#close").before(b);
   }
+  if (r.Redactions) appendCopyNote(page, cur);
   if ($("#extResults")) $("#extResults").onclick = () => goList();
   $("#all").onclick = () => goList();
   $("#plan").onclick = () => render("fix");
@@ -509,6 +510,12 @@ let lang = "es",
   english = {};
 const t = (es, en) => (lang === "en" ? en : es);
 function display(p) {
+  if (p.Review.CopyPair)
+    return (
+      (p.Review.Redactions ? t("Copia", "Copy") : t("Original", "Source")) +
+      " · " +
+      p.Review.Name
+    );
   return p.Review.Demo
     ? t(p.Review.Name, p.Review.Name.replace("Laboratorio Atlas", "Atlas Lab"))
     : p.Review.Name;
@@ -574,6 +581,8 @@ function errorMessage(e) {
         "Choose a new name. Existing files cannot be overwritten.",
       "No se pudo completar la copia. No compartas ningún archivo parcial.":
         "Copy failed. Do not share partial output.",
+      "La copia se escribió pero no se pudo verificar. No la compartas.":
+        "The copy was written but could not be verified. Do not share it.",
       "Revisiones incompatibles.": "Incompatible reviews.",
       "No se pudo acceder a los proyectos locales.":
         "Cannot access local projects.",
@@ -618,6 +627,8 @@ const compatible = (p) =>
   projects.filter(
     (x) =>
       x.Key < p.Key &&
+      x.Review.CopyPair === p.Review.CopyPair &&
+      (!p.Review.CopyPair || (p.Review.Redactions && !x.Review.Redactions)) &&
       x.Review.External === p.Review.External &&
       x.Review.Demo === p.Review.Demo &&
       x.Review.Archive === p.Review.Archive,
@@ -651,10 +662,10 @@ async function fixes() {
   );
   page.innerHTML = `<div class="heading"><h1>${t("Plan de corrección", "Remediation plan")}</h1><button id="ask">${t("Pedir plan a la IA", "Ask AI for a plan")}</button></div>
  <div class="panel"><h2>${esc(display(p))} · #${p.Key}</h2>
- <p>${t("Aplica los cambios en otra copia y ábrela aquí. Conserva los nombres y las rutas internas. El análisis no modifica archivos.", "Apply changes to a separate copy and open it here. Preserve filenames and internal paths. Reviews leave files unchanged.")}</p>
+ <p>${r.CopyPair ? t("Estas revisiones se vinculan por copia. La evidencia manual está en el resumen de la copia.", "These reviews are paired by copy. Manual evidence is in the copy overview.") : t("Aplica los cambios en otra copia y ábrela aquí. Conserva los nombres y las rutas internas. El análisis no modifica archivos.", "Apply changes to a separate copy and open it here. Preserve filenames and internal paths. Reviews leave files unchanged.")}</p>
  <label class="field" for="baseReview">${t("Comparar con una revisión anterior", "Compare with an earlier review")}</label>
  <div class="line"><select id="baseReview">${opts([[0, t("Sin comparación", "No comparison")], ...prior.map((x) => [x.Key, "#" + x.Key + " · " + display(x) + " · " + x.Review.When])], base)}</select>
- <button class="primary" id="recheck">${r.Demo ? t("Probar segunda versión", "Try second version") : t("Abrir nueva copia", "Open revised copy")}</button></div></div>
+ <button class="primary" id="recheck">${r.CopyPair ? t("Limpiar otro archivo", "Redact another file") : r.Demo ? t("Probar segunda versión", "Try second version") : t("Abrir nueva copia", "Open revised copy")}</button></div></div>
  ${
    delta
      ? `<div class="cards gap">${Object.entries(states)
@@ -672,6 +683,7 @@ async function fixes() {
     render("fix");
   };
   $("#recheck").onclick = run(async () => {
+    if (r.CopyPair) return render("redact");
     if (!r.Demo) return loadFile(p.Key);
     add(await api().RecheckDemo(), p.Key);
   });

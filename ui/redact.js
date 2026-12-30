@@ -1,8 +1,10 @@
 "use strict";
-let copyPreview = null,
+let copyOutcome = null,
+  copyPreview = null,
   copyEpoch = 0;
 function leaveCopy() {
   copyEpoch++;
+  copyOutcome = null;
   const old = copyPreview;
   copyPreview = null;
   if (old?.Ticket)
@@ -15,6 +17,7 @@ function copyView() {
   page.innerHTML = `<div class="heading"><div><h1>${t("Limpiar texto", "Redact text")}</h1><p>${t("Un archivo por vez · Procesamiento local", "One file at a time · Local processing")}</p></div>
  <span class="pill green">${t("Sin IA", "Offline")}</span></div><div id="copyContent"></div>`;
   const host = $("#copyContent");
+  if (copyOutcome) return copyReceipt(host, copyOutcome);
   if (!draft) {
     host.innerHTML = `<div class="panel copyIntro"><h2>${t("Prepara una copia sin exponer los valores", "Prepare a copy with masked values")}</h2>
  <p>${t("Selecciona un archivo UTF-8 de hasta 3 MiB. Se revisarán claves conocidas de acceso y sesión. Verás todos los cambios antes de guardar.", "Choose one UTF-8 file up to 3 MiB. Known credential and session fields are checked. Review every change before saving.")}</p>
@@ -82,6 +85,12 @@ function approvalButtons(draft) {
       const result = await api().ApproveCopy(draft.Ticket, lang);
       if (epoch !== copyEpoch) return;
       copyPreview = null;
+      if (result.Saved) {
+        add(result.Before, 0, false);
+        add(result.After, result.Before.Key, false);
+        copyOutcome = result.Changes;
+        sidebar();
+      }
       copyView();
       toast(
         result.Saved
@@ -99,4 +108,44 @@ function approvalButtons(draft) {
       throw e;
     }
   });
+}
+
+function appendCopyNote(host, p) {
+  host.insertAdjacentHTML(
+    "beforeend",
+    `<section class="panel gap"><label for="copyNote"><strong>${t("Evidencia manual opcional", "Optional manual evidence")}</strong> · ${p.Review.Redactions} ${t("sustituciones", "replacements")}</label>
+ <p class="small">${t("Anota qué verificaste, sin datos sensibles. Solo se guarda si eliges Guardar revisión actual en Proyectos. La base local no está cifrada.", "Record what you checked without sensitive data. Only saved via Save current review in Projects. Local storage is unencrypted.")}</p>
+ <textarea id="copyNote" rows="3" maxlength="1000"></textarea></section>`,
+  );
+  const note = $("#copyNote");
+  note.value = p.copyNote ?? p.meta?.CopyNote ?? "";
+  note.oninput = () => (p.copyNote = note.value);
+}
+function copyReceipt(host, d) {
+  host.innerHTML = `<div class="panel" role="status">
+ <h2>${t("La copia coincide con los cambios aprobados", "The copy matches the approved changes")}</h2>
+ <p>${t("Se volvió a leer el archivo y se comprobó cada byte. Las señales se cuentan por regla, no por campo.", "The file was reopened and checked byte for byte. Signals are counted per rule, independently of field replacements.")}</p>
+ <div class="cards gap">${[
+   [t("Ya no detectadas", "No longer detected"), d.Absent],
+   [t("Persistentes", "Persistent"), d.Persistent],
+   [t("Nuevas", "New"), d.New],
+   [t("Sin verificar", "Unverified"), d.Unknown],
+ ]
+   .map(
+     ([label, n]) =>
+       `<div class="card"><span>${label}</span><div>${n}</div></div>`,
+   )
+   .join("")}</div>
+ <p class="notice">${d.Partial ? t("Cobertura parcial. ", "Partial coverage. ") : ""}${t("Puede quedar información privada. Revisa el contenido antes de compartirlo.", "Private data may remain. Inspect the contents before sharing.")}</p></div>`;
+  appendCopyNote(host, cur);
+  host.insertAdjacentHTML(
+    "beforeend",
+    `<div class="tools gap"><button class="primary" id="compareCopy">${t("Ver comparación", "View comparison")}</button><button id="projectCopy">${t("Ir a Proyectos", "Go to Projects")}</button><button id="anotherCopy">${t("Otra copia", "Another copy")}</button></div>`,
+  );
+  $("#compareCopy").onclick = () => render("fix");
+  $("#projectCopy").onclick = () => render("work");
+  $("#anotherCopy").onclick = () => {
+    leaveCopy();
+    copyView();
+  };
 }
