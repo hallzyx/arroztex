@@ -146,42 +146,58 @@ func inspect(file string) (Report, error) {
 		}
 		r.scan(path.Base(strings.ReplaceAll(file, "\\", "/")), b)
 	} else {
-		r.Archive = true
-		z, e := zip.NewReader(f, st.Size())
-		if e != nil || len(z.File) > 8000 {
-			return r, errors.New("ZIP inválido o con más de 8.000 entradas.")
+		return inspectArchive(r, f, st.Size(), false)
+	}
+	if r.Files == 0 {
+		return r, errors.New("No hay texto UTF-8 legible dentro de los límites. Comprueba el formato y el tamaño.")
+	}
+	return r, nil
+}
+func inspectArchive(r Report, f io.ReaderAt, size int64, github bool) (Report, error) {
+	r.Archive = true
+	z, e := zip.NewReader(f, size)
+	if e != nil || len(z.File) > 8000 {
+		return r, errors.New("ZIP inválido o con más de 8.000 entradas.")
+	}
+	total := 0
+	var wrapper string
+	for _, entry := range z.File {
+		info := entry.FileInfo()
+		if info.IsDir() {
+			continue
 		}
-		total := 0
-		for _, entry := range z.File {
-			info := entry.FileInfo()
-			if info.IsDir() {
-				continue
+		name := strings.ReplaceAll(entry.Name, "\\", "/")
+		if github {
+			prefix, relative, ok := strings.Cut(name, "/")
+			if !ok || prefix == "" || relative == "" || prefix == "." || prefix == ".." || (wrapper != "" && wrapper != prefix) {
+				return r, errors.New("Invalid GitHub archive")
 			}
-			name := strings.ReplaceAll(entry.Name, "\\", "/")
-			key := sha256.Sum256([]byte(name))
-			if _, ok := r.covered[key]; ok {
-				r.covered[key] = 2
-			} else {
-				r.covered[key] = 0
-			}
-			if !info.Mode().IsRegular() || entry.UncompressedSize64 > maxOne || entry.UncompressedSize64 > uint64(maxAll-total) || strings.HasPrefix(name, "/") || strings.Contains("/"+name+"/", "/../") || strings.HasSuffix(strings.ToLower(name), ".zip") {
-				r.Skipped++
-				continue
-			}
-			rd, e := entry.Open()
-			if e != nil {
-				r.Skipped++
-				continue
-			}
-			total += int(entry.UncompressedSize64)
-			b, e := io.ReadAll(io.LimitReader(rd, maxOne+1))
-			rd.Close()
-			if e != nil || len(b) != int(entry.UncompressedSize64) {
-				r.Skipped++
-				continue
-			}
-			r.scan(name, b)
+			wrapper = prefix
+			name = relative
 		}
+		key := sha256.Sum256([]byte(name))
+		if _, ok := r.covered[key]; ok {
+			r.covered[key] = 2
+		} else {
+			r.covered[key] = 0
+		}
+		if !info.Mode().IsRegular() || entry.UncompressedSize64 > maxOne || entry.UncompressedSize64 > uint64(maxAll-total) || strings.HasPrefix(name, "/") || strings.Contains("/"+name+"/", "/../") || strings.HasSuffix(strings.ToLower(name), ".zip") {
+			r.Skipped++
+			continue
+		}
+		rd, e := entry.Open()
+		if e != nil {
+			r.Skipped++
+			continue
+		}
+		total += int(entry.UncompressedSize64)
+		b, e := io.ReadAll(io.LimitReader(rd, maxOne+1))
+		rd.Close()
+		if e != nil || len(b) != int(entry.UncompressedSize64) {
+			r.Skipped++
+			continue
+		}
+		r.scan(name, b)
 	}
 	if r.Files == 0 {
 		return r, errors.New("No hay texto UTF-8 legible dentro de los límites. Comprueba el formato y el tamaño.")
