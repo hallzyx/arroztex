@@ -1627,7 +1627,11 @@ aside .brand {
 }
 aside nav button {
   padding-block: 7px;
-  white-space: nowrap;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+aside nav button span {
+  min-width: 0;
 }
 .version {
   margin-top: auto;
