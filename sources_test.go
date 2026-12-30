@@ -9,6 +9,8 @@ import (
 
 func TestProjectRemembersItsCode(t *testing.T) {
 	a := &App{store: storage{dir: t.TempDir()}}
+	// Windows cannot remove the temporary folder while the database is open.
+	t.Cleanup(a.store.close)
 	id, e := a.SaveWorkspace(0, "Atlas")
 	if e != nil {
 		t.Fatal(e)
@@ -44,6 +46,8 @@ func TestProjectRemembersItsCode(t *testing.T) {
 
 func TestSessionKeepsResultsAndReportsThem(t *testing.T) {
 	a := &App{store: storage{dir: t.TempDir()}}
+	// Windows cannot remove the temporary folder while the database is open.
+	t.Cleanup(a.store.close)
 	id, e := a.SaveWorkspace(0, "Atlas")
 	if e != nil {
 		t.Fatal(e)
