@@ -11,7 +11,7 @@ install -m 644 README.md AVISOS.txt "$base/usr/share/doc/arroztex/"
 install -m 644 LICENSE "$base/usr/share/doc/arroztex/copyright"
 cat > "$base/DEBIAN/control" <<'CONTROL'
 Package: arroztex
-Version: 1.5.0
+Version: 1.6.0
 Section: utils
 Priority: optional
 Architecture: amd64
@@ -31,4 +31,4 @@ Categories=Utility;Security;
 Comment=Local privacy review by ArrozTek
 Comment[es]=Revisión de privacidad de proyectos y registros
 DESKTOP
-dpkg-deb --root-owner-group -Zxz -z5 --build "$base" dist/ArrozTex-1.5.0-Linux-amd64.deb
+dpkg-deb --root-owner-group -Zxz -z5 --build "$base" dist/ArrozTex-1.6.0-Linux-amd64.deb

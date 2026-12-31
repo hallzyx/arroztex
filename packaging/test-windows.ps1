@@ -83,6 +83,10 @@ foreach ($pass in 1,2) {
     Confirm-RetainedData
     Write-Host "Install pass $pass verified for $version"
 }
+# An agent starts the installed app with pipes: it must answer without a window.
+$hello = '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{}}'
+$answer = $hello | & $app --mcp $dir es | Out-String
+if ($answer -notmatch '"arroztex"') { throw 'The installed app does not answer as a local MCP server.' }
 $process = Start-Process -FilePath $app -PassThru
 try {
     $limit = (Get-Date).AddSeconds(45)

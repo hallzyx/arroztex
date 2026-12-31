@@ -257,7 +257,14 @@ function sidebar() {
       ? "work"
       : helper
         ? "home"
-        : ["redact", "har", "inventory", "tool", "integrity"].includes(view)
+        : [
+              "redact",
+              "har",
+              "inventory",
+              "tool",
+              "integrity",
+              "bridge",
+            ].includes(view)
           ? "tools"
           : view;
   const back = $("#backFrom");
@@ -308,6 +315,7 @@ function render(v) {
   view = v;
   sidebar();
   window.scrollTo(0, 0);
+  if (v === "bridge") return bridgeView();
   if (v === "tools") return toolsView();
   if (v === "tool") return toolView();
   if (v === "integrity") return integrityView();
@@ -569,7 +577,7 @@ function providerLimit() {
   return `<p class="small">${t("Se solicitan hasta 4096 tokens de respuesta. Revisa el presupuesto en Vercel antes de enviar.", "Requests up to 4096 output tokens. Check your Vercel budget before sending.")}</p>`;
 }
 function help() {
-  page.innerHTML = `<div class="heading"><h1>${t("Ayuda y aprendizaje", "Help & learning")}</h1><button id="showTour">${t("Ver recorrido", "Show the tour")}</button><button id="demo">${t("Cargar ejemplo", "Load demo")}</button></div><div class="panel guide"><p class="green">ArrozTex 1.5.0 · ArrozTek</p><h2>${t("Revisión en tres pasos", "Review in three steps")}</h2>
+  page.innerHTML = `<div class="heading"><h1>${t("Ayuda y aprendizaje", "Help & learning")}</h1><button id="showTour">${t("Ver recorrido", "Show the tour")}</button><button id="demo">${t("Cargar ejemplo", "Load demo")}</button></div><div class="panel guide"><p class="green">ArrozTex 1.6.0 · ArrozTek</p><h2>${t("Revisión en tres pasos", "Review in three steps")}</h2>
  <p>${t("Para practicar sin conexión, carga el ejemplo Atlas Lab y elige Remediación → Probar segunda versión. Verás una señal nueva, tres persistentes y cuatro que ya no se detectan.", "To practice offline, load Atlas Lab and choose Remediation → Try second version. Expect one new signal, three persistent signals and four no longer detected.")}</p>
  <h3>${t("1. Abre una copia de tus datos", "1. Open a copy")}</h3><p>${t("Elige un proyecto ZIP, un archivo HAR o un texto UTF-8. ArrozTex procesa la copia en memoria. No descomprime en disco, ejecuta scripts ni abre páginas del archivo.", "Choose a ZIP project, HAR file or UTF-8 text. ArrozTex reads in memory without extracting to disk, running scripts or opening embedded pages.")}</p>
  <h3>${t("2. Investiga cada señal", "2. Investigate each signal")}</h3><p>${t("Selecciona una categoría del mapa o una prioridad. Busca el archivo y la ubicación indicada en tu editor de confianza. Las reglas son orientativas. Un ejemplo en documentación puede generar una alerta y un archivo peligroso puede pasar desapercibido.", "Choose a map category or priority. Check the location in a trusted editor. Examples can trigger alerts and unsafe files can go undetected.")}</p>
@@ -790,6 +798,10 @@ function errorMessage(e) {
         "The folder is too large. Choose a subfolder.",
       "No se pudo guardar la foto.": "Could not save the snapshot.",
       "Elige primero una carpeta.": "Choose a folder first.",
+      "Primero revisa código o analiza un registro.":
+        "Review code or analyze a log first.",
+      "No se pudo ubicar ArrozTex en el disco.":
+        "Could not locate ArrozTex on disk.",
       "Ese cambio ya no está disponible.":
         "That change is no longer available.",
       "El archivo cambió desde la propuesta. Vuelve a cargar el código e investiga otra vez.":

@@ -24,3 +24,14 @@ Walked with real engine output on a synthetic attack: from Home, one click to At
 | Help | Each tool says when to use it, where to get the input and offers an example. | No beginner glossary. |
 
 This is a design review by the developer, not a test with users.
+
+## Usability check (Nielsen), 1.6.0
+
+Walk: code review or incident → "Send to my agent" → read the text → copy. Connecting is the second option on the same screen.
+
+| Heuristic | How it is met | Still open |
+|---|---|---|
+| Visibility of status | The exact text is shown before copying. | ArrozTex cannot tell whether the agent connected. |
+| Error prevention | Copy is disabled with nothing selected; the folder is picked, not typed. | A moved app or folder breaks the registration. |
+| Recognition over recall | One command per agent, ready to copy. | A terminal is still needed for option 2. |
+| Help | A sample sentence to ask the agent. | |

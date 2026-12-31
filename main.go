@@ -9,12 +9,27 @@ import (
 	"github.com/wailsapp/wails/v2/pkg/options/assetserver"
 	"github.com/wailsapp/wails/v2/pkg/runtime"
 	"io/fs"
+	"os"
 )
 
 //go:embed ui
 var ui embed.FS
 
+const appVersion = "1.6.0"
+
 func main() {
+	// Started by the person's agent: serve the chosen folder, open no window.
+	if len(os.Args) > 2 && os.Args[1] == "--mcp" {
+		lang := "es"
+		if len(os.Args) > 3 && os.Args[3] == "en" {
+			lang = "en"
+		}
+		if err := serveMCP(os.Args[2], lang, os.Stdin, os.Stdout); err != nil {
+			fmt.Fprintln(os.Stderr, err)
+			os.Exit(1)
+		}
+		return
+	}
 	assets, _ := fs.Sub(ui, "ui")
 	a := &App{}
 	err := wails.Run(&options.App{

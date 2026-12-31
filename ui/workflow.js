@@ -58,7 +58,7 @@ async function workflow(restart = false, focusStage = false) {
  <label for="evidence" class="field">${t("Evidencia privada · sin secretos", "Private evidence · omit secrets")}</label>
  <textarea id="evidence" rows="3" maxlength="1000" spellcheck="false" autocomplete="off"></textarea>
  <p class="small">${t("Guarda la revisión en Proyectos para conservar tus notas y marcas en SQLite sin cifrar. Marcar una etapa no certifica una corrección.", "Save this review in Projects to keep notes and checks in unencrypted SQLite. Checking a stage does not certify a fix.")}</p>
- <div class="tools">${index < 2 ? `<button id="nextStage">${t("Siguiente etapa", "Next stage")} →</button>` : ""}<button id="askAgent">${t("Preguntar al agente en una sesión", "Ask the agent in a session")}</button></div>
+ <div class="tools">${index < 2 ? `<button id="nextStage">${t("Siguiente etapa", "Next stage")} →</button>` : ""}<button id="askAgent">${t("Preguntar al agente en una sesión", "Ask the agent in a session")}</button><button id="myAgent">${t("Pasar a mi agente", "Send to my agent")}</button></div>
  </section>`;
 
   const navigate = (i) => {
@@ -114,5 +114,6 @@ async function workflow(restart = false, focusStage = false) {
     drawBoard();
   };
   $("#planSave").onclick = () => render("work");
+  $("#myAgent").onclick = openBridge;
   $("#askAgent").onclick = openAgent;
 }

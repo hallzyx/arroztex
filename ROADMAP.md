@@ -172,6 +172,6 @@ Start with the [maintainer handoff](HANDOFF.md). Versions after the latest compl
 - [x] 15.2 One catalog for the tools, with examples; add integrity, indicators, mail, headers and JWT.
 - [x] 15.3 Seven more review rules.
 - [ ] 15.4 Watch a log file live.
-- [ ] 15.5 Hand findings and incidents to the person's harness (export package and local MCP), then verify again.
+- [x] 15.5 Hand findings and incidents to the person's harness (export package and local MCP), then verify again. Shipped in 1.6.0.
 - [ ] 15.6 Let the session agent read the incident and use the tools.
 - [ ] 15.7 Tune thresholds with real logs from the owner's test systems.

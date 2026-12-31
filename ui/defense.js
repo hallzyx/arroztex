@@ -70,7 +70,7 @@ function incidentPanel() {
    i.Plan.length
      ? `<section class="panel" id="response"><h2>${t("Plan de respuesta", "Response plan")}</h2>
  <p class="notice">${t("ArrozTex no ejecuta nada ni toca tu servidor. Revisa cada paso y ejecútalo tú.", "ArrozTex runs nothing and does not touch your server. Review each step and run it yourself.")}</p>${plan}
- <div class="tools"><button class="primary" id="exportIncident">${t("Exportar informe del incidente", "Export incident report")}</button><button id="repairCode">${t("Reparar el código con el agente", "Repair the code with the agent")}</button></div></section>`
+ <div class="tools"><button class="primary" id="exportIncident">${t("Exportar informe del incidente", "Export incident report")}</button><button id="toAgent">${t("Pasar a mi agente", "Send to my agent")}</button><button id="repairCode">${t("Reparar el código con el agente", "Repair the code with the agent")}</button></div></section>`
      : ""
  }`;
 }
@@ -125,6 +125,7 @@ function quarantineView() {
   if ($("#toPlan"))
     $("#toPlan").onclick = () =>
       $("#response").scrollIntoView?.({ block: "start" });
+  if ($("#toAgent")) $("#toAgent").onclick = openBridge;
   if ($("#repairCode")) $("#repairCode").onclick = openAgent;
 }
 
@@ -288,7 +289,9 @@ function toolsView() {
  ${card('data-go="inventory"', t("Inventario de componentes", "Component inventory"), t("Qué dependencias usas y qué cambió.", "Your dependencies and what changed."))}</div>
  <h2>${t("Voy a compartir algo", "I am about to share something")}</h2><div class="toolgrid">
  ${card('data-go="redact"', t("Limpiar texto", "Redact text"), t("Quita claves y datos de un texto o JSON.", "Remove keys and data from text or JSON."))}
- ${card('data-go="har"', t("Limpiar captura HAR", "Redact HAR capture"), t("Quita sesiones de una captura del navegador.", "Remove sessions from a browser capture."))}</div>`;
+ ${card('data-go="har"', t("Limpiar captura HAR", "Redact HAR capture"), t("Quita sesiones de una captura del navegador.", "Remove sessions from a browser capture."))}</div>
+ <h2>${t("Quiero corregir con mi agente", "Fix with my agent")}</h2><div class="toolgrid">
+ ${card('data-go="bridge"', t("Continuar en mi agente", "Continue in my agent"), t("Claude Code, Codex, Cursor: copiar o conectar.", "Claude Code, Codex, Cursor: copy or connect."))}</div>`;
   all("[data-go]").forEach((b) => (b.onclick = () => render(b.dataset.go)));
   all("[data-tool]").forEach(
     (b) =>
@@ -299,4 +302,111 @@ function toolsView() {
         render("tool");
       }),
   );
+}
+
+/* Hand the work to the person's own agent. ArrozTex only writes text. */
+let link = null;
+
+function openBridge() {
+  link = null;
+  render("bridge");
+}
+
+function bridgeView() {
+  const hasCode = !!cur,
+    hasIncident = !!incident;
+  page.innerHTML = `<div class="heading"><div><h1>${t("Continuar en mi agente", "Continue in my agent")}</h1><p>${t("ArrozTex encuentra y comprueba. Tu agente (Claude Code, Codex, Cursor u otro) corrige.", "ArrozTex finds and checks. Your agent (Claude Code, Codex, Cursor or another) fixes.")}</p></div><button id="allTools">${t("← Herramientas", "← Tools")}</button></div>
+ <section class="panel"><h2>${t("Opción 1 · Copiar y pegar", "Option 1 · Copy and paste")}</h2>
+ ${
+   hasCode || hasIncident
+     ? `<p>${t("Revisa el texto y pégalo en tu agente. Incluye nombres de archivo y líneas, no su contenido.", "Read the text and paste it into your agent. It includes file names and lines, not their contents.")}</p>
+ ${hasCode ? `<label class="har-option"><input type="checkbox" id="withCode" checked> ${t("Señales pendientes de", "Pending signals of")} ${esc(display(cur))}</label>` : ""}
+ ${hasIncident ? `<label class="har-option"><input type="checkbox" id="withIncident" checked> ${t("Incidente analizado (sin líneas del registro)", "Analyzed incident (without log lines)")}</label>` : ""}
+ <textarea id="brief" rows="10" readonly aria-label="${t("Texto para tu agente", "Text for your agent")}"></textarea>
+ <div class="tools"><button class="primary" id="copyBrief">${t("Copiar para mi agente", "Copy for my agent")}</button><button id="saveBrief">${t("Guardar como archivo", "Save as a file")}</button></div>`
+     : `<p class="notice">${t("Todavía no hay nada que enviar. Revisa código o analiza un registro.", "Nothing to send yet. Review code or analyze a log.")}</p><div class="tools"><button data-go="start">${t("Revisar código", "Review code")}</button><button data-go="quarantine">${t("Analizar un registro", "Analyze a log")}</button></div>`
+ }</section>
+ <section class="panel"><h2>${t("Opción 2 · Conectar (MCP)", "Option 2 · Connect (MCP)")}</h2>
+ <p>${t("Tu agente pide la revisión y, después de corregir, pide comprobar. Solo lee la carpeta que elijas: no edita ni ejecuta nada.", "Your agent asks for the review and, after fixing, asks to verify. It only reads the folder you choose: it edits and runs nothing.")}</p>
+ <p class="small">${t("Lo que tu agente lea lo recibe su proveedor de IA.", "Whatever your agent reads goes to its AI provider.")}</p>
+ <div class="tools"><button class="primary" id="pickFolder">${t("Elegir carpeta", "Choose folder")}</button></div>
+ ${
+   link
+     ? `<p><b>${t("Carpeta", "Folder")}:</b> <span class="mono">${esc(link.Folder)}</span></p>
+ ${[
+   [
+     "Claude",
+     "Claude Code",
+     t(
+       "Ejecútalo una vez en la terminal (PowerShell en Windows).",
+       "Run it once in a terminal (PowerShell on Windows).",
+     ),
+   ],
+   [
+     "Codex",
+     "Codex",
+     t("Ejecútalo una vez en la terminal.", "Run it once in a terminal."),
+   ],
+   [
+     "Cursor",
+     "Cursor",
+     t("Pégalo en .cursor/mcp.json.", "Paste it into .cursor/mcp.json."),
+   ],
+ ]
+   .map(
+     ([key, name, how]) =>
+       `<h3>${name}</h3><p class="small">${how}</p><pre class="after">${esc(link[key])}</pre><div class="tools"><button data-link="${key}">${t("Copiar", "Copy")} · ${name}</button></div>`,
+   )
+   .join("")}
+ <p class="notice">${t("Luego dile a tu agente: «Usa arroztex para revisar, corrige con mi aprobación y verifica».", "Then tell your agent: “Use arroztex to review, fix with my approval and verify.”")}</p>`
+     : ""
+ }</section>`;
+  $("#allTools").onclick = () => render("tools");
+  all("[data-go]").forEach((b) => (b.onclick = () => render(b.dataset.go)));
+  const choice = () => [
+    $("#withCode")?.checked ? cur.Key : 0,
+    cur ? [...cur.done] : [],
+    !!$("#withIncident")?.checked,
+    lang,
+  ];
+  if ($("#brief")) {
+    const refresh = run(async () => {
+      const box = $("#brief"),
+        picked = choice(),
+        ready = !!(picked[0] || picked[2]);
+      $("#copyBrief").disabled = $("#saveBrief").disabled = true;
+      box.value = ready ? await api().AgentBrief(...picked) : "";
+      if ($("#brief") === box)
+        $("#copyBrief").disabled = $("#saveBrief").disabled = !box.value;
+    });
+    all("#withCode,#withIncident").forEach((b) => (b.onchange = refresh));
+    $("#copyBrief").onclick = run(async () => {
+      await navigator.clipboard.writeText($("#brief").value);
+      toast(
+        t("Copiado. Pégalo en tu agente.", "Copied. Paste it in your agent."),
+      );
+    });
+    $("#saveBrief").onclick = run(async () => {
+      if (await api().SaveBrief(...choice()))
+        toast(t("Archivo guardado.", "File saved."));
+    });
+    refresh();
+  }
+  const connect = async (pick) => {
+    const found = await api().AgentConnection(cur?.Key || 0, pick, lang);
+    if (view !== "bridge" || !found?.Folder || found.Folder === link?.Folder)
+      return;
+    link = found;
+    bridgeView();
+  };
+  $("#pickFolder").onclick = run(() => connect(true));
+  all("[data-link]").forEach(
+    (b) =>
+      (b.onclick = run(async () => {
+        await navigator.clipboard.writeText(link[b.dataset.link]);
+        toast(t("Copiado.", "Copied."));
+      })),
+  );
+  // A review of a local folder already tells which folder to connect.
+  if (!link) run(() => connect(false))();
 }

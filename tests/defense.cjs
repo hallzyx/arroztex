@@ -89,6 +89,17 @@ w.go = {
         Skipped: 0,
       }),
       SaveSnapshot: async () => ({}),
+      AgentBrief: async (k, done, inc) => (calls.push([k, inc]), "brief"),
+      SaveBrief: async () => true,
+      AgentConnection: async (k, pick) =>
+        pick
+          ? {
+              Folder: "<img>",
+              Claude: "claude <img>",
+              Codex: "c",
+              Cursor: "{}",
+            }
+          : {},
     },
   },
 };
@@ -127,6 +138,24 @@ for (const script of w.document.scripts) {
   click("#watch");
   await wait();
   assert.ok($("#accept"));
+  assert.equal($("#page img"), null);
+  click("[data-nav=tools]");
+  calls.length = 0;
+  click("[data-go=bridge]");
+  await wait();
+  assert.equal($("#brief").value, "brief");
+  assert.deepEqual(calls.at(-1), [0, true], "incident only, no review open");
+  click("#copyBrief");
+  await wait();
+  assert.equal(copied, "brief");
+  $("#withIncident").click();
+  await wait();
+  assert.ok($("#copyBrief").disabled, "nothing selected, nothing to copy");
+  click("#pickFolder");
+  await wait();
+  click("[data-link=Claude]");
+  await wait();
+  assert.equal(copied, "claude <img>");
   assert.equal($("#page img"), null);
   console.log("Defense UI OK");
 })()

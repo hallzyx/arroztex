@@ -1,6 +1,6 @@
 # ArrozTex maintainer handoff
 
-**Current checkpoint** · 1.5.0, see [notes](docs/1.5.md) and [information architecture](docs/information-architecture.md). Direction from the owner: ArrozTex is a defensive workbench (find, respond, fix, verify), not a coding harness; it should pair with the person's own agent. The owner asks that every change is walked as a first-time user and checked against Nielsen's heuristics. Older context: Read [issue #7](https://github.com/hallzyx/arroztex/issues/7), [candidate notes](docs/1.1.md) and the [first review](docs/start.md). The owner successfully installed 1.0 and reported difficulty starting a real review because Atlas opened automatically. Keep Atlas optional. Prioritize Windows 10 and a first-time user with a software background.
+**Current checkpoint** · 1.6.0, see [notes](docs/1.6.md) and [information architecture](docs/information-architecture.md). Direction from the owner: ArrozTex is a defensive workbench (find, respond, fix, verify), not a coding harness; it should pair with the person's own agent. The owner asks that every change is walked as a first-time user and checked against Nielsen's heuristics. Older context: Read [issue #7](https://github.com/hallzyx/arroztex/issues/7), [candidate notes](docs/1.1.md) and the [first review](docs/start.md). The owner successfully installed 1.0 and reported difficulty starting a real review because Atlas opened automatically. Keep Atlas optional. Prioritize Windows 10 and a first-time user with a software background.
 
 | Commit | Change |
 | --- | --- |
@@ -27,6 +27,8 @@
 ArrozTex is an independent desktop privacy review tool by ArrozTek. Prioritize Windows 10 x64, then Windows 11 and Debian-compatible Linux amd64. Keep the Go and Wails desktop workflow, embedded UI, English repository documentation and Spanish/English interface. No Docker, GPU or external database service required. Blood remains an optional separate experiment.
 
 The user chooses local copies. The reviewer never executes input, follows embedded links or launches scans. Files stay untouched unless the person approves one specific change (see 1.4). Model calls are opt-in and based on counts and trusted labels. Treat imports, paths, notes, database rows and model output as untrusted. Escape text in the UI. Keep private fields out of reports and AI. Preserve the distinction between reviewed, absent and verified. Product authorship does not establish Windows publisher trust.
+
+**1.6 additions** · `bridge.go` is the only surface another agent reaches: keep its MCP tools read-only, without path arguments, and never put log lines or file contents in the package or tool results.
 
 **1.5 additions** · `incident.go` and `tools.go` work offline on pasted text, a chosen log or folder. They never run commands, block addresses or open connections; containment is text for the person. Only parsed IP addresses may enter a command string. Keep offensive features (active scanning, exploitation) out.
 

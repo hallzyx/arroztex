@@ -2,7 +2,7 @@
 
 # ArrozTex
 
-**1.5.0** · Windows 10/11 x64 and Linux amd64 · English and Spanish · [MIT](LICENSE) · By **ArrozTek**
+**1.6.0** · Windows 10/11 x64 and Linux amd64 · English and Spanish · [MIT](LICENSE) · By **ArrozTek**
 
 ArrozTex helps you review a project or browser capture before sharing it. Open a local copy, follow a signal to its source, and compare your revised copy with the original. An optional agent can investigate the files and propose changes that you approve.
 
@@ -10,7 +10,7 @@ Built in Go with Wails. The desktop app runs with embedded SQLite and without Do
 
 [Display packs](#display-packs) · [Inventories](#explore-an-inventory) · [Sessions](#sessions-and-plan) · [Attack response](#attack-response-and-tools) · [Fix guide](#fix-guide) · [Projects](#projects-and-history) · [Import findings](#import-existing-findings) · [Try the demo](#try-the-demo) · [Redact text](#redact-text-and-json) · [Redact HAR](#redact-a-har-capture) · [Data flow](#data-flow) · [AI providers](#ai-providers) · [Build](#build) · [Signing](#windows-signing) · [Roadmap](#roadmap)
 
-[1.5.0 release notes](docs/1.5.md) · [First offline review](docs/start.md) · [Support and security](SECURITY.md)
+[1.6.0 release notes](docs/1.6.md) · [First offline review](docs/start.md) · [Support and security](SECURITY.md)
 
 ![ArrozTex start screen in Spanish: project, code and session](docs/v13/inicio.png)
 
@@ -22,7 +22,7 @@ Built in Go with Wails. The desktop app runs with embedded SQLite and without Do
 
 ## Installers
 
-Unsigned development installers for Windows and Linux are attached to each successful run of the [native workflow](https://github.com/hallzyx/arroztex/actions/workflows/native.yml). Sign in to GitHub and extract the downloaded archive. Actions downloads expire. See the [1.5.0 notes](docs/1.5.md).
+Unsigned development installers for Windows and Linux are attached to each successful run of the [native workflow](https://github.com/hallzyx/arroztex/actions/workflows/native.yml). Sign in to GitHub and extract the downloaded archive. Actions downloads expire. See the [1.6.0 notes](docs/1.6.md).
 
 - [Performance measurements](docs/performance.md) for five synthetic workloads
 - [Backup and recovery](docs/recovery.md) with compatibility checks from 0.4 through 0.9
@@ -92,6 +92,15 @@ A review mark records your progress. Only reopening a copy runs the checks again
 ArrozTex runs nothing and contacts no one. Block commands are text to copy, built only from addresses that parse as IP addresses; internal addresses get no command. Log values are untrusted and an attacker can write them. A signal is a hint, and no signal is not proof of safety. It is not a firewall or an antivirus and does not watch traffic live.
 
 **Tools** collects every standalone tool, each with an example: file integrity (snapshot a folder and see what was added, changed or removed), indicator extraction, suspicious email headers, your site's response headers, JWT decoding (the signature is not verified), component inventory, text redaction and HAR redaction. `node_modules`, Git objects and links are not part of a snapshot, and an attacker with access to your account could alter the stored snapshot.
+
+## Continue in your own agent
+
+ArrozTex finds and checks; Claude Code, Codex, Cursor or another agent does the fixing. **Continue in my agent** offers two ways:
+
+- **Copy a package**: pending signals with rule, file name and line, plus the analyzed incident. No file contents. Log lines are left out because an attacker can write them.
+- **Connect over MCP**: `ArrozTex --mcp <folder> [es|en]` is a local stdio server with two read-only tools, `review` and `verify`. The folder is fixed when you register it; the agent cannot choose paths. ArrozTex shows the command and runs nothing.
+
+Whatever your agent reads goes to its AI provider. A rule that stops matching is not proof of a fix.
 
 ## Fix guide
 
@@ -339,14 +348,14 @@ The [native workflow](.github/workflows/native.yml) builds unsigned development 
 For a signed build, run the following on a **disposable Windows profile** containing the build outputs. The test installs the app twice, checks publisher identity and timestamps on the installer, installed app and uninstaller, checks registration, opens and closes the app, then uninstalls it. The script refuses to touch an existing installation.
 
 ```powershell
-.\packaging\test-windows.ps1 -Installer .\dist\ArrozTex-1.5.0-Windows-x64.exe -Thumbprint 'REPLACE_WITH_YOUR_CERTIFICATE_THUMBPRINT'
+.\packaging\test-windows.ps1 -Installer .\dist\ArrozTex-1.6.0-Windows-x64.exe -Thumbprint 'REPLACE_WITH_YOUR_CERTIFICATE_THUMBPRINT'
 ```
 
 Windows displays the identity established by the certificate issuer. Changing company metadata cannot establish publisher trust. A trusted signature alone does not guarantee the absence of [SmartScreen warnings](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation). Keep system protections enabled.
 
 ## Roadmap
 
-**1.5.0** is an unsigned development build. The remaining 1.0 checks include Windows 10 and 11, production signing and an authorized provider test.
+**1.6.0** is an unsigned development build. The remaining 1.0 checks include Windows 10 and 11, production signing and an authorized provider test.
 
 Read the [maintainer handoff](HANDOFF.md), [roadmap](ROADMAP.md) and [acceptance checks](https://github.com/hallzyx/arroztex/issues/7) before starting a new milestone.
 
