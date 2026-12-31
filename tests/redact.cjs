@@ -88,7 +88,7 @@ for (const script of w.document.scripts) {
   await wait();
   click("#demo");
   await wait();
-  click("[data-nav=redact]");
+  (click("[data-nav=tools]"), click("#page [data-go=redact]"));
   click("#demoCopy");
   await wait();
   assert.equal(w.document.querySelectorAll(".copyDiff tbody tr").length, 2);
@@ -109,7 +109,7 @@ for (const script of w.document.scripts) {
   await wait();
   click("[data-nav=home]");
   assert.deepEqual(rejected, [1, 2, 3]);
-  click("[data-nav=redact]");
+  (click("[data-nav=tools]"), click("#page [data-go=redact]"));
   click("#demoCopy");
   await wait();
   assert.equal($("#saveTextCopy").disabled, true);

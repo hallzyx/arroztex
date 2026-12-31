@@ -19,6 +19,13 @@ var english = map[string]Text{
 	"D01": {"Download passed to an interpreter", "A line appears to pass downloaded data to an interpreter. Remote content can change later.", "Leave the line unexecuted. Verify the origin, version and integrity independently."},
 	"D02": {"Automated install task", "An installation hook could modify your environment.", "Inspect the declared tasks and the files they reference before installing."},
 	"D03": {"Unpinned version", "A floating tag may point to different content later.", "Pin the exact version you reviewed and record its source."},
+	"S03": {"Private key in a file", "A private key block is present. Whoever has it can impersonate you.", "Remove it, create a new one and revoke the old one."},
+	"S04": {"Provider-shaped token", "The text looks like a credential of a known service.", "Revoke it at the provider and keep it outside the code."},
+	"T01": {"Certificate checks disabled", "Connections would accept a forged server.", "Verify certificates again. Configure your own authority if you use one."},
+	"C01": {"Container controls the host", "The container asks for privileges close to administering the machine.", "Drop privileged and host networking; grant only what is needed."},
+	"W01": {"Debug mode enabled", "In production it can reveal code and variables or run commands.", "Disable it outside your machine and read it from the environment."},
+	"W02": {"Any website allowed", "Any site could read the service from your users’ browsers.", "List only the origins that need access."},
+	"G01": {"Workflow runs outside code", "The workflow runs with repository permissions on third-party changes.", "Use pull_request and give no secrets to unreviewed code."},
 }
 
 func (a *App) English() map[string]Text { return english }

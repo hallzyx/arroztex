@@ -2,15 +2,15 @@
 
 # ArrozTex
 
-**1.4.0** · Windows 10/11 x64 and Linux amd64 · English and Spanish · [MIT](LICENSE) · By **ArrozTek**
+**1.5.0** · Windows 10/11 x64 and Linux amd64 · English and Spanish · [MIT](LICENSE) · By **ArrozTek**
 
 ArrozTex helps you review a project or browser capture before sharing it. Open a local copy, follow a signal to its source, and compare your revised copy with the original. An optional agent can investigate the files and propose changes that you approve.
 
 Built in Go with Wails. The desktop app runs with embedded SQLite and without Docker, a database server, a dedicated GPU or an AI account.
 
-[Display packs](#display-packs) · [Inventories](#explore-an-inventory) · [Sessions](#sessions-and-plan) · [Fix guide](#fix-guide) · [Projects](#projects-and-history) · [Import findings](#import-existing-findings) · [Try the demo](#try-the-demo) · [Redact text](#redact-text-and-json) · [Redact HAR](#redact-a-har-capture) · [Data flow](#data-flow) · [AI providers](#ai-providers) · [Build](#build) · [Signing](#windows-signing) · [Roadmap](#roadmap)
+[Display packs](#display-packs) · [Inventories](#explore-an-inventory) · [Sessions](#sessions-and-plan) · [Attack response](#attack-response-and-tools) · [Fix guide](#fix-guide) · [Projects](#projects-and-history) · [Import findings](#import-existing-findings) · [Try the demo](#try-the-demo) · [Redact text](#redact-text-and-json) · [Redact HAR](#redact-a-har-capture) · [Data flow](#data-flow) · [AI providers](#ai-providers) · [Build](#build) · [Signing](#windows-signing) · [Roadmap](#roadmap)
 
-[1.4.0 release notes](docs/1.4.md) · [First offline review](docs/start.md) · [Support and security](SECURITY.md)
+[1.5.0 release notes](docs/1.5.md) · [First offline review](docs/start.md) · [Support and security](SECURITY.md)
 
 ![ArrozTex start screen in Spanish: project, code and session](docs/v13/inicio.png)
 
@@ -22,7 +22,7 @@ Built in Go with Wails. The desktop app runs with embedded SQLite and without Do
 
 ## Installers
 
-Unsigned development installers for Windows and Linux are attached to each successful run of the [native workflow](https://github.com/hallzyx/arroztex/actions/workflows/native.yml). Sign in to GitHub and extract the downloaded archive. Actions downloads expire. See the [1.4.0 notes](docs/1.4.md).
+Unsigned development installers for Windows and Linux are attached to each successful run of the [native workflow](https://github.com/hallzyx/arroztex/actions/workflows/native.yml). Sign in to GitHub and extract the downloaded archive. Actions downloads expire. See the [1.5.0 notes](docs/1.5.md).
 
 - [Performance measurements](docs/performance.md) for five synthetic workloads
 - [Backup and recovery](docs/recovery.md) with compatibility checks from 0.4 through 0.9
@@ -76,6 +76,22 @@ For your own material, choose **Home → Open file**. Review a ZIP, UTF-8 text f
 | Unverified | The comparison lacks evidence, for example when a file is missing, duplicated or skipped. |
 
 A review mark records your progress. Only reopening a copy runs the checks again. Comparison follows rule, path and signal type, so two different values at one location can produce the same result.
+
+## Attack response and tools
+
+**Attack response** reads a server log after or during an attack: Nginx or Apache access logs, JSON lines and SSH logins, up to 20 MiB. It lists suspicious sources, a timeline and a plan in four phases: contain, rotate secrets, repair, verify. **Try a simulated attack** practices with documentation addresses.
+
+| Signal | Threshold |
+| --- | --- |
+| Success after failures | 5 or more failed logins first |
+| Password guessing | 10 failures within 5 minutes |
+| Path scanning | 40 distinct paths and 25 errors within a minute |
+| Sensitive files, injection shapes, scanner names | Any match |
+| Automated agent rhythm | Three bursts split by 15 to 45 second pauses, only beside another signal |
+
+ArrozTex runs nothing and contacts no one. Block commands are text to copy, built only from addresses that parse as IP addresses; internal addresses get no command. Log values are untrusted and an attacker can write them. A signal is a hint, and no signal is not proof of safety. It is not a firewall or an antivirus and does not watch traffic live.
+
+**Tools** collects every standalone tool, each with an example: file integrity (snapshot a folder and see what was added, changed or removed), indicator extraction, suspicious email headers, your site's response headers, JWT decoding (the signature is not verified), component inventory, text redaction and HAR redaction. `node_modules`, Git objects and links are not part of a snapshot, and an attacker with access to your account could alter the stored snapshot.
 
 ## Fix guide
 
@@ -275,7 +291,7 @@ ArrozTex adds `/chat/completions`. An API key, if present, is sent as a bearer c
 
 Use Go 1.27.5 and the dependencies pinned in [go.mod](go.mod). Windows requires NSIS 3 with Unicode support. Linux needs a C compiler, GTK 3 and WebKitGTK 4.1 development packages, pkg-config and dpkg-deb.
 
-For the optional UI smoke test, use Node.js 24 with jsdom 31.3.0 installed in your test environment. Run `node tests/ui.cjs`, `node tests/workflow.cjs`, `node tests/redact.cjs`, `node tests/inventory.cjs` and `node tests/packs.cjs` to exercise both languages, comparison and consent with a mock desktop bridge.
+For the optional UI smoke test, use Node.js 24 with jsdom 31.3.0 installed in your test environment. Run `node tests/ui.cjs`, `node tests/workflow.cjs`, `node tests/redact.cjs`, `node tests/inventory.cjs`, `node tests/packs.cjs` and `node tests/defense.cjs` to exercise both languages, comparison and consent with a mock desktop bridge.
 
 For release checks use `sh tools/notices.sh` and `sh tools/check-history.sh` on Linux with full Git history. For viewport tests run `python3 tools/check-layout.py` with Playwright and Chrome installed. The browser uses a synthetic desktop bridge and blocks HTTP requests.
 
@@ -323,14 +339,14 @@ The [native workflow](.github/workflows/native.yml) builds unsigned development 
 For a signed build, run the following on a **disposable Windows profile** containing the build outputs. The test installs the app twice, checks publisher identity and timestamps on the installer, installed app and uninstaller, checks registration, opens and closes the app, then uninstalls it. The script refuses to touch an existing installation.
 
 ```powershell
-.\packaging\test-windows.ps1 -Installer .\dist\ArrozTex-1.4.0-Windows-x64.exe -Thumbprint 'REPLACE_WITH_YOUR_CERTIFICATE_THUMBPRINT'
+.\packaging\test-windows.ps1 -Installer .\dist\ArrozTex-1.5.0-Windows-x64.exe -Thumbprint 'REPLACE_WITH_YOUR_CERTIFICATE_THUMBPRINT'
 ```
 
 Windows displays the identity established by the certificate issuer. Changing company metadata cannot establish publisher trust. A trusted signature alone does not guarantee the absence of [SmartScreen warnings](https://learn.microsoft.com/windows/apps/package-and-deploy/smartscreen-reputation). Keep system protections enabled.
 
 ## Roadmap
 
-**1.4.0** is an unsigned development build. The remaining 1.0 checks include Windows 10 and 11, production signing and an authorized provider test.
+**1.5.0** is an unsigned development build. The remaining 1.0 checks include Windows 10 and 11, production signing and an authorized provider test.
 
 Read the [maintainer handoff](HANDOFF.md), [roadmap](ROADMAP.md) and [acceptance checks](https://github.com/hallzyx/arroztex/issues/7) before starting a new milestone.
 

@@ -144,6 +144,7 @@ w.go = {
 w.eval(
   [
     "activity.js",
+    "defense.js",
     "sessions.js",
     "voice.js",
     "guide.js",
@@ -272,7 +273,7 @@ w.eval(
   assert.ok($("#demo"));
   assert.equal(w.localStorage.length, 1);
   assert.equal(w.localStorage.getItem("language"), "auto");
-  click("[data-nav=har]");
+  (click("[data-nav=tools]"), click("#page [data-go=har]"));
   click("#harDemo");
   await wait();
   assert.equal($("#harSample").textContent, "GET");

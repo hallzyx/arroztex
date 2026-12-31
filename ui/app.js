@@ -12,6 +12,8 @@ const esc = (s) =>
       ],
   );
 const icons = {
+  quarantine: "M12 2 3 6v6q0 6 9 10 9-4 9-10V6zM12 8v5M12 16.5v.01",
+  tools: "M14 6a4 4 0 0 0 5 5l-9 9a2.8 2.8 0 0 1-4-4l9-9a4 4 0 0 0-1-1z",
   start: "M3 11l9-8 9 8M5 10v11h14V10M10 21v-6h4v6",
   activity: "M4 12a8 8 0 1 0 2.5-5.8M4 4v5h5M12 8v5l3 2",
   reports: "M6 2h8l5 5v15H6zM14 2v6h5M9 13h7M9 17h5",
@@ -158,6 +160,7 @@ function startView() {
     <div class="caps">${t("ESPACIO DE TRABAJO", "WORKSPACE")}</div>
     <h1>${t("¿Qué quieres revisar?", "What would you like to review?")}</h1>
     <p>${t("Empieza sin configurar la IA. El análisis se hace en tu equipo y deja los archivos intactos.", "Start without AI setup. Reviews run locally and leave your files untouched.")}</p>
+    <button class="link" id="underAttack">${t("¿Te están atacando? Abrir respuesta a ataques", "Under attack? Open attack response")} →</button>
     <svg class="branches" aria-hidden="true" viewBox="0 0 240 110" fill="none"><g stroke="currentColor" stroke-width="2"><path d="M0 55h240M42 55C74 55 58 19 92 19h86Q198 19 213 55M111 55C143 55 127 91 161 91h79"/><g fill="var(--bg)"><circle cx="42" cy="55" r="6"/><circle cx="111" cy="55" r="6"/><circle cx="213" cy="55" r="6"/><circle cx="93" cy="19" r="6"/><circle cx="164" cy="91" r="6"/></g></g><circle cx="160" cy="19" r="7" fill="var(--green)"/></svg>
    </div>
    <ol class="steps" id="steps">
@@ -182,6 +185,7 @@ function startView() {
    <div class="route"><span>01 · ${t("Hallazgos", "Findings")}</span> → <span>02 · ${t("Guía de corrección", "Fix guide")}</span> → <span>03 · ${t("Remediación", "Remediation")}</span></div>
    <button id="demo">${t("Probar Atlas", "Try Atlas")} →</button></section>
   </div>`;
+  $("#underAttack").onclick = () => render("quarantine");
   $("#resume").onclick = () => render("work");
   run(showSteps)();
   if (cur) $("#backReview").onclick = () => render("home");
@@ -253,7 +257,9 @@ function sidebar() {
       ? "work"
       : helper
         ? "home"
-        : view;
+        : ["redact", "har", "inventory", "tool", "integrity"].includes(view)
+          ? "tools"
+          : view;
   const back = $("#backFrom");
   back.hidden = !helper;
   back.textContent = fromSession
@@ -302,6 +308,10 @@ function render(v) {
   view = v;
   sidebar();
   window.scrollTo(0, 0);
+  if (v === "tools") return toolsView();
+  if (v === "tool") return toolView();
+  if (v === "integrity") return integrityView();
+  if (v === "quarantine") return quarantineView();
   if (v === "packs") return packsView();
   if (v === "inventory") return inventoryView();
   if (v === "work") return run(workspaceView)();
@@ -559,11 +569,12 @@ function providerLimit() {
   return `<p class="small">${t("Se solicitan hasta 4096 tokens de respuesta. Revisa el presupuesto en Vercel antes de enviar.", "Requests up to 4096 output tokens. Check your Vercel budget before sending.")}</p>`;
 }
 function help() {
-  page.innerHTML = `<div class="heading"><h1>${t("Ayuda y aprendizaje", "Help & learning")}</h1><button id="showTour">${t("Ver recorrido", "Show the tour")}</button><button id="demo">${t("Cargar ejemplo", "Load demo")}</button></div><div class="panel guide"><p class="green">ArrozTex 1.1.0 · ArrozTek</p><h2>${t("Revisión en tres pasos", "Review in three steps")}</h2>
+  page.innerHTML = `<div class="heading"><h1>${t("Ayuda y aprendizaje", "Help & learning")}</h1><button id="showTour">${t("Ver recorrido", "Show the tour")}</button><button id="demo">${t("Cargar ejemplo", "Load demo")}</button></div><div class="panel guide"><p class="green">ArrozTex 1.5.0 · ArrozTek</p><h2>${t("Revisión en tres pasos", "Review in three steps")}</h2>
  <p>${t("Para practicar sin conexión, carga el ejemplo Atlas Lab y elige Remediación → Probar segunda versión. Verás una señal nueva, tres persistentes y cuatro que ya no se detectan.", "To practice offline, load Atlas Lab and choose Remediation → Try second version. Expect one new signal, three persistent signals and four no longer detected.")}</p>
  <h3>${t("1. Abre una copia de tus datos", "1. Open a copy")}</h3><p>${t("Elige un proyecto ZIP, un archivo HAR o un texto UTF-8. ArrozTex procesa la copia en memoria. No descomprime en disco, ejecuta scripts ni abre páginas del archivo.", "Choose a ZIP project, HAR file or UTF-8 text. ArrozTex reads in memory without extracting to disk, running scripts or opening embedded pages.")}</p>
  <h3>${t("2. Investiga cada señal", "2. Investigate each signal")}</h3><p>${t("Selecciona una categoría del mapa o una prioridad. Busca el archivo y la ubicación indicada en tu editor de confianza. Las reglas son orientativas. Un ejemplo en documentación puede generar una alerta y un archivo peligroso puede pasar desapercibido.", "Choose a map category or priority. Check the location in a trusted editor. Examples can trigger alerts and unsafe files can go undetected.")}</p>
  <h3>${t("3. Guarda o exporta antes de cerrar", "3. Save or export before closing")}</h3><p>${t("Se mantienen hasta 12 análisis en memoria. Al abrir el siguiente se retira el más antiguo. Exporta las conclusiones en Markdown usando un nombre nuevo. El informe sustituye rutas por identificadores.", "The app keeps the last 12 reviews in memory. Export a Markdown report to a new filename. Identifiers replace paths.")}</p>
+ <h3>${t("Si te atacan", "If you are attacked")}</h3><p>${t("Abre Respuesta a ataques, carga el registro de tu servidor y sigue el plan en orden. ArrozTex no ejecuta nada: tú decides cada paso.", "Open Attack response, load your server log and follow the plan in order. ArrozTex runs nothing: you decide each step.")}</p>
  <h3>${t("Proyectos e historial", "Projects and history")}</h3>
  <p>${t("En Proyectos, crea un proyecto y pulsa Guardar revisión actual. Cada copia guarda los resultados, la comparación activa y tus anotaciones en SQLite sin cifrar. Evita datos sensibles en nombres y notas. Las claves, el contenido y las rutas originales se excluyen. Desinstalar conserva la base local.", "Create a project in Projects and select Save current review. Each snapshot saves results, the active comparison and annotations in unencrypted SQLite. Keep secrets out of names and notes. Keys, source contents and original paths are excluded. Uninstalling leaves the database in place.")}</p>
  <p>${t("Para consultar un informe existente, elige Importar SARIF / JSON en Proyectos. El gráfico separa informes, archivos y demos. Pulsa una barra para consultar los recuentos y la cobertura.", "Choose Import SARIF / JSON in Projects to open an existing report. The chart separates reports, files and demos. Select a bar to inspect counts and coverage.")}</p>
@@ -764,6 +775,21 @@ function errorMessage(e) {
         "This project does not remember any code yet.",
       "No se puede deshacer porque el archivo cambió después. Deshaz primero los cambios más nuevos.":
         "Cannot undo because the file changed afterwards. Undo the newer changes first.",
+      "No reconozco el formato. Acepto registros de acceso de Nginx o Apache, JSON por líneas y accesos SSH.":
+        "Unrecognized format. I accept Nginx or Apache access logs, JSON lines and SSH logins.",
+      "El registro supera los 20 MiB.": "The log is over 20 MiB.",
+      "Primero analiza un registro.": "Analyze a log first.",
+      "Pega un texto de hasta 1 MiB.": "Paste up to 1 MiB of text.",
+      "No encontré cabeceras. Pega líneas con el formato Nombre: valor.":
+        "No headers found. Paste lines shaped Name: value.",
+      "Esto no parece un token JWT (tres partes separadas por puntos).":
+        "This does not look like a JWT (three parts separated by dots).",
+      "No encontré las cabeceras. Copia el mensaje original completo, incluida la línea From.":
+        "No headers found. Copy the original message, including the From line.",
+      "La carpeta es demasiado grande. Elige una subcarpeta.":
+        "The folder is too large. Choose a subfolder.",
+      "No se pudo guardar la foto.": "Could not save the snapshot.",
+      "Elige primero una carpeta.": "Choose a folder first.",
       "Ese cambio ya no está disponible.":
         "That change is no longer available.",
       "El archivo cambió desde la propuesta. Vuelve a cargar el código e investiga otra vez.":

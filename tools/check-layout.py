@@ -52,7 +52,7 @@ with sync_playwright() as pw:
             page.locator("#github").click()
             assert page.locator("#repoURL").is_visible()
             assert page.evaluate("document.documentElement.scrollWidth <= innerWidth+1")
-            for name in ("home","work","activity","reports","list","fix","inventory","packs","redact","har","settings","help"):
+            for name in ("home","work","activity","reports","list","fix","quarantine","tools","packs","settings","help"):
                 page.locator(f"[data-nav={name}]").click()
                 page.wait_for_selector("#page h1")
                 overflow = page.evaluate("""() => {

@@ -27,6 +27,13 @@ var manualChecks = map[string][2]string{
 	"D01": {"Verifica la procedencia y la integridad del recurso sin ejecutarlo.", "Check origin and integrity without running the resource."},
 	"D02": {"Confirma que se hayan revisado las tareas de instalación y sus archivos.", "Confirm installation hooks and referenced files were reviewed."},
 	"D03": {"Compara la versión declarada con la versión exacta aprobada.", "Compare the declared version with the approved version."},
+	"S03": {"Comprueba que la clave antigua ya no se acepta.", "Check that the old key is no longer accepted."},
+	"S04": {"Confirma en el proveedor que está revocada.", "Confirm at the provider that it is revoked."},
+	"T01": {"Prueba con un certificado inválido: debe fallar.", "Try an invalid certificate: it must fail."},
+	"C01": {"Arranca el servicio sin ellos y prueba sus funciones.", "Start the service without them and test it."},
+	"W01": {"Provoca un error y confirma que no se muestran detalles.", "Trigger an error and confirm no details are shown."},
+	"W02": {"Pide desde otro origen y confirma que se rechaza.", "Request from another origin and confirm it is refused."},
+	"G01": {"Abre un cambio de prueba y revisa qué permisos recibe.", "Open a test change and check its permissions."},
 }
 
 func localized(lang string, pair [2]string) string { return tr(lang, pair[0], pair[1]) }

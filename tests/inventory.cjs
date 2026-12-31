@@ -84,7 +84,7 @@ for (const script of w.document.scripts) {
   await wait();
   click("#demo");
   await wait();
-  click("[data-nav=inventory]");
+  (click("[data-nav=tools]"), click("#page [data-go=inventory]"));
   assert.ok($("#save").disabled);
   click('[data-demo-inv="0"]');
   await wait();

@@ -2105,3 +2105,38 @@ pre {
 #followForm {
   margin-bottom: 14px;
 }
+.toolgrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  margin: 8px 0 22px;
+}
+.toolcard {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 16px;
+  text-align: left;
+  white-space: normal;
+}
+.toolcard small {
+  color: var(--muted);
+}
+.pill.OK {
+  color: var(--green);
+}
+#page pre.info,
+#page pre.after {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#pasteLog textarea,
+#toolForm textarea {
+  width: 100%;
+  font-family: "Nieves Mono", Consolas, monospace;
+}
+details > summary {
+  cursor: pointer;
+  margin: 10px 0;
+}

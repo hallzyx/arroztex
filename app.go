@@ -34,6 +34,8 @@ type App struct {
 	transport    http.RoundTripper // nil outside tests
 	agent        *agentRun
 	edits        []*pendingEdit
+	incident     *Incident
+	watched      string
 	credential   string // tests only
 	stopDownload context.CancelFunc
 	stopSpeech   context.CancelFunc

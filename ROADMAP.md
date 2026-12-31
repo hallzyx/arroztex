@@ -165,3 +165,13 @@ Start with the [maintainer handoff](HANDOFF.md). Versions after the latest compl
 - [ ] 14.6 Owner installs on Windows and records friction, including editing and the microphone.
 - [ ] 14.7 Sign the installers.
 - [x] 14.8 One assistant: the fix guide is a manual checklist and both AI entry points lead to the session.
+
+## 1.5.0 · Attack response and more tools
+
+- [x] 15.1 Read logs, list suspicious sources and propose a plan without running anything.
+- [x] 15.2 One catalog for the tools, with examples; add integrity, indicators, mail, headers and JWT.
+- [x] 15.3 Seven more review rules.
+- [ ] 15.4 Watch a log file live.
+- [ ] 15.5 Hand findings and incidents to the person's harness (export package and local MCP), then verify again.
+- [ ] 15.6 Let the session agent read the incident and use the tools.
+- [ ] 15.7 Tune thresholds with real logs from the owner's test systems.

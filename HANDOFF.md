@@ -1,6 +1,6 @@
 # ArrozTex maintainer handoff
 
-**Current checkpoint** · 1.4.0, see [notes](docs/1.4.md) and [information architecture](docs/information-architecture.md). The owner asks that every change is walked as a first-time user (`tools/walkthrough.py`) and checked against Nielsen's heuristics, and will install and test this release. Older context: Read [issue #7](https://github.com/hallzyx/arroztex/issues/7), [candidate notes](docs/1.1.md) and the [first review](docs/start.md). The owner successfully installed 1.0 and reported difficulty starting a real review because Atlas opened automatically. Keep Atlas optional. Prioritize Windows 10 and a first-time user with a software background.
+**Current checkpoint** · 1.5.0, see [notes](docs/1.5.md) and [information architecture](docs/information-architecture.md). Direction from the owner: ArrozTex is a defensive workbench (find, respond, fix, verify), not a coding harness; it should pair with the person's own agent. The owner asks that every change is walked as a first-time user and checked against Nielsen's heuristics. Older context: Read [issue #7](https://github.com/hallzyx/arroztex/issues/7), [candidate notes](docs/1.1.md) and the [first review](docs/start.md). The owner successfully installed 1.0 and reported difficulty starting a real review because Atlas opened automatically. Keep Atlas optional. Prioritize Windows 10 and a first-time user with a software background.
 
 | Commit | Change |
 | --- | --- |
@@ -28,6 +28,8 @@ ArrozTex is an independent desktop privacy review tool by ArrozTek. Prioritize W
 
 The user chooses local copies. The reviewer never executes input, follows embedded links or launches scans. Files stay untouched unless the person approves one specific change (see 1.4). Model calls are opt-in and based on counts and trusted labels. Treat imports, paths, notes, database rows and model output as untrusted. Escape text in the UI. Keep private fields out of reports and AI. Preserve the distinction between reviewed, absent and verified. Product authorship does not establish Windows publisher trust.
 
+**1.5 additions** · `incident.go` and `tools.go` work offline on pasted text, a chosen log or folder. They never run commands, block addresses or open connections; containment is text for the person. Only parsed IP addresses may enter a command string. Keep offensive features (active scanning, exploitation) out.
+
 **1.4 additions** · The owner asked for the agent to edit files. `edits.go` holds proposals; only `ApplyEdit`, called from the Apply button, writes. Never add automatic apply, command execution or a write path outside the loaded folder. A remembered provider key lives only in Windows Credential Manager.
 
 **1.3 additions** · Projects store the location their code came from in `sessions.sqlite3`; it is never sent or written to reports. Session results keep model text as unverified until the person decides.
@@ -52,6 +54,7 @@ node tests/redact.cjs
 node tests/inventory.cjs
 node tests/packs.cjs
 node tests/sessions.cjs
+node tests/defense.cjs
 sh tools/notices.sh
 sh tools/check-history.sh
 python3 tools/measure.py
